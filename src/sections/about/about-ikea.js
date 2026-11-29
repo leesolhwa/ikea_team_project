@@ -83,8 +83,9 @@
     heroIkea.style.transform = `translate3d(0, ${-420 * inOut(seg(q, .06, .96))}px, 0)`;
     topbar.style.transform = `translate3d(0, ${252 * s * (1 - k1)}px, 0)`;
     // Ingvar…: 스크롤을 시작하면 한 줄씩 세로선 뒤에서 나온다
+    // 첫 화면이 비어 보이지 않게: 들어오자마자 스크롤 없이도 Ingvar 네 줄이 차례로 나온다(introK). 스크롤하면 그대로 이어서 진행
     ingvarLines.forEach((el, i) => {
-      const k = out3(seg(q, .04 + i * .07, .42 + i * .07));
+      const k = Math.max(out3(seg(q, .04 + i * .07, .42 + i * .07)), out3(seg(introK, i * .14, .58 + i * .14)));
       el.style.transform = `translate3d(${(-101 * (1 - k)).toFixed(2)}%, 0, 0)`;
     });
     // 이어서 첫 글자만 남는다: 나머지 글자가 오른쪽 끝부터 첫 글자 쪽으로 접히며 사라져 세로로 I·K·E·A가 된다
@@ -92,7 +93,7 @@
       const k = inOut(seg(q, .7 + i * .06, 1.0 + i * .06));
       el.style.clipPath = `inset(-10% ${(k * 100).toFixed(2)}% -20% 0)`;
     });
-    const r = seg(q, .25, 2.45), ang = mix(A0, AF, inOut(r)); // 회전 구간을 늘려 천천히 돈다
+    const r = seg(q, .25, 2.45), ang = mix(A0, AF, inOut(Math.max(r, .2 * out3(introK)))); // 첫 등장 때 사선도 살짝 돌아 네 줄이 다 보이게 // 회전 구간을 늘려 천천히 돈다
     diag.style.transform = `rotate(${ang.toFixed(3)}deg)`;
     h574.style.transform = `scaleX(${out3(seg(q, .8, 1.6))})`;
     // 가림막: 사선 위쪽(왼쪽 위) 면이 빈 면. 처음엔 화면 밖에 있다가 사선에 붙어 같이 돌고(중간 "/" 모양),
@@ -525,11 +526,17 @@
 
   /* ---------- 화면 갱신마다 한 번, 모든 스크롤 동작을 같은 값으로 그린다 ---------- */
   let lastY = -1;
+  // 첫 화면 등장 애니메이션 진행도(0→1). 움직임 줄이기 설정이면 바로 다 보임
+  let introK = calm ? 1 : 0;
+  const introStart = performance.now(), INTRO_DELAY = 300, INTRO_DUR = 1500;
+  const cue = $('.scroll-cue');
   function frame(force) {
     const y = scrollY;
+    if (introK < 1) { introK = clamp((performance.now() - introStart - INTRO_DELAY) / INTRO_DUR, 0, 1); force = true; }
     if (y === lastY && force !== true) return;
     lastY = y;
     const q = clamp((y - aTop) / vh, 0, LEN_A);
+    if (cue) cue.style.opacity = (Math.min(1, introK * 1.6) * (1 - clamp(q / .08, 0, 1))).toFixed(3); // 스크롤 안내: 등장 후 보이다가 내리기 시작하면 사라짐
     renderA(q);
     renderChain((y - aEnd) / s + 664, force === true);
     renderRelay(y);
