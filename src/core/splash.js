@@ -34,7 +34,8 @@ const SP={
   spin:[.46,.72],                   // camera turns to the minimap orientation
   others:[.38,.52],                 // 3D layers and 1F fade while the camera rises
   mm:[9,9],                     // the full minimap lands on the top view at 100%: walls, zone, route, points
-  shrink:[.72,.97],                   // (.78–.84 rests on the full minimap) then it shrinks away; the interior fades as it gets smaller
+  shrink:[.6,.98],                  // 회전이 끝나 가는 동안 이미 천천히 줄기 시작해서 멈춤 없이 한 번에 미니맵 자리까지 (단계 끊김 없음)
+  simplify:[.72,.97],               // 정방향이 된 뒤부터 작은 선이 빠지고 얇아짐
   bgFade:[.8,1]
 };
 const HOLD_SEC=1.3;
@@ -62,6 +63,8 @@ const lerp=(a,b,t)=>a+(b-a)*t;
 const eio=t=>(t=clamp(t),t<.5?4*t*t*t:1-(-2*t+2)**3/2);
 const eo=t=>(t=clamp(t),1-(1-t)**3);
 const ess=t=>(t=clamp(t),.5-.5*Math.cos(Math.PI*t));   // sine in-out, gentler than cubic
+// 미니맵으로 줄어드는 움직임: 천천히 출발(회전 끝과 겹침) → 길게 미끄러지며 도착. 중간에 멈추는 구간이 없음
+const shrinkE=t=>{t=clamp(t);const a=t*t*t*(t*(t*6-15)+10);return lerp(a,1-Math.pow(1-t,3),t)};
 const seg=(x,[a,b])=>clamp((x-a)/(b-a));
 const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
 const mix=(a,b,t)=>{const A=hex(a),B=hex(b);return`rgb(${A.map((v,i)=>Math.round(lerp(v,B[i],t))).join(',')})`};
@@ -133,7 +136,7 @@ function camera(p,o,V){   // one continuous move: frame the stack as it merges -
     const bu=boxOf(V,ub),ba=boxOf(V,ab),cu=[(bu[0]+bu[2])/2,(bu[1]+bu[3])/2],ca=[(ba[0]+ba[2])/2,(ba[1]+ba[3])/2];
     const c=[lerp(ca[0],cu[0],oth),lerp(ca[1],cu[1],oth)];
     C=camLerp(C,{s:Math.exp(lerp(Math.log(sA),Math.log(sB),e2)),wc:c,sc:[VW/2,VH/2]},ev)}
-  const dk=ess(seg(p,SP.shrink));
+  const dk=shrinkE(seg(p,SP.shrink));
   if(dk>0)C=camLerp(C,fit(wallBox(),mmWallRect(),0),dk);
   return{C,K0};
 }
@@ -223,7 +226,7 @@ function drawUpTop(c,A,m,dk,wpx){   // the long traced lines hand over to the mi
   c.strokeStyle=LOOK.line;c.lineWidth=Math.exp(lerp(Math.log(wpx),Math.log(pageWallPx()),eio(seg(dk,[.3,1]))))*dpr/sc;   // 줄어들수록 미니맵 선 두께로 얇아짐
   ly.sizeB.forEach((path,i)=>{let a;
     // 정방향이 된 뒤 줄어들면서 작은 선(가구 디테일)부터 차례로 빠지고, 큰 벽선은 깨끗한 미니맵 벽이 겹쳐 올라올 때 넘겨줌
-    if(i>=NW)a=1-eio(seg(dk,[.84,1]));                       // 큰 벽선만 끝까지 남아 페이지 미니맵과 같은 자리에서 교차
+    if(i>=NW)a=1-ess(seg(dk,[.82,1]));                       // 큰 벽선만 끝까지 남아 페이지 미니맵과 같은 자리에서 교차
     else{const k=i/NW;a=1-eio(seg(dk,[.02+k*.5,.26+k*.5]))}   // 작은 선(가구)부터 차례로 빠지며 미니멀해짐
     if(a>.002){c.globalAlpha=a;c.stroke(path)}});
   c.globalAlpha=1;
@@ -331,7 +334,7 @@ function render(t,p){
     const D=eo((td-st[k])/DRAW.dur)*1.0001,A=mul(CV,layerW(k,o));
     if(k==='g3')paintFloor('g3',A,0,ik);
     if(k==='up')paintFloor('u3',mul(CV,layerW('u3',o)),occ,ik);
-    if(k==='up'&&p>SP.shrink[0]&&D>=1)drawUpTop(ctx,A,0,ess(seg(p,SP.shrink)),LOOK.topW);
+    if(k==='up'&&p>SP.shrink[0]&&D>=1)drawUpTop(ctx,A,0,ess(seg(p,SP.simplify)),LOOK.topW);
     else drawLayer(ctx,k,A,D,op[k],k==='up'?lerp(LOOK.planW,LOOK.topW,oth):k==='gp'?LOOK.planW:LOOK.solidW,tint[k]);
   }
   ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.lineCap='round';
@@ -365,7 +368,7 @@ function render(t,p){
     }
     ctx.setLineDash([]);ctx.globalAlpha=1;
   }
-  {const pm=document.getElementById('minimap');if(pm&&!done)pm.style.opacity=String(eio(seg(p,[.9,1])))}   // 페이지 미니맵은 도면이 그 자리에 도착한 뒤에만 드러남
+  {const pm=document.getElementById('minimap');if(pm&&!done)pm.style.opacity=String(ess(seg(p,[.88,1])))}   // 페이지 미니맵은 도면이 그 자리에 도착한 뒤에만 드러남
   /* clean walls (the minimap's own walls) sit exactly on the traced plan, then ride the shrink into the minimap */
   const dk=ess(seg(p,SP.shrink));
   if(mmA>0){
@@ -468,6 +471,7 @@ try{
   buildSeam();
   zoneImg={dark:makeZone(DARK.zone),light:makeZone(LIGHT.zone)};
   ctx=cv.getContext('2d');resize();
+  window.__splashReady=true;document.dispatchEvent(new Event('splash:ready'));   // 도면 준비 끝 → 인트로가 기다리는 신호
   if(freeze){render(freeze.t,freeze.p);document.title='ready'}
   else if(matchMedia('(prefers-reduced-motion: reduce)').matches)finish();
   else{render(0,0);

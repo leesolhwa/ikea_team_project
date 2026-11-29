@@ -299,6 +299,7 @@ const tourFooter=document.querySelector('footer');
 function draw(){
   frame=0;if(dialog.open)return;
   const cam=tourView(performance.now());paintScene(cam);doors.style.visibility="hidden";
+  if(!window.__atlasReady){window.__atlasReady=true;document.dispatchEvent(new Event('atlas:ready'))}   // 첫 장면이 그려짐 → 인트로가 기다리는 신호
   if(approach||busy){guides.hidden=true;scene.removeAttribute('data-object-hover')}
   caption.hidden=!!approach||waitingSplash||index===rooms.length;const atExit=index===rooms.length&&!approach;
   const finishingWalk=index===rooms.length&&approach&&approach.start+approach.duration-performance.now()<=450;
