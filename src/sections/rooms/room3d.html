@@ -100,7 +100,7 @@ const draco = new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/thr
 const loadEl = document.getElementById('load');
 // 로딩 화면: 실제 받은 양으로 진행 막대, 크기를 모르면 천천히 차오름(받는 동안 멈춰 보이지 않게)
 const ldBar = loadEl.querySelector('.ld-bar i'), ldPct = loadEl.querySelector('.ld-p'); let ldShown = 0, ldGoal = 0;
-function setLoad(k) { ldGoal = k === null ? Math.min(.9, ldGoal + (.9 - ldGoal) * .04) : Math.max(ldGoal, k); if (k === 1) ldShown = 1; }
+function setLoad(k) { if (k === 1) { ldGoal = ldShown = 1; return; } ldGoal = k === null ? Math.min(.9, ldGoal + (.9 - ldGoal) * .04) : Math.max(ldGoal, Math.min(.97, k)); }   // 압축 전송이면 받은 양이 전체보다 커질 수 있어 97%에서 멈춤
 (function ldTick() { if (!loadEl.isConnected) return; if (ldGoal < .9 && ldShown >= ldGoal - .01) ldGoal = Math.min(.9, ldGoal + .002); ldShown += (ldGoal - ldShown) * .15; ldBar.style.transform = 'scaleX(' + ldShown.toFixed(3) + ')'; ldPct.textContent = Math.round(ldShown * 100) + '%'; requestAnimationFrame(ldTick); })();
 new GLTFLoader().setDRACOLoader(draco).load(MODEL + 'apt60.glb', g => {
   g.scene.traverse(o => { if (o.isMesh) { const ms = Array.isArray(o.material) ? o.material : [o.material]; for (const m of ms) { m.side = THREE.DoubleSide; if (/샤워유리/.test(m.name)) { m.transparent = true; m.opacity = .45; m.depthWrite = false; m.roughness = .15; m.color.setRGB(.78, .86, .87); } else if (/유리/.test(m.name)) { m.transparent = true; m.opacity = .18; m.depthWrite = false; m.roughness = .05; } } if (/^천장/.test(o.name)) o.renderOrder = 0; } });
