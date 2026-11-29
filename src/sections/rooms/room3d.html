@@ -174,7 +174,7 @@ let drag = null; const cv = renderer.domElement; cv.tabIndex = 0;
 const TOUCH = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window; if (TOUCH) document.documentElement.classList.add('touch');
 const joyEl = document.getElementById('joy'), joyK = joyEl.querySelector('i'), joy = { x: 0, y: 0, id: null };
 const joySet = e => { const b = joyEl.getBoundingClientRect(), R = b.width / 2; let x = (e.clientX - b.left - R) / R, y = (e.clientY - b.top - R) / R; const L = Math.hypot(x, y); if (L > 1) { x /= L; y /= L; } joy.x = x; joy.y = y; joyK.style.transform = `translate(${x * R * .55}px,${y * R * .55}px)`; };
-joyEl.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); joy.id = e.pointerId; joyEl.setPointerCapture(e.pointerId); joySet(e); FLY.t = null; });
+joyEl.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); joy.id = e.pointerId; try { joyEl.setPointerCapture(e.pointerId); } catch (_) {} joySet(e); FLY.t = null; });
 joyEl.addEventListener('pointermove', e => { if (e.pointerId === joy.id) joySet(e); });
 const joyEnd = e => { if (e.pointerId !== joy.id) return; joy.id = null; joy.x = joy.y = 0; joyK.style.transform = ''; };
 joyEl.addEventListener('pointerup', joyEnd); joyEl.addEventListener('pointercancel', joyEnd);
