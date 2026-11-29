@@ -94,3 +94,23 @@ dialog[data-preview]:not([open]){display:block;z-index:6;pointer-events:none;ove
 html[data-theme=light] #vig{display:none}
 /* 섹션 제목(About 등)은 어떤 링크 상태에서도 흰색 */
 html:not([data-theme=light]) .caption h1 a,html:not([data-theme=light]) .caption h1 a:link,html:not([data-theme=light]) .caption h1 a:visited,html:not([data-theme=light]) .caption h1 a:hover,html:not([data-theme=light]) .caption h1 a:active,html:not([data-theme=light]) .caption h1 a:focus{color:#fff!important;-webkit-text-fill-color:#fff}
+
+/* 화면 아래 양쪽(섹션 제목·미니맵) 뒤를 살짝 덮어 공간 선이 글자·미니맵과 겹쳐 보이지 않게. 불 켰을 때 특히 */
+#scrim{position:absolute;inset:auto 0 0;height:min(46vh,430px);pointer-events:none;z-index:2;
+  background:radial-gradient(ellipse 40% 70% at 0% 100%,rgba(3,8,23,.85),rgba(3,8,23,.6) 50%,transparent 100%),
+             radial-gradient(ellipse 30% 70% at 100% 100%,rgba(3,8,23,.78),rgba(3,8,23,.5) 45%,transparent 100%)}
+html[data-theme=light] #scrim{background:radial-gradient(ellipse 40% 70% at 0% 100%,rgba(255,255,255,.97),rgba(255,255,255,.9) 50%,rgba(255,255,255,0) 100%),
+             radial-gradient(ellipse 32% 74% at 100% 100%,rgba(255,255,255,.96),rgba(255,255,255,.8) 45%,rgba(255,255,255,0) 100%)}
+body.show-footer #scrim{opacity:0}
+#scrim{transition:opacity var(--footer-duration,1s) ease}
+@media(max-width:700px){#scrim{height:52vh}}
+.caption{z-index:3}
+
+/* 푸터: 선으로 그린 IKEA 로고. 푸터가 올라올 때 선이 그려짐 */
+footer{gap:clamp(24px,4vw,72px)}
+#footlogo{flex:0 0 auto;width:clamp(120px,17vw,250px);height:auto;fill:none;stroke:currentColor;stroke-width:1.1;vector-effect:non-scaling-stroke;overflow:visible}
+#footlogo *{vector-effect:non-scaling-stroke;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset 1.6s cubic-bezier(.65,0,.25,1) .25s}
+#footlogo path:nth-of-type(n+2){transition-delay:.55s}
+body.show-footer #footlogo *{stroke-dashoffset:0}
+@media(max-width:600px){footer{flex-direction:column;align-items:flex-start;justify-content:center}#footlogo{width:120px}}
+@media(prefers-reduced-motion:reduce){#footlogo *{transition:none;stroke-dashoffset:0}}

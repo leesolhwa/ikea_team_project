@@ -15,7 +15,7 @@
     draftAt: 1400,        // ③ 설계도 시작
     draftMin: 1900,       // 설계도(치수선까지)가 다 그려질 시간 (이보다 빨리 안 넘어감)
     minDuration: 3300,    // 로딩이 빨라도 최소 이만큼은 보여줌
-    maxWait: 8000,        // 로딩이 늦어도 이 시간 지나면 그냥 넘어감
+    maxWait: 25000,       // 비상용: 무언가 끝내 안 불러와져도 이 시간이 지나면 넘어감 (평소엔 전부 로딩된 뒤에만 넘어감)
     lineHold: 750,        // ④ 치수선 지워지고 선만 남는 단계 길이
     dissolveDur: 1350,    // ⑤ 해체 전체 길이 (마지막 바깥 타원이 점으로 모일 때까지, intro.css 지연값과 맞춤)
     nightDur: 750,        // ⑤ 흰 도면 → 남색 도면으로 바뀌는 시간 (intro.css 의 .p-night 와 맞춤)
@@ -304,6 +304,16 @@
     if (document.readyState === 'complete') r();
     else window.addEventListener('load', function () { r(); }, { once: true });
   }));
+  // 메인 공간(5개 섹션이 들어 있는 쇼룸)의 첫 장면과 스플래시 도면이 실제로 준비될 때까지 기다림
+  function signal(flag, ev) {
+    return new Promise(function (r) { if (window[flag]) r(); else document.addEventListener(ev, function () { r(); }, { once: true }); });
+  }
+  if (document.getElementById('world')) track(signal('__atlasReady', 'atlas:ready'));
+  if (document.getElementById('fp-splash')) track(signal('__splashReady', 'splash:ready'));
+  // 화면에 쓰이는 이미지(img 태그·로고 등)가 다 받아질 때까지
+  Array.prototype.forEach.call(document.images, function (im) {
+    if (!im.complete) track(new Promise(function (r) { im.addEventListener('load', r, { once: true }); im.addEventListener('error', r, { once: true }); }));
+  });
   // 다른 리소스도 기다리고 싶으면: IntroLoader.wait(promise)
   window.IntroLoader = { wait: track };
 
