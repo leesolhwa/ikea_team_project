@@ -11,6 +11,10 @@ const badge=find(overlay,'top_right');function move(){const sx=innerWidth/1920,s
   stage.style.setProperty("--detail-width", width() + "px");
   document.documentElement.style.setProperty("--text-scale-x", fontScale / sx);
   document.documentElement.style.setProperty("--text-scale-y", fontScale / sy);
+  // 나가기 아이콘: 화면이 작아도(모바일) 실제 크기 24px 이상, 찌그러지지 않게 따로 맞춤
+  const exitScale = Math.max(fontScale, 24 / 28);
+  document.documentElement.style.setProperty("--exit-scale-x", exitScale / sx);
+  document.documentElement.style.setProperty("--exit-scale-y", exitScale / sy);
   stage.style.width=(detail?width():1920)+'px';stage.style.height=overlay.style.height=(detail?1080:990)+'px';stage.style.transform='scale('+sx+','+sy+') translateX('+(-pos)+'px)';overlay.style.transform='scale('+sx+','+sy+')';gridLayer.style.transform=overlay.style.transform;
   const nav = find(overlay, "nav");
   const parentScaleY = innerHeight / 990;
