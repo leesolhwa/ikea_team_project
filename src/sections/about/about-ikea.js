@@ -93,7 +93,7 @@
       const k = inOut(seg(q, .7 + i * .06, 1.0 + i * .06));
       el.style.clipPath = `inset(-10% ${(k * 100).toFixed(2)}% -20% 0)`;
     });
-    const r = seg(q, .25, 2.45), ang = mix(A0, AF, inOut(r)); // 회전 구간을 늘려 천천히 돈다
+    const r = seg(q, .25, 2.45), ang = mix(A0, AF, inOut(Math.max(r, .2 * out3(introK)))); // 첫 등장 때 사선도 살짝 돌아 네 줄이 다 보이게 // 회전 구간을 늘려 천천히 돈다
     diag.style.transform = `rotate(${ang.toFixed(3)}deg)`;
     h574.style.transform = `scaleX(${out3(seg(q, .8, 1.6))})`;
     // 가림막: 사선 위쪽(왼쪽 위) 면이 빈 면. 처음엔 화면 밖에 있다가 사선에 붙어 같이 돌고(중간 "/" 모양),
