@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alexandria:wght@300;400;600&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="stylesheet" href="../../../src/styles/tabbar.css">
 <link rel="stylesheet" href="restaurant.css">
 <script>
   // m: 모바일 / d: 데스크톱 / flat: 화면 고정 없이 스와이프로 보는 모드
@@ -26,19 +27,8 @@
 </head>
 <body>
 
-<header class="topbar" data-theme="light">
-  <a class="exit" href="../../../index.html?room=restaurant" aria-label="레스토랑 방으로 나가기">
-    <svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="round"><path d="M17.5007 4.66797H5.83398V21.0013C5.83398 21.6201 6.07982 22.2136 6.5174 22.6512C6.95499 23.0888 7.54848 23.3346 8.16732 23.3346H17.5007M18.6673 10.5013L22.1673 14.0013L18.6673 17.5013M22.1673 14.0013H10.5007"/></svg>
-  </a>
-  <nav>
-    <a href="#" style="--x:16.6667%">About</a>
-    <a href="#" style="--x:33.3333%">Collection</a>
-    <a href="#" style="--x:50%">3D Room</a>
-    <a href="#" style="--x:66.6667%">S&amp;F_store</a>
-    <a href="#" style="--x:83.3333%" aria-current="page">Cafe</a>
-  </nav>
-  <i class="line"></i><i class="line progress"></i>
-</header>
+<header class="topbar" data-fp-tabbar data-active="food" data-theme="light"></header>
+<script src="../../../src/core/tabbar.js"></script><!-- 공통 섹션 탭바: 내용은 tabbar.js 가 채움 -->
 
 <i class="dot" aria-hidden="true"></i>
 
