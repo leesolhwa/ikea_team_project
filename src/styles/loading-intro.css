@@ -210,8 +210,8 @@ html.intro-active #intro { display: block; }
   #intro.p-fade { opacity: 0; transition: opacity .4s ease !important; }
 }
 
-/* 로고만 남김: 격자·치수선·보조선·표제란(로딩 %)은 그리지 않음. 화면 어디를 눌러도 스플래시로 넘어감 */
-#intro .grid, #intro .tblock, #intro .cons, #intro .dims { display: none; }
+/* 화면 어디를 눌러도 스플래시로 넘어감
+   (격자·치수선·보조선·표제란(로딩 %)은 다시 보이게 함 → 설계도 단계에서 그려졌다가 밤 도면 전에 지워짐) */
 #intro { cursor: pointer; }
 
 /* 로고 글자 선이 끊겨 보이던 문제: 화면 배율이 1이 아닐 때 '선 굵기 고정(non-scaling-stroke)'과 점선 길이 계산이 어긋나
