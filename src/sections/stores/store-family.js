@@ -57,7 +57,8 @@ function leaveToRoom() {
   if (leaving) return;
   leaving = true;
   scroll.lock('stores-exit');
-  // 메인이 원을 오므리며 방을 보여 주도록 ?from=page 를 붙여 이동
+  // 공통 탭바가 있으면 메인에서 들어올 때처럼 원이 마우스 자리에서 커지며 나감 (메인은 원을 오므리며 방을 보여 줌)
+  if (window.FPLeave) { window.FPLeave(exitHref); return; }
   const url = new URL(exitHref);
   url.searchParams.set('from', 'page');
   location.href = url.href;
