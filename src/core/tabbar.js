@@ -1,6 +1,6 @@
-// 공통 섹션 탭바 (About · Collection · 3D Room · S&F_store · Restaurant)
-// 시안: 1920×56 탭바(BLUE = 남색 글자, WHITE = 흰 글자). 글자 왼쪽 끝 아래에 짧은 세로 눈금, 전체 가는 선(30%) 위에
-//       지금 섹션까지 진한 선.
+// 공통 헤더 (예전 섹션 탭바) — 왼쪽 IKEA 로고 · 가운데 메뉴(About · Collection · 3D Room · L&F_store · Restaurant) · 오른쪽 나가기
+// 색: BLUE = 남색 글자, WHITE = 흰 글자. 아래 가는 선 위에 지금 섹션까지(+섹션 안 진행) 진한 선.
+// 나가기 버튼은 상세페이지에서만 오른쪽에 생김. 로고를 누르면 메인 첫 방(About)으로.
 //
 // 사용법 (상세페이지)
 //   <header class="fp-tabbar" data-fp-tabbar data-active="about"></header>
@@ -8,7 +8,7 @@
 //   <link rel="stylesheet" href="../../../src/styles/tabbar.css">
 //   - data-active : about | collection | rooms | stores | food
 //   - 색: data-theme="light" = 흰 글자(남색 배경 위), 없으면 남색 글자. data-auto-theme 을 주면 아래 배경을 보고 알아서 바꿈
-//   - 메인(index.html)은 data-mode="main": 나가기 아이콘 없이, 누르면 그 방으로 걸어감 ('fp:tab' 이벤트)
+//   - 메인(index.html)은 data-mode="main": 나가기 버튼 없이, 메뉴를 누르면 그 방으로 걸어감 ('fp:tab' 이벤트)
 //
 // window.FPTabbar.setActive(id) · setProgress(0~1, 지금 섹션 안에서의 진행) · onExit(fn: true 를 돌려주면 기본 나가기 막음)
 (function () {
@@ -20,7 +20,7 @@
     { id: 'about', label: 'About', page: 'src/sections/about/about-ikea.html', room: 'about', x: 16.705 },
     { id: 'collection', label: 'Collection', page: 'src/sections/collection/collection.html', room: 'ikea-ps', x: 33.447 },
     { id: 'rooms', label: '3D Room', page: 'src/sections/rooms/room3d.html', room: '3d-room', x: 50.073 },
-    { id: 'stores', label: 'S&F_store', page: 'src/sections/stores/store-family.html', room: 'store-family', x: 66.78 },
+    { id: 'stores', label: 'L&F_store', page: 'src/sections/stores/store-family.html', room: 'store-family', x: 66.78 },
     { id: 'food', label: 'Restaurant', page: 'src/sections/food/restaurant.html', room: 'restaurant', x: 83.39 }
   ];
   var main = host.dataset.mode === 'main';
@@ -35,24 +35,24 @@
   var byId = function (id) { for (var i = 0; i < TABS.length; i++) if (TABS[i].id === id || TABS[i].room === id) return TABS[i]; return null; };
   var cur = byId(active);
   var ICON = '<svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="round" aria-hidden="true"><path d="M17.5007 4.66797H5.83398V21.0013C5.83398 21.6201 6.07982 22.2136 6.5174 22.6512C6.95499 23.0888 7.54848 23.3346 8.16732 23.3346H17.5007M18.6673 10.5013L22.1673 14.0013L18.6673 17.5013M22.1673 14.0013H10.5007"/></svg>';
-  var html = '';
-  if (!main) html += '<a class="exit fp-tab-exit" href="' + root + 'index.html?room=' + (cur ? cur.room : 'about') + '" aria-label="쇼룸으로 나가기" title="쇼룸으로 나가기">' + ICON + '</a>';
+  var html = '<a class="fp-head-logo" href="' + root + 'index.html?room=about" aria-label="IKEA 메인으로"><img src="' + root + 'assets/images/common/footer-logo.svg" alt="IKEA" width="75" height="30"></a>';
   html += '<nav class="fp-tab-nav" aria-label="섹션">';
   TABS.forEach(function (t) {
     var href = main ? root + 'index.html?room=' + t.room : root + t.page;
     html += '<a href="' + href + '" data-tab="' + t.id + '" data-room="' + t.room + '" style="--x:' + t.x + '%"' + (cur === t ? ' aria-current="page"' : '') + '>' + t.label.replace('&', '&amp;') + '</a>';
   });
-  html += '</nav><i class="line fp-tab-line"></i><i class="line progress fp-tab-progress"></i>';
+  html += '</nav>';
+  if (!main) html += '<a class="exit fp-tab-exit" href="' + root + 'index.html?room=' + (cur ? cur.room : 'about') + '" aria-label="쇼룸으로 나가기" title="쇼룸으로 나가기">' + ICON + '<span>나가기</span></a>';
+  html += '<i class="line fp-tab-line"></i><i class="line progress fp-tab-progress"></i>';
   host.innerHTML = html;
   host.classList.add('fp-tabbar');
   if (main) host.classList.add('fp-tabbar--main');
 
   var bar = host.querySelector('.fp-tab-progress');
   var prog = 0;
-  function paint() {   // 진한 선: 시작~지금 섹션 눈금, 섹션 안 진행만큼 다음 눈금 쪽으로
+  function paint() {   // 진한 선: 전체 다섯 칸 중 지금 섹션까지 + 섹션 안 진행만큼
     var i = cur ? TABS.indexOf(cur) : -1;
-    var a = i < 0 ? 0 : TABS[i].x, b = i < 0 ? 0 : (i + 1 < TABS.length ? TABS[i + 1].x : 100);
-    bar.style.transform = 'scaleX(' + ((a + (b - a) * prog) / 100).toFixed(4) + ')';
+    bar.style.transform = 'scaleX(' + (i < 0 ? 0 : (i + prog) / TABS.length).toFixed(4) + ')';
   }
   paint();
 
@@ -64,6 +64,12 @@
       for (var k = 0; k < exitHandlers.length; k++) if (exitHandlers[k](e) === true) { e.preventDefault(); e.stopImmediatePropagation(); return; }
       e.preventDefault();
       leave(a.href);   // 원이 마우스 자리에서 커지며 화면을 덮은 뒤 메인으로
+      return;
+    }
+    if (a.classList.contains('fp-head-logo')) {   // 로고: 메인 첫 방으로 (메인에서는 About 으로 걸어감)
+      e.preventDefault();
+      if (main) document.dispatchEvent(new CustomEvent('fp:tab', { detail: { room: 'about', tab: 'about' } }));
+      else leave(a.href);
       return;
     }
     if (main && a.dataset.room) {   // 메인: 페이지를 다시 열지 않고 그 방으로 걸어감

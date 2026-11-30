@@ -9,6 +9,8 @@ const rooms=[
   {id:'store-family',name:'Store & Family',ko:'패밀리 라운지',page:'./src/sections/stores/store-family.html',text:'도면 오른쪽 앞에 자리한 라운지입니다. 좌석 옆 랙에는 이케아 매장을 그린 매거진이 꽂혀 있고, 옆 출입구를 지나면 다이닝으로 이어지는 복도에 닿습니다.',items:['매장 안내와 IKEA Family를 담은 매거진','라운지 좌석 옆의 독서등']},
   {id:'restaurant',name:'Restaurant',ko:'키친 & 다이닝',page:'./src/sections/food/restaurant.html',text:'오른쪽 뒤편의 식탁과 주방입니다. 의자 사이와 조리대 앞을 오가며 식탁 위 펜던트와 벽면 수납장을 다른 각도로 볼 수 있습니다.',items:['여섯 자리가 있는 긴 식탁','벽면 조리대와 상부 수납장']}
 ];
+// 방 제목 아래 한 줄 설명
+const ROOM_DESC={'about':'이케아의 브랜드/경영철학에 대한 소개입니다.','ikea-ps':'이케아 시즌/컬렉션을 소개합니다.','3d-room':'이케아 제품을 3D Room을 통해 실제로 둘러볼 수 있습니다.','store-family':'이케아 매장 안내와 패밀리 멤버십에 대한 안내입니다.','restaurant':'이케아에서 판매하는 요리를 소개합니다.'};
 const world=$('world'),scene=document.querySelector('.scene'),caption=document.querySelector('.caption');
 const dialog=$('detail'),render=makeRenderer(world),doors=$('doors'),opening=$('opening');
 const guides=$('guides'),pick=makePicker();
@@ -129,7 +131,7 @@ const tour=[
 const svg=$('minimap');
 const path=pts=>'M'+pts.map(p=>p.join(' ')).join(' L');
 
-const MAP_LABEL={'ikea-ps':'IKEA Collection','store-family':'S&amp;F Store'};   // 미니맵에 쓰는 짧은 이름 (탭바·상세페이지 이름과 맞춤)
+const MAP_LABEL={'ikea-ps':'IKEA Collection','store-family':'L&amp;F Store'};   // 미니맵에 쓰는 짧은 이름 (탭바·상세페이지 이름과 맞춤)
 svg.innerHTML='<defs><radialGradient id="checkpoint-glow"><stop offset="0" stop-opacity=".60"/><stop offset="38%" stop-opacity=".46"/><stop offset="58%" stop-opacity=".21"/><stop offset="80%" stop-opacity=".07"/><stop offset="100%" stop-opacity="0"/></radialGradient></defs><path class="wall" d="'+mapWalls.map(path).join(' ')+'"/><path class="route" d="'+path(tour)+'"/><path class="arrow" transform="translate('+end.join(' ')+')" d="M-.37 -.5 L0 0 L.37 -.5"><title>동선 끝</title></path>'+
 '<circle class="start-symbol" cx="'+start[0]+'" cy="'+start[1]+'" r=".26"><title>동선 시작</title></circle>'+
 cameras.map((r,i)=>'<g class="checkpoint" data-i="'+i+'" transform="translate('+r.x+' '+r.z+')"><circle fill="transparent" r="1.5"/><circle class="halo" r="1.12"/><circle class="pin" r=".30"/><text class="num'+(i===1||i===2?' left':'')+'" x="'+(i===1||i===2?-.5:.5)+'" y="-.9">'+(i+1)+'. '+(MAP_LABEL[rooms[i].id]||rooms[i].name)+'</text></g>').join('');
@@ -341,7 +343,7 @@ function draw(){
   world.setAttribute('aria-label',ready?rooms[index].name+' 상세페이지 열기':'공간 탐색');
   if(window.FPTabbar)FPTabbar.setActive(index<rooms.length?rooms[index].id:null);   // 상단 탭바: 지금 방
   mainCue.classList.toggle('on',!cueDone&&!caption.hidden&&!approach&&index===0);   // 첫 화면 스크롤 안내 (출구에서는 안내 없이 푸터만)
-  if(!caption.hidden){const title=rooms[index].id==='ikea-ps'?'IKEA COLLECTION':rooms[index].name;$('enter').textContent=title;$('enter').href=rooms[index].page||'#'+rooms[index].id;$('enter').setAttribute('aria-label',title+' 상세페이지')}
+  if(!caption.hidden){const title=rooms[index].id==='ikea-ps'?'IKEA COLLECTION':rooms[index].name;$('enter').textContent=title;$('enter').href=rooms[index].page||'#'+rooms[index].id;$('enter').setAttribute('aria-label',title+' 상세페이지');$('enter-desc').textContent=ROOM_DESC[rooms[index].id]||''}
 }
 let touchY=null;
 world.addEventListener('touchstart',e=>{touchY=e.touches.length===1?e.touches[0].clientY:null},{passive:true});
