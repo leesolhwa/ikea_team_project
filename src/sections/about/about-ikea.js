@@ -1,8 +1,9 @@
 (() => {
   // 조절 값 — 각 고정 구간의 길이(화면 높이 배수)
   const LEN_A = 5.4;  // 인트로 → 사선 회전 → 색상 반전 → TO CREATE
-  const LEN_G = 2.6;  // 격자 → 짧은 정사각형 상자 → Sustainability(끝에 잠시 머문다)
+  const LEN_G = 3.0;  // 격자 → 짧은 정사각형 상자 → Sustainability(끝에 잠시 머문다)
   const G_REF = 3.4, G_KEEP = 1.53; // 장면이 짜인 기준 길이, 그중 길이를 그대로 두는 앞부분(칸으로 다가가기까지)
+  const G_HOLD = .4;  // 끝에 더 머무는 길이(Sustainability에서 i 점이 붙는 동안). 상자 구간 속도는 그대로
   const LEN_I = 2.8;  // 지속가능성 세 가지
   const D = 1265.79;  // DEMOCRATIC DESIGN 시안이 남색 첫 화면보다 아래에 있는 거리(시안 px)
   const SHIFT = 362 - 469; // TO CREATE 문장 위치 변경만큼 이어지는 곡선을 옮긴다
@@ -59,6 +60,8 @@
 
   /* ---------- 1~3. 인트로 · 사선 · 띠 ---------- */
   const heroAbout = $('.t-about'), heroIkea = $('.t-ikea');
+  const HERO_NAVY = [0, 12, 68], HERO_GRAY = [189, 184, 176]; // --navy, --g40
+  let lastSwap = -1;
   const diag = $('.stage-a .diag'), h574 = $('.stage-a .h574');
   diag.style.transformOrigin = '960px 540px'; h574.style.transformOrigin = '960px 573.5px';
   const layerOld = $('.layer.old'), layerNew = $('.layer.new'), ingvarLines = $$('.ingvar .il > span'), koBrand = $('.ko-brand');
@@ -81,6 +84,14 @@
     const k1 = inOut(seg(q, 0, .9));
     heroAbout.style.transform = `translate3d(0, ${-420 * k1}px, 0)`;
     heroIkea.style.transform = `translate3d(0, ${-420 * inOut(seg(q, .06, .96))}px, 0)`;
+    // ABOUT(두껍게·남색) ↔ IKEA(얇게·회색)가 스크롤하는 동안 서서히 맞바뀐다
+    const sw = inOut(seg(q, .02, .55));
+    if (sw !== lastSwap) {
+      lastSwap = sw;
+      const tone = k => `rgb(${HERO_NAVY.map((n, i) => Math.round(mix(n, HERO_GRAY[i], k))).join(',')})`;
+      heroAbout.style.fontWeight = Math.round(mix(800, 100, sw)); heroAbout.style.color = tone(sw);
+      heroIkea.style.fontWeight = Math.round(mix(100, 800, sw)); heroIkea.style.color = tone(1 - sw);
+    }
     topbar.style.transform = `translate3d(0, ${252 * s * (1 - k1)}px, 0)`;
     // Ingvar…: 스크롤을 시작하면 한 줄씩 세로선 뒤에서 나온다
     // 첫 화면이 비어 보이지 않게: 들어오자마자 스크롤 없이도 Ingvar 네 줄이 차례로 나온다(introK). 스크롤하면 그대로 이어서 진행
@@ -460,7 +471,58 @@
       chs.push(el); xs.push(0); drag(el, i);
     });
     realTicks = $$('.tk', word); // 도착한 뒤 하나씩 그어진다
+    setupDots(text);
     frame(true);
+  }
+
+  /* i의 점: 처음엔 점 없는 i. 도착한 뒤 스크롤하면 커서 쪽에서 점이 하나씩 날아와 '똥' 하고 붙는다 */
+  let dots = [], dotsOn = false;
+  const mouse = { x: 0, y: 0, moved: false };
+  addEventListener('pointermove', e => { mouse.x = e.clientX; mouse.y = e.clientY; mouse.moved = true; }, { passive: true });
+  function measureDot() {
+    // 'i'를 캔버스에 그려 점의 위·아래·좌·우 끝을 직접 찾는다(글꼴이 바뀌어도 정확하게)
+    const c = document.createElement('canvas'); c.width = 240; c.height = 240;
+    const g = c.getContext('2d'); g.font = '500 140px Alexandria'; g.fillStyle = '#000'; g.textBaseline = 'alphabetic';
+    const OX = 60, BASE = 200; g.fillText('i', OX, BASE);
+    const px = g.getImageData(0, 0, 240, 240).data, ink = (x, y) => px[(y * 240 + x) * 4 + 3] > 128;
+    const rowInk = y => { for (let x = 0; x < 240; x++) if (ink(x, y)) return true; return false; };
+    let top = 0; while (top < 240 && !rowInk(top)) top++;
+    let bot = top; while (bot < 240 && rowInk(bot)) bot++;           // 점이 끝나는 줄
+    let stem = bot; while (stem < 240 && !rowInk(stem)) stem++;      // 기둥이 시작하는 줄
+    let l = 240, r = 0;
+    for (let y = top; y < bot; y++) for (let x = 0; x < 240; x++) if (ink(x, y)) { l = Math.min(l, x); r = Math.max(x, r); }
+    // 줄 높이 1(140px) 안에서 글자 기준선이 놓이는 높이
+    const m = g.measureText('i'), base = (140 - (m.fontBoundingBoxAscent + m.fontBoundingBoxDescent)) / 2 + m.fontBoundingBoxAscent;
+    return { cx: (l + r + 1) / 2 - OX, cy: (top + bot) / 2 - BASE + base, d: Math.max(r - l + 1, bot - top), cut: (bot + stem) / 2 - BASE + base };
+  }
+  function setupDots(text) {
+    const d = measureDot();
+    dots = [];
+    [...text].forEach((ch, i) => {
+      if (ch !== 'i') return;
+      const el = chs[i];
+      $('.glyph', el).style.clipPath = `inset(${d.cut.toFixed(1)}px -20px -20px -20px)`; // 원래 점은 가린다
+      const dot = document.createElement('b'); dot.className = 'idot';
+      Object.assign(dot.style, { left: d.cx - d.d / 2 + 'px', top: d.cy - d.d / 2 + 'px', width: d.d + 'px', height: d.d + 'px' });
+      el.append(dot); dots.push(dot);
+      gsap.set(dot, { autoAlpha: 0 });
+    });
+    dotsOn = false;
+  }
+  function dropDots(on) {
+    if (on === dotsOn || !dots.length) return;
+    dotsOn = on;
+    gsap.killTweensOf(dots);
+    if (!on) { gsap.to(dots, { autoAlpha: 0, y: -40, duration: .3, stagger: .05, ease: 'power2.in' }); return; }
+    dots.forEach((dot, i) => {
+      // 커서가 있던 자리(마우스를 안 움직였으면 화면 위쪽)에서 출발해 i 위로 떨어진다
+      const b = dot.getBoundingClientRect(), fx = mouse.moved ? mouse.x : b.left + b.width / 2, fy = mouse.moved ? mouse.y : -60;
+      const dx = (fx - (b.left + b.width / 2)) / s - (gsap.getProperty(dot, 'x') || 0), dy = (fy - (b.top + b.height / 2)) / s - (gsap.getProperty(dot, 'y') || 0);
+      gsap.timeline({ delay: i * .28 })
+        .fromTo(dot, { x: dx, y: dy, scale: .6, autoAlpha: 1 }, { x: 0, y: 0, scale: 1, duration: .5, ease: 'power2.in' })
+        .to(dot, { scaleX: 1.35, scaleY: .6, duration: .08, ease: 'power1.out' }) // 똥
+        .to(dot, { scaleX: 1, scaleY: 1, duration: .5, ease: 'elastic.out(1, .35)' });
+    });
   }
   // 옆 글자의 잉크 끝에 닿으면 멈춘다. 처음부터 겹쳐 있던 글자는 지금 위치까지는 허용한다
   function range(i) {
@@ -500,13 +562,27 @@
 
   /* ---------- 7. 세 가지 항목 ---------- */
   const titles = $$('.titles h3'), descs = $$('.descs p'), shots = $$('.shots img');
-  const GRAY = [210, 205, 198], NAVY = [0, 12, 68];
+  const stageI = $('.stage-i');
+  // 밝은 화면 색(양옆 회색 → 가운데 남색)과 반전 화면 색(양옆 흐린 흰색 → 가운데 흰색)
+  const I_PAPER = [252, 250, 246], I_DEEP = [0, 6, 34], I_NAVY = [0, 12, 68], I_G30 = [210, 205, 198], I_G20 = [230, 227, 221];
+  const I_DIM = I_DEEP.map((n, k) => Math.round(mix(n, I_PAPER[k], .25))); // 남색 위 흰색 25%
+  const rgb = (a, b, k) => `rgb(${a.map((n, i) => Math.round(mix(n, b[i], k))).join(',')})`;
+  const mixArr = (a, b, k) => a.map((n, i) => mix(n, b[i], k));
+  let invI = 0, lastInv = -1;
   function renderI(r) {
     const p = steps(clamp(r * 2.3 - .15, 0, 2), .35);
+    // 두 번째 항목(Climate)이 가운데 올 때만 화면 전체가 남색으로 바뀐다
+    invI = clamp(1 - Math.abs(p - 1));
+    if (invI !== lastInv) {
+      lastInv = invI;
+      stageI.style.background = rgb(I_PAPER, I_DEEP, invI);
+      stageI.style.color = rgb(I_NAVY, I_PAPER, invI);
+      stageI.style.setProperty('--rule', `rgba(${mixArr(I_G20, [255, 255, 255], invI).map(Math.round).join(',')}, ${mix(1, .1, invI).toFixed(3)})`);
+    }
     titles.forEach((el, i) => {
       const d = i - p, c = clamp(1 - Math.abs(d));
       el.style.transform = `translate3d(${670 + d * (d < 0 ? 695 : 754)}px, 0, 0)`;
-      el.style.color = `rgb(${GRAY.map((g, k) => Math.round(mix(g, NAVY[k], c))).join(',')})`;
+      el.style.color = rgb(mixArr(I_G30, I_DIM, invI), mixArr(I_NAVY, I_PAPER, invI), c); // 양옆은 흐리게, 가운데는 진하게
       const wt = Math.abs(d) < .5 ? '500' : '300'; // 가운데 온 제목만 미디움
       if (el.style.fontWeight !== wt) el.style.fontWeight = wt;
     });
@@ -544,12 +620,14 @@
     // 격자 구간: 격자·빛줄기·칸으로 다가가기까지는 그대로, 상자(통로)를 지나는 뒷부분만 짧게 줄인다.
     // 아래 장면들은 원래 길이(G_REF) 기준의 진행도(u)로 짜여 있어서, 실제 스크롤을 그 진행도로 바꿔 준다
     const v = clamp((y - gTop) / vh, 0, LEN_G);
-    const u = (v <= G_KEEP ? v : G_KEEP + (v - G_KEEP) * (G_REF - G_KEEP) / (LEN_G - G_KEEP)) / G_REF;
+    // (끝의 G_HOLD만큼은 Sustainability 화면에 머문다 — i 점이 붙는 시간)
+    const u = Math.min(1, (v <= G_KEEP ? v : G_KEEP + (v - G_KEEP) * (G_REF - G_KEEP) / (LEN_G - G_HOLD - G_KEEP)) / G_REF);
     drawGrid((y - gTop) / vh + 1); // 격자 화면이 아래에서 올라오는 동안 선이 그어진다
     renderG(u);
+    dropDots(dotsOn ? u > .91 : u > .95); // 화면이 다 밝아진 뒤 스크롤하면 점이 붙고, 다시 올리면 떨어진다
     renderI(clamp((y - iTop) / (LEN_I * vh)));
-    // 상단바 색: 남색 구간에서는 흰색
-    const light = y < aEnd + vh ? bandLight : y < gTop + LEN_G * vh ? !(y >= gTop && (u > .88)) : false;
+    // 상단바 색: 남색 구간에서는 흰색. 세 항목 중 Climate 칸이 남색일 때도 흰색
+    const light = y >= iTop - 56 ? invI > .5 :y < aEnd + vh ? bandLight : y < gTop + LEN_G * vh ? !(y >= gTop && (u > .88)) : false;
     const theme = light ? 'light' : 'dark';
     if (topbar.dataset.theme !== theme) topbar.dataset.theme = theme;
     progress.style.transform = `scaleX(${1 / 6 + clamp(y / max) / 6})`;
