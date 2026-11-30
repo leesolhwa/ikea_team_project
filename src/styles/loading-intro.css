@@ -209,3 +209,7 @@ html.intro-active #intro { display: block; }
   #intro, #intro * { transition-duration: 0s !important; transition-delay: 0s !important; animation: none !important; }
   #intro.p-fade { opacity: 0; transition: opacity .4s ease !important; }
 }
+
+/* 로고만 남김: 격자·치수선·보조선·표제란(로딩 %)은 그리지 않음. 화면 어디를 눌러도 스플래시로 넘어감 */
+#intro .grid, #intro .tblock, #intro .cons, #intro .dims { display: none; }
+#intro { cursor: pointer; }

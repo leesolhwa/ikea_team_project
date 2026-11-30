@@ -1,0 +1,107 @@
+// 공통 섹션 탭바 (About · Collection · 3D Room · S&F_store · Restaurant)
+// 시안: 1920×56 탭바(BLUE = 남색 글자, WHITE = 흰 글자). 글자 왼쪽 끝 아래에 짧은 세로 눈금, 전체 가는 선(30%) 위에
+//       지금 섹션까지 진한 선.
+//
+// 사용법 (상세페이지)
+//   <header class="fp-tabbar" data-fp-tabbar data-active="about"></header>
+//   <script src="../../../src/core/tabbar.js"></script>   ← header 바로 다음 (페이지 스크립트보다 먼저)
+//   <link rel="stylesheet" href="../../../src/styles/tabbar.css">
+//   - data-active : about | collection | rooms | stores | food
+//   - 색: data-theme="light" = 흰 글자(남색 배경 위), 없으면 남색 글자. data-auto-theme 을 주면 아래 배경을 보고 알아서 바꿈
+//   - 메인(index.html)은 data-mode="main": 나가기 아이콘 없이, 누르면 그 방으로 걸어감 ('fp:tab' 이벤트)
+//
+// window.FPTabbar.setActive(id) · setProgress(0~1, 지금 섹션 안에서의 진행) · onExit(fn: true 를 돌려주면 기본 나가기 막음)
+(function () {
+  var host = document.querySelector('[data-fp-tabbar]');
+  if (!host) return;
+  var script = document.currentScript || document.querySelector('script[src*="core/tabbar.js"]');
+  var root = new URL('../../', script ? script.src : location.href).href;   // 저장소 루트
+  var TABS = [
+    { id: 'about', label: 'About', page: 'src/sections/about/about-ikea.html', room: 'about', x: 16.705 },
+    { id: 'collection', label: 'Collection', page: 'src/sections/collection/collection.html', room: 'ikea-ps', x: 33.447 },
+    { id: 'rooms', label: '3D Room', page: 'src/sections/rooms/room3d.html', room: '3d-room', x: 50.073 },
+    { id: 'stores', label: 'S&F_store', page: 'src/sections/stores/store-family.html', room: 'store-family', x: 66.78 },
+    { id: 'food', label: 'Restaurant', page: 'src/sections/food/restaurant.html', room: 'restaurant', x: 83.39 }
+  ];
+  var main = host.dataset.mode === 'main';
+  var active = host.dataset.active || '';
+  var byId = function (id) { for (var i = 0; i < TABS.length; i++) if (TABS[i].id === id || TABS[i].room === id) return TABS[i]; return null; };
+  var cur = byId(active);
+  var ICON = '<svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="round" aria-hidden="true"><path d="M17.5007 4.66797H5.83398V21.0013C5.83398 21.6201 6.07982 22.2136 6.5174 22.6512C6.95499 23.0888 7.54848 23.3346 8.16732 23.3346H17.5007M18.6673 10.5013L22.1673 14.0013L18.6673 17.5013M22.1673 14.0013H10.5007"/></svg>';
+  var html = '';
+  if (!main) html += '<a class="exit fp-tab-exit" href="' + root + 'index.html?room=' + (cur ? cur.room : 'about') + '" aria-label="쇼룸으로 나가기" title="쇼룸으로 나가기">' + ICON + '</a>';
+  html += '<nav class="fp-tab-nav" aria-label="섹션">';
+  TABS.forEach(function (t) {
+    var href = main ? root + 'index.html?room=' + t.room : root + t.page;
+    html += '<a href="' + href + '" data-tab="' + t.id + '" data-room="' + t.room + '" style="--x:' + t.x + '%"' + (cur === t ? ' aria-current="page"' : '') + '>' + t.label.replace('&', '&amp;') + '</a>';
+  });
+  html += '</nav><i class="line fp-tab-line"></i><i class="line progress fp-tab-progress"></i>';
+  host.innerHTML = html;
+  host.classList.add('fp-tabbar');
+  if (main) host.classList.add('fp-tabbar--main');
+
+  var bar = host.querySelector('.fp-tab-progress');
+  var prog = 0;
+  function paint() {   // 진한 선: 시작~지금 섹션 눈금, 섹션 안 진행만큼 다음 눈금 쪽으로
+    var i = cur ? TABS.indexOf(cur) : -1;
+    var a = i < 0 ? 0 : TABS[i].x, b = i < 0 ? 0 : (i + 1 < TABS.length ? TABS[i + 1].x : 100);
+    bar.style.transform = 'scaleX(' + ((a + (b - a) * prog) / 100).toFixed(4) + ')';
+  }
+  paint();
+
+  var exitHandlers = [];
+  host.addEventListener('click', function (e) {
+    var a = e.target.closest('a');
+    if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button > 0) return;
+    if (a.classList.contains('fp-tab-exit')) {
+      for (var k = 0; k < exitHandlers.length; k++) if (exitHandlers[k](e) === true) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+      return;   // page-exit.js 가 받아서 원 전환과 함께 나감
+    }
+    if (main && a.dataset.room) {   // 메인: 페이지를 다시 열지 않고 그 방으로 걸어감
+      e.preventDefault();
+      document.dispatchEvent(new CustomEvent('fp:tab', { detail: { room: a.dataset.room, tab: a.dataset.tab } }));
+    }
+  }, true);
+
+  // 배경 보고 글자색 고르기 (data-auto-theme): 탭바 바로 아래 지점들의 실제 배경색 밝기
+  function bgLum(el) {
+    for (; el && el !== document.documentElement; el = el.parentElement) {
+      var c = getComputedStyle(el).backgroundColor, m = c.match(/[\d.]+/g);
+      if (m && (m.length < 4 || +m[3] > .5)) return (0.299 * m[0] + 0.587 * m[1] + 0.114 * m[2]) / 255;
+    }
+    var bm = (getComputedStyle(document.body).backgroundColor.match(/[\d.]+/g) || [255, 255, 255]);
+    return (0.299 * bm[0] + 0.587 * bm[1] + 0.114 * bm[2]) / 255;
+  }
+  if (host.hasAttribute('data-auto-theme')) {
+    var ticking = false;
+    var check = function () {
+      ticking = false;
+      var y = 64, xs = [0.1, 0.5, 0.9], dark = 0;
+      host.style.pointerEvents = 'none';
+      xs.forEach(function (fx) {
+        var els = document.elementsFromPoint(innerWidth * fx, y);
+        var el = null; for (var i = 0; i < els.length; i++) if (!host.contains(els[i])) { el = els[i]; break; }
+        if (el && bgLum(el) < .45) dark++;
+      });
+      host.style.pointerEvents = '';
+      var theme = dark >= 2 ? 'light' : 'dark';
+      if (host.dataset.theme !== theme) host.dataset.theme = theme;
+    };
+    var req = function () { if (!ticking) { ticking = true; requestAnimationFrame(check); } };
+    addEventListener('scroll', req, { passive: true }); addEventListener('wheel', req, { passive: true });
+    addEventListener('resize', req); addEventListener('load', req);
+    setInterval(req, 400);   // 스크롤 없이 바뀌는 화면(전환 연출 등)도 따라감
+    req();
+  }
+
+  window.FPTabbar = {
+    el: host,
+    setActive: function (id) {
+      var t = byId(id); if (t === cur) return; cur = t;
+      host.querySelectorAll('.fp-tab-nav a').forEach(function (a) { if (cur && a.dataset.tab === cur.id) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+      prog = 0; paint();
+    },
+    setProgress: function (k) { prog = Math.max(0, Math.min(1, k || 0)); paint(); },
+    onExit: function (fn) { exitHandlers.push(fn); }
+  };
+})();

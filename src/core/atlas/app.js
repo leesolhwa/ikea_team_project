@@ -130,7 +130,7 @@ const path=pts=>'M'+pts.map(p=>p.join(' ')).join(' L');
 
 svg.innerHTML='<defs><radialGradient id="checkpoint-glow"><stop offset="0" stop-opacity=".60"/><stop offset="38%" stop-opacity=".46"/><stop offset="58%" stop-opacity=".21"/><stop offset="80%" stop-opacity=".07"/><stop offset="100%" stop-opacity="0"/></radialGradient></defs><path class="wall" d="'+mapWalls.map(path).join(' ')+'"/><path class="route" d="'+path(tour)+'"/><path class="arrow" transform="translate('+end.join(' ')+')" d="M-.37 -.5 L0 0 L.37 -.5"><title>동선 끝</title></path>'+
 '<circle class="start-symbol" cx="'+start[0]+'" cy="'+start[1]+'" r=".26"><title>동선 시작</title></circle>'+
-cameras.map((r,i)=>'<g class="checkpoint" data-i="'+i+'" transform="translate('+r.x+' '+r.z+')"><circle fill="transparent" r="1.5"/><circle class="halo" r="1.12"/><circle class="pin" r=".30"/><text class="num" x="'+(i===1||i===2?-.78:.82)+'" y="-.9">'+(i+1)+'</text></g>').join('');
+cameras.map((r,i)=>'<g class="checkpoint" data-i="'+i+'" transform="translate('+r.x+' '+r.z+')"><circle fill="transparent" r="1.5"/><circle class="halo" r="1.12"/><circle class="pin" r=".30"/><text class="num'+(i===1||i===2?' left':'')+'" x="'+(i===1||i===2?-.5:.5)+'" y="-.9">'+(i+1)+'. '+rooms[i].name+'</text></g>').join('');
 const stops=[
   [6.58,15.04,5.70,.90,11.70],[8.88,4.40,7.15,.75,2.85],
   [14.72,5.54,16.98,1.13,2.45],[24.12,13.57,23.53,1.05,11.25],
@@ -232,7 +232,7 @@ function startWalk(direction,now){
 }
 function walkIn(){travel=0;Object.assign(eye,entrance);startWalk(1,performance.now());}
 function goTo(next,direction=0){
-  const now=performance.now();
+  const now=performance.now();cueDone=true;
   const enteringFooter=next===rooms.length;
   const leavingFooter=index===rooms.length;
   if(busy||dialog.open||next<0||next>=cameras.length||next===index)return;
@@ -295,6 +295,10 @@ const exitLink=document.createElementNS(svg.namespaceURI,'g');
 exitLink.innerHTML='<circle fill="transparent" cx="'+end[0]+'" cy="'+end[1]+'" r="1.55"/>';
 svg.append(exitLink);activate(exitLink,rooms.length,'출구로 이동');
 function schedule(){if(!frame)frame=requestAnimationFrame(draw)}
+// 상단 탭바(main 모드)를 누르면 미니맵을 누른 것처럼 그 방으로
+const mainCue=document.getElementById('maincue');let cueDone=false;
+addEventListener('wheel',()=>{if(!caption.hidden)cueDone=true},{passive:true});
+document.addEventListener('fp:tab',e=>{const i=rooms.findIndex(r=>r.id===e.detail.room);if(i<0)return;if(dialog.open)return;if(i===index){schedule();return}goTo(i)});
 const tourFooter=document.querySelector('footer');
 function draw(){
   frame=0;if(dialog.open)return;
@@ -311,6 +315,8 @@ function draw(){
   scene.toggleAttribute('data-room-ready',ready);
   world.setAttribute('aria-disabled',String(!ready));
   world.setAttribute('aria-label',ready?rooms[index].name+' 상세페이지 열기':'공간 탐색');
+  if(window.FPTabbar)FPTabbar.setActive(index<rooms.length?rooms[index].id:null);   // 상단 탭바: 지금 방
+  mainCue.classList.toggle('on',!cueDone&&!caption.hidden&&!approach&&index===0);   // 첫 화면 스크롤 안내
   if(!caption.hidden){const title=rooms[index].id==='ikea-ps'?'IKEA COLLECTION':rooms[index].name;$('enter').textContent=title;$('enter').href=rooms[index].page||'#'+rooms[index].id;$('enter').setAttribute('aria-label',title+' 상세페이지')}
 }
 let touchY=null;
