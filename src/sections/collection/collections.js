@@ -409,6 +409,13 @@ addEventListener("click", e => {
   else exitToMain();
 }, true);
 const photoCursor = document.getElementById("photo-cursor");
+// 원이 공통 커서의 6px 점 크기에서 시작하도록 비율 계산 (화면 크기에 따라 원 크기가 바뀜)
+function measurePhotoCursor() {
+  const size = photoCursor.offsetWidth;
+  if (size) photoCursor.style.setProperty("--dot", (6 / size).toFixed(4));
+}
+measurePhotoCursor();
+addEventListener("resize", measurePhotoCursor);
 function hidePhotoCursor() {
   photoCursor.classList.remove("is-visible");
   document.body.classList.remove("photo-hover");
