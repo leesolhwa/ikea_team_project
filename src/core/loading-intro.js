@@ -235,7 +235,7 @@
       g.setAttribute('transform', 'translate(' + tx + ' ' + ty + ') scale(' + s + ')');
     });
     clipRect.setAttribute('x', m); clipRect.setAttribute('y', m);
-    clipRect.setAttribute('width', W - 2 * m); clipRect.setAttribute('height', H - 2 * m);
+    clipRect.setAttribute('width', Math.max(0, W - 2 * m)); clipRect.setAttribute('height', Math.max(0, H - 2 * m));   // 창 크기가 0일 때 음수 경고 방지
 
     // 격자 (피그마 '격자' 그룹: 테두리 + 8칸 눈금 + H~A / 8~1)
     while (gGrid.firstChild) gGrid.removeChild(gGrid.firstChild);
