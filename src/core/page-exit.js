@@ -1,7 +1,7 @@
 // 상세페이지 공통 나가기 (일반 스크롤 페이지용)
 // 사용법: 상세페이지 <head> 에 한 줄 → <script defer src="../../../src/core/page-exit.js"></script>
 //  ① 나가기 아이콘(a.exit, 주소가 index.html?room=…)을 누르면
-//  ② 맨 아래까지 내린 뒤 더 내리면 (휠 260px 또는 터치로 위로 밀기)
+//  ② 맨 아래까지 내린 뒤 한 번 더 내리면 (새로 시작한 휠 한 번 또는 터치로 한 번 밀기. 도착할 때의 관성은 무시)
 //  → 메인의 그 방으로 돌아가고, 메인이 아이보리 원을 점으로 오므리며 방을 보여 줌 (들어갈 때 원이 커지던 것의 반대)
 // 스크롤이 없는 페이지(3D 화면 등)는 ② 없이 ①만 동작합니다.
 (function () {
@@ -25,26 +25,31 @@
   const doc = document.scrollingElement || document.documentElement;
   const scrollable = () => doc.scrollHeight - innerHeight > 40;
   const atBottom = () => scrollable() && Math.ceil(doc.scrollTop + innerHeight) >= doc.scrollHeight - 2;
-  const NEED = 260, SETTLE = 350; // 더 내려야 하는 양(px), 맨 아래 도착 직후 관성 스크롤 무시(ms)
-  let acc = 0, arrived = 0, reset = 0;
-  const push = (dy) => {
-    if (dy <= 0 || !atBottom()) { acc = 0; arrived = 0; return; }
-    const now = performance.now();
-    if (!arrived) { arrived = now; return; }
-    if (now - arrived < SETTLE) return;
-    acc += dy;
-    clearTimeout(reset);
-    reset = setTimeout(() => { acc = 0; }, 900);
-    if (acc >= NEED) go();
+  // 맨 아래 도착 직후 관성 무시(ms), 새 스크롤로 보는 입력 간격(ms), 터치로 한 번 밀었다고 보는 양(px)
+  const SETTLE = 350, GAP = 160, TOUCH_NEED = 50;
+  let arrived = 0, lastWheel = 0, acc = 0;
+  const push = (dy, fresh, touch) => {
+    if (dy <= 0 || !atBottom() || !arrived) { acc = 0; return; }
+    if (performance.now() - arrived < SETTLE) return;   // 맨 아래에 막 닿았을 때의 관성은 무시
+    if (fresh) { go(); return; }                       // 새로 시작한 휠 한 번 = 나가기 (관성은 fresh 가 아니라 무시)
+    if (touch) { acc += dy; if (acc >= TOUCH_NEED) go(); }   // 터치는 한 번 미는 양으로
   };
-  addEventListener('wheel', (e) => push(e.deltaY), { passive: true });
+  addEventListener('wheel', (e) => {
+    const now = performance.now(), fresh = now - lastWheel > GAP;
+    lastWheel = now;
+    if (fresh) acc = 0;
+    push(e.deltaY, fresh && arrived && now - arrived >= SETTLE, false);
+  }, { passive: true });
+  // 맨 아래에 닿은 시각: 실제 스크롤 위치로 판단 (부드러운 스크롤이 바닥에 도착한 순간)
+  const track = () => { if (atBottom()) { if (!arrived) arrived = performance.now(); } else { arrived = 0; acc = 0; } };
+  addEventListener('scroll', track, { passive: true }); track();
   let touchY = null;
-  addEventListener('touchstart', (e) => { touchY = e.touches.length === 1 ? e.touches[0].clientY : null; }, { passive: true });
+  addEventListener('touchstart', (e) => { touchY = e.touches.length === 1 ? e.touches[0].clientY : null; acc = 0; }, { passive: true });
   addEventListener('touchmove', (e) => {
     if (touchY === null) return;
     const y = e.touches[0].clientY;
-    push((touchY - y) * 2);
+    push((touchY - y) * 2, false, true);
     touchY = y;
   }, { passive: true });
-  addEventListener('pageshow', (e) => { if (e.persisted) { leaving = false; acc = 0; arrived = 0; } });
+  addEventListener('pageshow', (e) => { if (e.persisted) { leaving = false; acc = 0; arrived = 0; lastWheel = 0; } });
 })();

@@ -69,8 +69,8 @@ function leaveToRoom() {
 }
 // 나가는 두 길 모두 같은 전환: ① 공통 탭바의 나가기 아이콘 ② 맨 끝에서 더 내리기
 root.querySelector('.fp-tab-exit').addEventListener('click', (e) => { e.preventDefault(); leaveToRoom(); });
-scroll.on('overscroll', ({ dir, ratio }) => {
-  if (section.cityOn || dir <= 0 || ratio < 1) return;
-  leaveToRoom();
+scroll.on('overscroll', ({ dir, ratio, fresh }) => {
+  if (section.cityOn || dir <= 0) return;
+  if (fresh || ratio >= 1) leaveToRoom();   // 맨 끝에서 새로 한 번 내리면 바로 (도착할 때의 관성은 scroll.js 가 무시)
 });
 addEventListener('pageshow', (e) => { if (e.persisted) { leaving = false; scroll.unlock('stores-exit'); } }); // 뒤로 가기로 돌아온 경우
