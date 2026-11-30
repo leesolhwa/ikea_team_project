@@ -188,7 +188,7 @@ window.addEventListener("wheel", event => {
   last = now;
 }, { passive: false });let x;onpointerdown=e=>x=e.clientX;onpointerup=e=>{if(Math.abs(x-e.clientX)>32)step((x-e.clientX)*1920/innerWidth,true)};onkeydown=e=>{if(e.key==='Escape')show(current,false);if(e.key==='Enter'){if(document.activeElement.matches('[role=button]'))document.activeElement.click();else show(current,true)}if(['ArrowLeft','ArrowRight'].includes(e.key))step(e.key==='ArrowRight'?420:-420,true)};overlay.onclick=e=>{let p=e.target.closest('p');if(p){let n=['alptall','xbox','ps','christmas','konstrunda'].findIndex(k=>p.textContent.toLowerCase().includes(k));show(n<0?3:n,false)}else show(current,false)};stage.addEventListener('click',e=>{if(!detail&&e.target.closest('[data-name=name]')){let label=e.target.textContent.toLowerCase(),n=['ps','xbox','konstrunda','alptall','christmas'].findIndex(k=>label.includes(k));if(n>=0)show(n,n===current)}});// Apply the uniform image scale to the crop box, keeping its focal crop intact.
 for (const frame of frames.slice(5)) {
-  for (const image of frame.querySelectorAll('img[src$=".png"]')) {
+  for (const image of frame.querySelectorAll('img[src$=".webp"]')) {
     image.closest("[data-node-id]").classList.add("detail-image-slot");
   }
 }
