@@ -168,7 +168,7 @@ svg.innerHTML='<defs><radialGradient id="checkpoint-glow"><stop offset="0" stop-
 '<circle class="start-symbol" cx="'+start[0]+'" cy="'+start[1]+'" r=".26"><title>동선 시작</title></circle>'+
 MAP_PINS.map(([x,z],i)=>'<g class="checkpoint" data-i="'+i+'" transform="translate('+x+' '+z+')"><circle fill="transparent" r="1.5"/><circle class="halo" r="1.12"/><circle class="pin" r=".30"/><text class="num" style="text-anchor:'+MAP_LABELS[i][2]+'" x="'+(MAP_LABELS[i][0]-x).toFixed(2)+'" y="'+(MAP_LABELS[i][1]-z).toFixed(2)+'">'+(MAP_LABEL[rooms[i].id]||rooms[i].name)+'</text></g>').join('');
 const stops=[
-  [6.58,15.04,5.70,.90,11.70],[8.88,4.40,7.15,.75,2.85],
+  [6.58,15.04,5.70,.90,11.70],[8.88,4.40,7.15,1.1,2.85],
   [14.72,5.54,16.98,1.13,2.45],[24.12,13.57,23.53,1.05,11.25],
   [21.72,5.30,21.44,.87,2.72]
 ];
