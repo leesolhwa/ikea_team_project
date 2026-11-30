@@ -303,5 +303,5 @@ renderer.setAnimationLoop(t => {
 });
 // ---- 평수 전환: 15평 모델은 아직 없어서 안내만 띄움 (모델이 생기면 여기서 불러오면 됨)
 { const bs = [...document.querySelectorAll('#size button')], soon = document.getElementById('soon');
-  for (const b of bs) b.onclick = () => { for (const o of bs) { const on = o === b; o.classList.toggle('on', on); o.setAttribute('aria-pressed', on); } soon.classList.toggle('on', b.dataset.size === '15'); if (b.dataset.size === '60') { location.href = 'https://claude.ai/artifact/3LAwSu65yZAg2o2MtjXCke'; return; } if (b.dataset.size !== '15') renderer.domElement.focus(); }; }      // 46평: 구운 방 걸어다니며 보기 링크로 (사용자 요청 11/30)
+  for (const b of bs) b.onclick = () => { for (const o of bs) { const on = o === b; o.classList.toggle('on', on); o.setAttribute('aria-pressed', on); } soon.classList.toggle('on', b.dataset.size === '15'); if (b.dataset.size === '60') { location.href = './room46.html'; return; } if (b.dataset.size !== '15') renderer.domElement.focus(); }; }      // 46평: 구운 방(room46.html)으로 (사용자 요청 11/30)
 </script></body></html>
