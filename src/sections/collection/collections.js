@@ -287,7 +287,7 @@ function exitToMain() {
   location.href = "../../../index.html?room=ikea-ps";
 }
 addEventListener("click", e => {
-  if (!e.target.closest(exitIcons)) return;
+  if (!e.target.closest(exitIcons + ", .fp-tab-exit")) return;   // 공통 섹션 탭바의 나가기도 같은 규칙
   e.preventDefault();
   e.stopPropagation();
   if (detail) show(current, false);
