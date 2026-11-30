@@ -311,7 +311,7 @@ function draw(){
   scene.toggleAttribute('data-room-ready',ready);
   world.setAttribute('aria-disabled',String(!ready));
   world.setAttribute('aria-label',ready?rooms[index].name+' 상세페이지 열기':'공간 탐색');
-  if(!caption.hidden){$('enter').textContent=rooms[index].name;$('enter').href=rooms[index].page||'#'+rooms[index].id;$('enter').setAttribute('aria-label',rooms[index].name+' 상세페이지')}
+  if(!caption.hidden){const title=rooms[index].id==='ikea-ps'?'IKEA COLLECTION':rooms[index].name;$('enter').textContent=title;$('enter').href=rooms[index].page||'#'+rooms[index].id;$('enter').setAttribute('aria-label',title+' 상세페이지')}
 }
 let touchY=null;
 world.addEventListener('touchstart',e=>{touchY=e.touches.length===1?e.touches[0].clientY:null},{passive:true});
