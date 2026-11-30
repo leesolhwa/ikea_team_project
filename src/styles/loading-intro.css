@@ -226,3 +226,21 @@ html.intro-active #intro { display: block; }
   transition: stroke-dashoffset .6s cubic-bezier(.55, 0, .45, 1) var(--xd, 0ms), opacity .12s linear calc(var(--xd, 0ms) + 560ms);
 }
 #intro.p-dissolve.p-gone .half { opacity: 0; transition: opacity .15s linear; }
+
+/* ===== 누르면 바로 풀림 + 동시에 어두워짐 (바탕색만 따로 바뀌는 단계 없음) =====
+   - 흰 바탕은 .9초 동안 투명해지며 아래 남색 스플래시가 드러남 → 화면이 어두워지는 것처럼 보임
+   - 선 색도 같은 속도로 남색 → 밝은색 (바탕이 어두워지는 만큼 선이 밝아져 계속 보임)
+   - 글자는 한꺼번에 같은 방향으로 풀리고, 타원은 이어서 아래 중앙점으로 모임 → 그 점에서 스플래시가 선을 이어받음 */
+#intro.p-dissolve { background-color: transparent; transition: background-color .6s cubic-bezier(.45, 0, .55, 1); }
+#intro.p-dissolve .letter,
+#intro.p-dissolve .reg-c {
+  stroke-dashoffset: 1; opacity: 0;
+  transition: stroke-dashoffset .62s cubic-bezier(.45, 0, .2, 1) .04s, stroke .26s linear .2s, opacity .22s linear .5s;   /* 선 색은 바탕이 반쯤 어두워질 때 짧게 바뀜 → 어느 순간에도 선이 바탕에 묻히지 않게 */
+}
+#intro.p-dissolve .reg-t { opacity: 0; transition: opacity .25s linear; }
+#intro.p-dissolve .ell { opacity: 0; transition: none; }
+#intro.p-dissolve .half {
+  opacity: 1; stroke-dashoffset: 1;
+  transition: stroke-dashoffset .7s cubic-bezier(.5, 0, .3, 1) calc(var(--xd, 0ms) - 400ms), stroke .26s linear .2s;
+}
+#intro.p-dissolve.p-gone .half { opacity: 0; transition: opacity .15s linear; }

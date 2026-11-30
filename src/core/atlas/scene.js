@@ -518,14 +518,17 @@ function hejFlat(cx,cy,z,H=.9){
 }
 
 // 모노라인 HEJ! 획 데이터(가로 u, 세로 v, 높이 1 기준)
-function hejStrokes(){
-  const W={H:.56,E:.46,J:.44,'!':.04},gap=.24,out=[];let x=0;
-  for(const ch of 'HEJ!'){
+function hejStrokes(text='HEJ!'){
+  // 선 한 줄 글씨: HEJ! (입구) · HEJ DÅ! (출구, 스웨덴어로 '안녕히 가세요')
+  const W={H:.56,E:.46,J:.44,'!':.04,D:.5,'Å':.52,' ':.12},gap=.24,out=[];let x=0;
+  for(const ch of text){
     const S=p=>out.push(p.map(([u,v])=>[x+u,v]));
     if(ch==='H'){S([[0,0],[0,1]]);S([[.56,0],[.56,1]]);S([[0,.52],[.56,.52]]);}
     if(ch==='E'){S([[.46,1],[0,1],[0,0],[.46,0]]);S([[0,.52],[.4,.52]]);}
     if(ch==='J'){const h=[];for(let i=0;i<=10;i++){const a=Math.PI*i/10;h.push([.22-.22*Math.cos(a),.22-.22*Math.sin(a)]);}S([[.44,1],[.44,.22],...h.reverse().slice(1)]);}
     if(ch==='!'){S([[.02,1],[.02,.26]]);const c=[];for(let i=0;i<=12;i++){const a=i/12*Math.PI*2;c.push([.02+.028*Math.cos(a),.05+.028*Math.sin(a)]);}S(c);}
+    if(ch==='D'){const d=[[.22,0],[0,0],[0,1],[.22,1]];for(let i=1;i<=12;i++){const a=Math.PI/2-Math.PI*i/12;d.push([.22+.28*Math.cos(a),.5+.5*Math.sin(a)]);}S(d);}
+    if(ch==='Å'){S([[0,0],[.26,1],[.52,0]]);S([[.1,.38],[.42,.38]]);const c=[];for(let i=0;i<=14;i++){const a=i/14*Math.PI*2;c.push([.26+.085*Math.cos(a),1.17+.085*Math.sin(a)]);}S(c);}
     x+=W[ch]+gap;
   }
   return {strokes:out,width:x-gap};
@@ -545,9 +548,9 @@ function wallGraphic(rect,z,items,tone=1){
     for(let i=1;i<pts.length;i++){const c=clipSeg(pts[i-1],pts[i],rect);if(c)line([c[0][0],c[0][1],z],[c[1][0],c[1][1],z],tone);}
   }
 }
-function hejSculpture(cx,cy,cz,angle,H=1.3,D=.12){
+function hejSculpture(cx,cy,cz,angle,H=1.3,D=.12,text='HEJ!'){
   // 천장에 매단 와이어 조형물: 같은 획을 앞뒤 두 겹으로, 끝점을 이어 철사 느낌
-  const {strokes,width}=hejStrokes();
+  const {strokes,width}=hejStrokes(text);
   pose(cx,cz,angle,()=>{
     for(const st of strokes){
       const f=st.map(([u,v])=>[(u-width/2)*H,cy+v*H,D/2]),bk=st.map(([u,v])=>[(u-width/2)*H,cy+v*H,-D/2]);
@@ -1099,6 +1102,8 @@ place(table,21.66,2.53,2.68,1.17,.77);
   pose(29.45,5.55,Math.PI/2,buildExit);
   revealLayer();
   if(MOCK==='hejS'){hejSculpture(5.9,3.6,8.3,0,1.1,.14);}
+  // 출구: 들어올 때 HEJ!(안녕)처럼, 레스토랑에서 출구로 가는 터널 입구 위에 HEJ DÅ!(안녕히 가세요). 출구 쪽으로 걸어가며 읽히게 매담
+  hejSculpture(22.5,3.12,5.6,-Math.PI/2,.5,.1,'HEJ DÅ!');
   if(MOCK==='hejW'){hejSign(.1,3.55,12.2,Math.PI/2,1.5,.2);}
   if(MOCK==='hejA'){hejSign(9.0,2.35,16.0,-.32,.82,.15);for(const u of [-1.0,1.0]){const c=Math.cos(-.32),sn=Math.sin(-.32);line([9.0+u*c,3.17,16.0-u*sn],[9.0+u*c,CEIL-.86,16.0-u*sn],.5);}}
 }
