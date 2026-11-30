@@ -445,6 +445,7 @@
     root.classList.add('has-dot');
     const dot = $('.dot'), mouse = { x: 0, y: 0, moved: false }, pos = { x: 0, y: 0 }, dock = { k: 0 };
     let docked = null, color = '', ready = false;
+    const hasCommonCursor = !!document.querySelector('[data-fp-tabbar]');   // 공통 탭바가 공통 커서를 붙임
     addEventListener('pointermove', e => { mouse.x = e.clientX; mouse.y = e.clientY; mouse.moved = true; }, { passive: true });
     gsap.ticker.add((time, dt) => {
       const y = scrollY;
@@ -461,6 +462,7 @@
       const dx = vw / 2 + (499.4 + Math.cos(rad) * 181.8) * s;
       const dy = vh / 2 + stageY + (-20 + Math.sin(rad) * 181.8) * s;
       dot.style.transform = `translate3d(${mix(pos.x, dx, dock.k)}px, ${mix(pos.y, dy, dock.k)}px, 0) scale(${mix(1, Math.max(.55 * s, .45), dock.k)})`;
+      dot.style.opacity = hasCommonCursor ? dock.k.toFixed(3) : ''; // 공통 커서(원+Click)가 있으면 파란 점은 접시 다이얼에 붙을 때만 보임 (커서 원이 두 개로 겹치지 않게)
     });
   }
   /* 7. 흩어진 접시 — 나타나는 동작과 패럴랙스를 스크롤 하나로 처리 */
