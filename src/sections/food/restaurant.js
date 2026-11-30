@@ -60,7 +60,7 @@
   measure();
   matchMedia('(max-width: 767px)').addEventListener('change', () => location.reload());
 
-  const items = ACTS.flatMap((a, act) => a.items.map((it, i) => ({ act, name: it[0], price: it[1], desc: it[2], src: `../../../assets/images/food/restaurant/${a.key}${i + 1}.jpg` })));
+  const items = ACTS.flatMap((a, act) => a.items.map((it, i) => ({ act, name: it[0], price: it[1], desc: it[2], src: `../../../assets/images/food/restaurant/${a.key}${i + 1}.webp` })));
   const LAST = items.length - 1;
   const firstOf = ACTS.map((_, a) => items.findIndex(i => i.act === a));
 
@@ -343,7 +343,7 @@
     camera.lookAt(0, cy, 0);
     scene.add(new THREE.HemisphereLight(0xffffff, 0xbdb6aa, 1.7));
     const sun = new THREE.DirectionalLight(0xffffff, 2.3); sun.position.set(-220, 700, 600); scene.add(sun);
-    const tex = new THREE.TextureLoader().load('../../../assets/images/food/restaurant/receipt.png', img => {
+    const tex = new THREE.TextureLoader().load('../../../assets/images/food/restaurant/receipt.webp', img => {
       // 뒷면용: 글자는 지우고 종이 모양(톱니 끝)만 남긴 흰 종이
       const cv = document.createElement('canvas'); cv.width = img.image.width; cv.height = img.image.height;
       const g = cv.getContext('2d'); g.drawImage(img.image, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height);
