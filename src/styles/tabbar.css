@@ -25,10 +25,6 @@
 [data-fp-tabbar] .fp-tab-exit:hover { opacity: 1; }
 [data-fp-tabbar] .fp-tab-exit svg { display: block; width: 24px; height: 24px; transform: none; }
 
-/* 아래 가는 선 + 전체 진행(지금 섹션까지 + 섹션 안 진행) */
-[data-fp-tabbar] .line { position: absolute; left: 0; right: 0; top: auto; bottom: 0; height: 1px; background: currentColor; opacity: .22; }
-[data-fp-tabbar] .line.progress { opacity: .9; transform-origin: 0 50%; transform: scaleX(0); transition: transform .5s cubic-bezier(.4, 0, .2, 1); }
-
 @media (max-width: 760px) {
   [data-fp-tabbar].fp-tabbar { height: 76px; }
   [data-fp-tabbar] .fp-head-logo { top: 20px; }
@@ -38,4 +34,4 @@
   [data-fp-tabbar] .fp-tab-nav { top: 40px; height: 34px; left: 0; right: 0; transform: none; justify-content: center; gap: 14px; }
   [data-fp-tabbar] .fp-tab-nav a { font-size: 11px; }
 }
-@media (prefers-reduced-motion: reduce) { [data-fp-tabbar] .line.progress, [data-fp-tabbar] .fp-tab-nav a::after { transition: none; } }
+@media (prefers-reduced-motion: reduce) { [data-fp-tabbar] .fp-tab-nav a::after { transition: none; } }

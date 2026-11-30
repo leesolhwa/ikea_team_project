@@ -1,5 +1,5 @@
 // 공통 헤더 (예전 섹션 탭바) — 왼쪽 IKEA 로고 · 가운데 메뉴(About · Collection · 3D Room · L&F_store · Restaurant) · 오른쪽 나가기
-// 색: BLUE = 남색 글자, WHITE = 흰 글자. 아래 가는 선 위에 지금 섹션까지(+섹션 안 진행) 진한 선.
+// 색: BLUE = 남색 글자, WHITE = 흰 글자. 하단선 없이 헤더 역할만 (지금 섹션은 메뉴 밑줄로 표시).
 // 나가기 버튼은 상세페이지에서만 오른쪽에 생김. 로고를 누르면 메인 첫 방(About)으로.
 //
 // 사용법 (상세페이지)
@@ -45,18 +45,11 @@
   });
   html += '</nav>';
   if (!main) html += '<a class="exit fp-tab-exit" href="' + root + 'index.html?room=' + (cur ? cur.room : 'about') + '" aria-label="쇼룸으로 나가기" title="쇼룸으로 나가기">' + ICON + '<span>나가기</span></a>';
-  html += '<i class="line fp-tab-line"></i><i class="line progress fp-tab-progress"></i>';
   host.innerHTML = html;
   host.classList.add('fp-tabbar');
   if (main) host.classList.add('fp-tabbar--main');
 
-  var bar = host.querySelector('.fp-tab-progress');
-  var prog = 0;
-  function paint() {   // 진한 선: 전체 다섯 칸 중 지금 섹션까지 + 섹션 안 진행만큼
-    var i = cur ? TABS.indexOf(cur) : -1;
-    bar.style.transform = 'scaleX(' + (i < 0 ? 0 : (i + prog) / TABS.length).toFixed(4) + ')';
-  }
-  paint();
+  var prog = 0;   // setProgress 로 받는 값 (하단선을 없애서 지금은 표시하지 않음, 페이지 호환용으로 API 유지)
 
   var exitHandlers = [];
   host.addEventListener('click', function (e) {
@@ -145,9 +138,9 @@
     setActive: function (id) {
       var t = byId(id); if (t === cur) return; cur = t;
       host.querySelectorAll('.fp-tab-nav a').forEach(function (a) { if (cur && a.dataset.tab === cur.id) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
-      prog = 0; paint();
+      prog = 0;
     },
-    setProgress: function (k) { prog = Math.max(0, Math.min(1, k || 0)); paint(); },
+    setProgress: function (k) { prog = Math.max(0, Math.min(1, k || 0)); },
     onExit: function (fn) { exitHandlers.push(fn); }
   };
 })();
