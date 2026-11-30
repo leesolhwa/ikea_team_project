@@ -118,23 +118,23 @@ const cameras=[
  {name:'Restaurant',x:20.35,z:5.55,yaw:.42}
 ];
 cameras.forEach(cam=>cam.pitch=-.055);
-const points=cameras.map(r=>[r.x,r.z]);
-const start=[entryDoor.x,entryDoor.z+1.45], end=[exitDoor.x,exitDoor.z+1.40];
-const tour=[
-  start,[entryDoor.x,16.5],[doorways[0].x,16.5],[doorways[0].x,cameras[0].z],points[0],
-  [cameras[0].x,8.35],[cameras[1].x,8.35],points[1],
-  [12.60,cameras[1].z],[12.60,6.74],[cameras[2].x,6.74],points[2],
-  [17.63,cameras[2].z],[17.63,doorways[2].z],[19.20,doorways[2].z],[19.20,14.74],
-  [cameras[3].x,14.74],points[3],[cameras[4].x,cameras[3].z],points[4],
-  [exitDoor.x,cameras[4].z],end
-];
+// 미니맵 전용 도면: 스플래시 탑뷰 도면에서 벽만 딴 것 (바깥벽 굵게, 안쪽 벽 얇게).
+// 3D 장면(scene.js)의 벽·카메라와는 따로이며, 스플래시의 S.mini 도 같은 좌표로 맞춰 둠. 좌표는 미니맵 viewBox(월드 x,z) 단위
+const MAP_OUTER=[[[1.34,-0.8],[1.34,-5.56],[3.04,-5.56],[3.04,-2.64],[6.37,-2.64]],[[6.37,-0.2],[6.37,-5.56],[7.39,-5.56],[7.39,-0.16],[6.37,-0.16]],[[7.39,-4.4],[13.67,-4.4]],[[13.39,-5.56],[14.6,-5.56]],[[13.67,-5.56],[13.67,-4.4]],[[0.56,-0.8],[1.34,-0.8]],[[0.56,-0.8],[0.56,13.52]],[[0.56,13.52],[0.0,13.52],[0.0,18.15],[1.46,18.15],[1.46,13.52],[0.56,13.52]],[[1.46,18.15],[10.75,18.15]],[[11.74,18.15],[26.78,18.15]],[[14.48,-5.56],[14.48,-7.4],[19.29,-7.4],[19.29,-6.2],[20.84,-6.2],[20.84,-5.6],[25.75,-5.6],[25.75,-2.94],[29.45,-2.94],[29.45,5.8],[28.08,5.8],[28.08,13.73],[28.77,13.73],[28.77,18.15],[27.93,18.15]]];
+const MAP_INNER=[[[13.67,-4.4],[13.67,2.67],[12.99,2.67],[12.99,4.43],[13.67,4.43],[13.67,6.23]],[[13.67,7.35],[13.67,8.29]],[[0.56,-0.16],[5.16,-0.16]],[[2.08,-0.16],[2.08,0.75]],[[8.76,16.56],[10.38,16.56]],[[8.82,16.56],[8.82,18.15]],[[21.0,16.52],[22.12,16.52]],[[21.87,16.52],[21.87,18.15]],[[19.29,-6.2],[19.29,-2.64]],[[14.17,-5.56],[14.17,-0.97]],[[13.67,-0.97],[14.41,-0.97]],[[15.5,-0.97],[19.63,-0.97]],[[20.72,-5.6],[20.72,-0.11]],[[20.72,1.52],[20.72,14.51]],[[25.75,-2.94],[25.75,0.57]],[[25.75,1.6],[25.75,5.8]],[[20.72,5.8],[22.27,5.8]],[[23.02,5.8],[26.69,5.8]],[[27.77,5.8],[28.08,5.8]],[[13.67,8.29],[14.17,8.29]],[[15.35,8.29],[19.54,8.29]],[[13.58,8.29],[13.58,12.53]],[[13.08,14.51],[19.57,14.51]],[[20.32,14.51],[21.09,14.51]]];
+const MAP_PINS=[[4.26,15.02],[8.88,1.17],[16.46,5.12],[22.65,11.55],[22.65,1.09]];
+const MAP_LABELS=[[4.72,14.38,"start"],[7.27,2.63,"middle"],[17.21,3.45,"middle"],[24.39,10.18,"middle"],[22.65,-0.11,"middle"]];   // [x, y, 정렬] 방 안 빈 자리
+const MAP_ROOMS=[[[0.56,7.52],[12.99,7.52],[12.99,18.15],[1.46,18.15],[1.46,13.52],[0.56,13.52]],[[0.56,-0.16],[7.39,-0.16],[7.39,-4.4],[13.67,-4.4],[13.67,2.67],[12.99,2.67],[12.99,7.52],[0.56,7.52]],[[13.67,-0.97],[20.72,-0.97],[20.72,8.29],[13.67,8.29]],[[20.72,5.8],[28.08,5.8],[28.08,18.15],[21.09,18.15],[21.09,14.51],[20.72,14.51]],[[20.72,-5.6],[25.75,-5.6],[25.75,5.8],[20.72,5.8]]];
+const start=[11.25,19.52], end=[27.34,19.52];
+const mapPoints=MAP_PINS;
+const tour=[start,[11.25,15.88],[4.26,15.88],mapPoints[0],[4.26,8.33],[8.88,8.33],mapPoints[1],[12.61,1.17],[12.61,6.75],[16.46,6.75],mapPoints[2],[19.94,5.12],[19.94,15.66],[22.65,15.66],mapPoints[3],mapPoints[4],[27.21,1.09],[27.21,15.66],[27.34,15.66],end];
 const svg=$('minimap');
 const path=pts=>'M'+pts.map(p=>p.join(' ')).join(' L');
 
-const MAP_LABEL={'ikea-ps':'IKEA Collection','store-family':'L&amp;F Store'};   // 미니맵에 쓰는 짧은 이름 (탭바·상세페이지 이름과 맞춤)
-svg.innerHTML='<defs><radialGradient id="checkpoint-glow"><stop offset="0" stop-opacity=".60"/><stop offset="38%" stop-opacity=".46"/><stop offset="58%" stop-opacity=".21"/><stop offset="80%" stop-opacity=".07"/><stop offset="100%" stop-opacity="0"/></radialGradient></defs><path class="wall" d="'+mapWalls.map(path).join(' ')+'"/><path class="route" d="'+path(tour)+'"/><path class="arrow" transform="translate('+end.join(' ')+')" d="M-.37 -.5 L0 0 L.37 -.5"><title>동선 끝</title></path>'+
+const MAP_LABEL={'ikea-ps':'IKEA Collection','3d-room':'3D Room','store-family':'L&amp;F Store'};   // 미니맵에 쓰는 짧은 이름 (탭바·상세페이지 이름과 맞춤)
+svg.innerHTML='<defs><radialGradient id="checkpoint-glow"><stop offset="0" stop-opacity=".60"/><stop offset="38%" stop-opacity=".46"/><stop offset="58%" stop-opacity=".21"/><stop offset="80%" stop-opacity=".07"/><stop offset="100%" stop-opacity="0"/></radialGradient></defs><path class="wall outer" d="'+MAP_OUTER.map(path).join(' ')+'"/><path class="wall inner" d="'+MAP_INNER.map(path).join(' ')+'"/><path class="route" d="'+path(tour)+'"/><path class="arrow" transform="translate('+end.join(' ')+')" d="M-.37 -.5 L0 0 L.37 -.5"><title>동선 끝</title></path>'+
 '<circle class="start-symbol" cx="'+start[0]+'" cy="'+start[1]+'" r=".26"><title>동선 시작</title></circle>'+
-cameras.map((r,i)=>'<g class="checkpoint" data-i="'+i+'" transform="translate('+r.x+' '+r.z+')"><circle fill="transparent" r="1.5"/><circle class="halo" r="1.12"/><circle class="pin" r=".30"/><text class="num'+(i===1||i===2?' left':'')+'" x="'+(i===1||i===2?-.5:.5)+'" y="-.9">'+(i+1)+'. '+(MAP_LABEL[rooms[i].id]||rooms[i].name)+'</text></g>').join('');
+MAP_PINS.map(([x,z],i)=>'<g class="checkpoint" data-i="'+i+'" transform="translate('+x+' '+z+')"><circle fill="transparent" r="1.5"/><circle class="halo" r="1.12"/><circle class="pin" r=".30"/><text class="num" style="text-anchor:'+MAP_LABELS[i][2]+'" x="'+(MAP_LABELS[i][0]-x).toFixed(2)+'" y="'+(MAP_LABELS[i][1]-z).toFixed(2)+'">'+(MAP_LABEL[rooms[i].id]||rooms[i].name)+'</text></g>').join('');
 const stops=[
   [6.58,15.04,5.70,.90,11.70],[8.88,4.40,7.15,.75,2.85],
   [14.72,5.54,16.98,1.13,2.45],[24.12,13.57,23.53,1.05,11.25],
@@ -276,39 +276,32 @@ function activate(el,to,label){
 }
 const markers=[...svg.querySelectorAll('.checkpoint')];
 // X/Z footprints use the same world units as the plan walls and camera stops.
-const footprintsByRoom=[
-  [[0,7.3],[9.98,7.3],[9.98,15.55],[0,15.55]],
-  [[0,0],[1.4,0],[1.4,2.4],[5.15,2.4],[5.15,-1.1],[10.55,-1.1],[10.55,5.1],[4.85,5.1],[4.85,7.3],[0,7.3]],
-  [[13.7,-.4],[18.15,-.4],[18.15,6.25],[13.7,6.25]],
-  [[21.1,7.15],[27.45,7.15],[27.45,16.9],[21.4,16.9],[21.4,15.25],[21.1,15.25]],
-  [[18.5,-4.65],[22.55,-4.65],[22.55,-2.25],[26.9,-2.25],[26.9,7.15],[18.5,7.15]]
-];
+const footprintsByRoom=MAP_ROOMS;   // 미니맵 방 영역 (새 도면 기준)
 const floorLayer=document.createElementNS(svg.namespaceURI,'g');
 svg.insertBefore(floorLayer,svg.querySelector('.wall'));
 // Each wash extends to the built walls and tapers into the open aisle.
 // The clickable footprint below still clips it to the selected room.
-const floorWashes=[
-  'M-.8 7.4 C2.6 6.8 4.5 8.7 7.1 8.6 C9.4 8.6 9 11.2 8.9 12.6 C8.8 14.2 7.8 15 6 15.1 C3.5 15.2 1.7 16.1 -.8 16 Z',
-  'M-.5 -.6 L10.9 -1.7 C10.7 .6 10.5 2.4 9.3 3.6 C8.5 4.5 7.1 4.3 5.6 4.9 C3.9 5.4 3.2 7.1 -.5 7.4 Z',
-  'M13.3 -.9 L18.5 -.7 C18.6 1 17.4 1.9 17.3 3.1 C17.2 4.5 17.9 4.7 17.9 6.4 L13.3 6.6 Z',
-  'M21.6 6.8 L28 6.8 L28 17.3 L21.2 17.3 C20.8 15.1 21.3 13.9 22.1 12.5 C23 11.1 22 9.8 21.6 8.7 Z',
-  'M18 -5 L27.4 -5 L27.4 7.4 C25.3 7.3 23.6 6.8 22.5 6 C21.1 5.2 19.5 6 18.9 4.3 C18.4 2.5 19.1 .8 18 -1 Z'
-];
+const floorWashes=MAP_ROOMS.map(r=>'M'+r.map(p=>p.join(' ')).join(' L')+' Z');
 const defs=svg.querySelector('defs');
-defs.insertAdjacentHTML('beforeend','<filter id="floor-feather" x="-35%" y="-35%" width="170%" height="170%"><feGaussianBlur stdDeviation=".65"/></filter>');
+// 방 빛: 방 모양에서 시작해 벽 너머로 은은하게 번지며 사라짐 (사각형으로 끊기지 않게 크게 흐림)
+defs.insertAdjacentHTML('beforeend','<filter id="floor-feather" filterUnits="userSpaceOnUse" x="-6" y="-14" width="44" height="42"><feGaussianBlur stdDeviation="1.25"/></filter>');
 const floorRegions=footprintsByRoom.map((vertices,i)=>{
-  const door=doorways[i],dx=door.nx*.44,dy=door.nz*.44;
   defs.insertAdjacentHTML('beforeend',
-    '<linearGradient id="wash-depth-'+i+'" x1="'+(.5-dx)+'" y1="'+(.5-dy)+'" x2="'+(.5+dx)+'" y2="'+(.5+dy)+'">'+
-      '<stop stop-color="white" stop-opacity=".14"/><stop offset=".45" stop-color="white" stop-opacity=".72"/><stop offset="1" stop-color="white"/></linearGradient>'+
-    '<mask id="floor-wash-'+i+'" maskUnits="userSpaceOnUse" x="-2" y="-9" width="34" height="32">'+
-      '<path d="'+floorWashes[i]+'" fill="url(#wash-depth-'+i+')" filter="url(#floor-feather)"/></mask>');
-  const region=document.createElementNS(svg.namespaceURI,'polygon');
-  region.setAttribute('points',vertices.map(p=>p.join(',')).join(' '));
+    '<mask id="floor-wash-'+i+'" maskUnits="userSpaceOnUse" x="-6" y="-14" width="44" height="42">'+
+      '<path d="'+floorWashes[i]+'" fill="white" filter="url(#floor-feather)"/></mask>');
+  // 빛은 방보다 넓은 사각형에 그리고 흐린 마스크로 가장자리를 지움 → 모서리 없이 퍼짐
+  const xs=vertices.map(p=>p[0]),zs=vertices.map(p=>p[1]),g=3.2;
+  const region=document.createElementNS(svg.namespaceURI,'rect');
+  region.setAttribute('x',Math.min(...xs)-g);region.setAttribute('y',Math.min(...zs)-g);
+  region.setAttribute('width',Math.max(...xs)-Math.min(...xs)+g*2);region.setAttribute('height',Math.max(...zs)-Math.min(...zs)+g*2);
   region.setAttribute('mask','url(#floor-wash-'+i+')');
-  region.setAttribute('class','room-floor');region.setAttribute('aria-hidden','true');
-  region.addEventListener('click',()=>goTo(i));
-  floorLayer.append(region);return region;
+  region.setAttribute('class','room-floor');region.setAttribute('aria-hidden','true');region.style.pointerEvents='none';
+  // 누르는 영역은 정확한 방 모양
+  const hit=document.createElementNS(svg.namespaceURI,'polygon');
+  hit.setAttribute('points',vertices.map(p=>p.join(',')).join(' '));
+  hit.setAttribute('class','room-hit');hit.setAttribute('aria-hidden','true');
+  hit.addEventListener('click',()=>goTo(i));
+  floorLayer.append(region,hit);return region;
 });
 markers.forEach((el,i)=>activate(el,i,(i+1)+'번 '+rooms[i].name));
 const exitLink=document.createElementNS(svg.namespaceURI,'g');
@@ -544,7 +537,7 @@ let routeDistance=0;
 for(let i=1;i<tour.length;i++){
   const a=tour[i-1],b=tour[i];
   routeDistance+=Math.hypot(b[0]-a[0],b[1]-a[1]);
-  if(points.includes(b)||b===end)mapStops.push(routeDistance);
+  if(mapPoints.includes(b)||b===end)mapStops.push(routeDistance);
 }
 function mapPosition(now){
   if(mapTween){

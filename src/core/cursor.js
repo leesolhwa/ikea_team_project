@@ -18,7 +18,7 @@
   el.setAttribute('aria-hidden', 'true');
   el.innerHTML = '<span class="fp-cursor-mark"></span><b class="fp-cursor-label">Click</b>';
   var label = el.querySelector('b');
-  var SEL = 'a[href],button:not([disabled]),[role=button],[role=link]:not([aria-disabled=true]),summary,label[for],select,[data-cursor],#minimap .room-floor,#opening';
+  var SEL = 'a[href],button:not([disabled]),[role=button],[role=link]:not([aria-disabled=true]),summary,label[for],select,[data-cursor],#minimap .room-floor,#minimap .room-hit,#opening';
   var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   var mx = -100, my = -100, px = -100, py = -100, shown = false, cur = null, last = 0, first = true;
   function target(node) {
