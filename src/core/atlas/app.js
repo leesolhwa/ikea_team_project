@@ -1,6 +1,7 @@
 const $=s=>document.getElementById(s);
 var calm=false; // 진행자 키(M)로 이동 효과 끄기
 var waitingSplash=false; // 스플래시가 끝나길 기다리는 동안 섹션 제목을 숨김
+var exitPushes=0,FOOTER_PUSHES=3; // 출구에 도착한 뒤 푸터가 뜨기까지 더 내려야 하는 횟수
 const rooms=[
   {id:'about',name:'About',ko:'거실',page:'./src/sections/about/about-ikea.html',text:'왼쪽 거실에서 탐색을 시작합니다. 소파와 낮은 테이블 너머로 안쪽 전시 공간이 이어집니다.',items:['소파와 플로어 램프가 놓인 휴식 공간','창가를 따라 이어지는 작은 좌석들']},
   {id:'ikea-ps',name:'IKEA PS',ko:'컬렉션 전시실',page:'./src/sections/collection/collection.html',text:'거실 뒤편의 전시실입니다. 선반 앞에는 휜 합판으로 좌석과 등받이를 연결한 의자가 놓여 있습니다.',items:['벽면을 따라 놓인 오픈 선반','낮은 전시대 위의 의자와 조명']},
@@ -323,17 +324,18 @@ function draw(){
   if(!window.__atlasReady){window.__atlasReady=true;document.dispatchEvent(new Event('atlas:ready'))}   // 첫 장면이 그려짐 → 인트로가 기다리는 신호
   if(approach||busy){guides.hidden=true;scene.removeAttribute('data-object-hover')}
   caption.hidden=!!approach||waitingSplash||index===rooms.length;const atExit=index===rooms.length&&!approach;
-  const finishingWalk=index===rooms.length&&approach&&approach.start+approach.duration-performance.now()<=450;
   document.body.classList.toggle('at-exit',atExit);
-  document.body.classList.toggle('show-footer',atExit||Boolean(finishingWalk));
-  tourFooter.inert=!atExit;
+  if(index!==rooms.length)exitPushes=0;
+  const footerOn=atExit&&exitPushes>=FOOTER_PUSHES;
+  document.body.classList.toggle('show-footer',footerOn);
+  tourFooter.inert=!footerOn;
   updateTourMap(performance.now());
   const ready=canEnterRoom();
   scene.toggleAttribute('data-room-ready',ready);
   world.setAttribute('aria-disabled',String(!ready));
   world.setAttribute('aria-label',ready?rooms[index].name+' 상세페이지 열기':'공간 탐색');
   if(window.FPTabbar)FPTabbar.setActive(index<rooms.length?rooms[index].id:null);   // 상단 탭바: 지금 방
-  mainCue.classList.toggle('on',!cueDone&&!caption.hidden&&!approach&&index===0);   // 첫 화면 스크롤 안내
+  mainCue.classList.toggle('on',(!cueDone&&!caption.hidden&&!approach&&index===0)||(atExit&&exitPushes<FOOTER_PUSHES));   // 첫 화면·출구에서 스크롤 안내 (출구에선 푸터가 뜰 때까지)
   if(!caption.hidden){const title=rooms[index].id==='ikea-ps'?'IKEA COLLECTION':rooms[index].name;$('enter').textContent=title;$('enter').href=rooms[index].page||'#'+rooms[index].id;$('enter').setAttribute('aria-label',title+' 상세페이지')}
 }
 let touchY=null;
@@ -388,7 +390,12 @@ lightButton.onclick=()=>{
   }catch{}
   theme();
 };
+// 출구에 도착해도 푸터는 바로 안 뜸: 출구에서 앞으로 3번(휠·화살표·스와이프) 더 내려야 나타남
 function step(direction){
+  if(index===rooms.length&&!approach&&!busy){
+    if(direction>0){if(exitPushes<FOOTER_PUSHES){exitPushes++;schedule();}return;}
+    if(exitPushes>0){exitPushes=0;schedule();return;}   // 푸터가 떠 있으면 먼저 푸터만 내림
+  }
   const next=Math.max(0,Math.min(cameras.length-1,index+direction));
   if(approach?.direction===direction)return;
   goTo(next,direction);

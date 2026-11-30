@@ -548,7 +548,7 @@ function wallGraphic(rect,z,items,tone=1){
     for(let i=1;i<pts.length;i++){const c=clipSeg(pts[i-1],pts[i],rect);if(c)line([c[0][0],c[0][1],z],[c[1][0],c[1][1],z],tone);}
   }
 }
-function hejSculpture(cx,cy,cz,angle,H=1.3,D=.12,text='HEJ!'){
+function hejSculpture(cx,cy,cz,angle,H=1.3,D=.12,text='HEJ!',stand=false){
   // 천장에 매단 와이어 조형물: 같은 획을 앞뒤 두 겹으로, 끝점을 이어 철사 느낌
   const {strokes,width}=hejStrokes(text);
   pose(cx,cz,angle,()=>{
@@ -556,7 +556,7 @@ function hejSculpture(cx,cy,cz,angle,H=1.3,D=.12,text='HEJ!'){
       const f=st.map(([u,v])=>[(u-width/2)*H,cy+v*H,D/2]),bk=st.map(([u,v])=>[(u-width/2)*H,cy+v*H,-D/2]);
       contour(f);contour(bk,.5);line(f[0],bk[0]);line(f.at(-1),bk.at(-1));
     }
-    for(const u of [-width/2*H+.1,width/2*H-.1])line([u,cy+H,0],[u,CEIL-.86,0],.5);
+    for(const u of [-width/2*H+.1,width/2*H-.1]){if(stand){line([u,cy,0],[u,0,0],.5);line([u-.12,0,0],[u+.12,0,0],.5);}else line([u,cy+H,0],[u,CEIL-.86,0],.5);}   // 천장에 매달기 / 바깥에선 가는 다리로 세움
   });
 }
 
@@ -1102,8 +1102,8 @@ place(table,21.66,2.53,2.68,1.17,.77);
   pose(29.45,5.55,Math.PI/2,buildExit);
   revealLayer();
   if(MOCK==='hejS'){hejSculpture(5.9,3.6,8.3,0,1.1,.14);}
-  // 출구: 들어올 때 HEJ!(안녕)처럼, 레스토랑에서 출구로 가는 터널 입구 위에 HEJ DÅ!(안녕히 가세요). 출구 쪽으로 걸어가며 읽히게 매담
-  hejSculpture(22.5,3.12,5.6,-Math.PI/2,.5,.1,'HEJ DÅ!');
+  // 출구: 들어올 때 HEJ!(안녕)처럼, 마지막에 출구 문을 열고 나서면 바로 앞에 HEJ DÅ!(안녕히 가세요). 바깥이라 천장 대신 가는 다리로 세움
+  hejSculpture(32.3,1.5,5.55,-Math.PI/2,.5,.1,'HEJ DÅ!',true);
   if(MOCK==='hejW'){hejSign(.1,3.55,12.2,Math.PI/2,1.5,.2);}
   if(MOCK==='hejA'){hejSign(9.0,2.35,16.0,-.32,.82,.15);for(const u of [-1.0,1.0]){const c=Math.cos(-.32),sn=Math.sin(-.32);line([9.0+u*c,3.17,16.0-u*sn],[9.0+u*c,CEIL-.86,16.0-u*sn],.5);}}
 }
