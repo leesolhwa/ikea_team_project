@@ -351,7 +351,7 @@
 
     intro.classList.toggle('is-waiting', !!(drawn && !ready));
 
-    if (ready && (reduce || drawn) && (elapsed >= CFG.minDuration || skip || timeUp)) {
+    if (ready && (reduce || drawn || skip) && (elapsed >= CFG.minDuration || skip || timeUp)) {   // 클릭(또는 휠·키)하면 준비되는 즉시 스플래시로
       if (timeUp) setProgress(1);
       finish();
       return;
