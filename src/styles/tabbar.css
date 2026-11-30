@@ -1,19 +1,41 @@
-/* 공통 섹션 탭바 — 시안 1920×56 (BLUE/WHITE) 좌표 그대로. src/core/tabbar.js 가 내용을 채움 */
-.fp-tabbar { position: fixed; inset: 0 0 auto; height: 56px; z-index: 60; color: #000c44; transition: color .4s; pointer-events: none; }
-.fp-tabbar[data-theme=light] { color: #fff; }
-.fp-tabbar a { color: inherit; text-decoration: none; pointer-events: auto; }
-.fp-tabbar .fp-tab-exit { position: absolute; left: 13px; top: 11px; display: block; padding: 2px; }
-.fp-tabbar .fp-tab-exit svg { display: block; transform: rotate(180deg); }
-.fp-tabbar .fp-tab-nav a { position: absolute; left: var(--x); top: 20px; padding: 2px 10px 18px 0; font: 400 16px/18px Alexandria, Pretendard, sans-serif; letter-spacing: -.05em; white-space: nowrap; opacity: .82; transition: opacity .2s; }
-.fp-tabbar .fp-tab-nav a::after { content: ''; position: absolute; left: 0; top: 22px; width: 1.5px; height: 14px; background: currentColor; }
-.fp-tabbar .fp-tab-nav a:hover, .fp-tabbar .fp-tab-nav a:focus-visible, .fp-tabbar .fp-tab-nav a[aria-current] { opacity: 1; }
-.fp-tabbar .fp-tab-nav a[aria-current] { font-weight: 500; }
-.fp-tabbar a:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
-.fp-tabbar .line { position: absolute; left: 0; right: 0; top: 48px; height: 1.5px; background: currentColor; opacity: .3; }
-.fp-tabbar .line.progress { opacity: 1; transform-origin: 0 50%; transform: scaleX(.167); transition: transform .5s cubic-bezier(.4, 0, .2, 1); }
+/* 공통 헤더 (예전 섹션 탭바) — src/core/tabbar.js 가 내용을 채움
+   왼쪽 IKEA 로고 · 가운데 메뉴 · 오른쪽 나가기(상세페이지에서만)
+   높이는 예전 탭바와 같은 56px. 각 페이지의 .topbar / .exit 스타일보다 우선하도록 [data-fp-tabbar] 를 붙여 씀 */
+[data-fp-tabbar].fp-tabbar { position: fixed; inset: 0 0 auto; height: 56px; z-index: 60; color: #000c44; transition: color .4s; pointer-events: none; }
+[data-fp-tabbar].fp-tabbar[data-theme=light] { color: #fff; }
+/* 메인(Room Atlas): 사이트 테마 글자색, 인트로·푸터 때 숨김 전환 유지 (atlas.css) */
+[data-fp-tabbar].fp-tabbar--main { color: var(--text, #f4f5f9); transition: color .4s, opacity .6s; }
+[data-fp-tabbar] a { color: inherit; text-decoration: none; pointer-events: auto; }
+[data-fp-tabbar] a:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; border-radius: 2px; }
+
+/* 왼쪽 로고 */
+[data-fp-tabbar] .fp-head-logo { position: absolute; left: clamp(16px, 2.2vw, 40px); top: 50%; transform: translateY(-50%); display: block; line-height: 0; }
+[data-fp-tabbar] .fp-head-logo svg { display: block; height: 20px; width: auto; aspect-ratio: 1768 / 331; }
+
+/* 가운데 메뉴 */
+[data-fp-tabbar] .fp-tab-nav { position: absolute; left: 50%; top: 0; height: 100%; transform: translateX(-50%); display: flex; align-items: center; gap: clamp(22px, 3.4vw, 64px); }
+[data-fp-tabbar] .fp-tab-nav a { position: relative; left: auto; top: auto; padding: 6px 0; font: 400 16px/18px Alexandria, Pretendard, sans-serif; letter-spacing: -.05em; white-space: nowrap; opacity: .72; transition: opacity .2s; }
+[data-fp-tabbar] .fp-tab-nav a::after { content: ''; position: absolute; left: 0; right: 0; top: auto; bottom: -2px; width: auto; height: 1.5px; background: currentColor; transform: scaleX(0); transform-origin: 0 50%; transition: transform .35s cubic-bezier(.4, 0, .2, 1); }
+[data-fp-tabbar] .fp-tab-nav a:hover, [data-fp-tabbar] .fp-tab-nav a:focus-visible, [data-fp-tabbar] .fp-tab-nav a[aria-current] { opacity: 1; }
+[data-fp-tabbar] .fp-tab-nav a:hover::after, [data-fp-tabbar] .fp-tab-nav a[aria-current]::after { transform: scaleX(1); }
+[data-fp-tabbar] .fp-tab-nav a[aria-current] { font-weight: 500; }
+
+/* 오른쪽 나가기 (상세페이지에서만 생김) */
+[data-fp-tabbar] .fp-tab-exit { position: absolute; left: auto; right: clamp(16px, 2.2vw, 40px); top: 50%; transform: translateY(-50%); display: flex; align-items: center; gap: 6px; padding: 6px 4px; font: 400 15px/1 Alexandria, Pretendard, sans-serif; letter-spacing: -.04em; opacity: .85; transition: opacity .2s; }
+[data-fp-tabbar] .fp-tab-exit:hover { opacity: 1; }
+[data-fp-tabbar] .fp-tab-exit svg { display: block; width: 24px; height: 24px; transform: none; }
+
+/* 아래 가는 선 + 전체 진행(지금 섹션까지 + 섹션 안 진행) */
+[data-fp-tabbar] .line { position: absolute; left: 0; right: 0; top: auto; bottom: 0; height: 1px; background: currentColor; opacity: .22; }
+[data-fp-tabbar] .line.progress { opacity: .9; transform-origin: 0 50%; transform: scaleX(0); transition: transform .5s cubic-bezier(.4, 0, .2, 1); }
+
 @media (max-width: 760px) {
-  .fp-tabbar .fp-tab-nav a { font-size: 11px; padding-right: 4px; }
-  .fp-tabbar .fp-tab-nav a:last-child { left: auto; right: 6px; }
-  .fp-tabbar .fp-tab-nav a:last-child::after { left: auto; right: 4px; }
+  [data-fp-tabbar].fp-tabbar { height: 76px; }
+  [data-fp-tabbar] .fp-head-logo { top: 20px; }
+  [data-fp-tabbar] .fp-head-logo svg { height: 14px; }
+  [data-fp-tabbar] .fp-tab-exit { top: 20px; font-size: 12px; }
+  [data-fp-tabbar] .fp-tab-exit svg { width: 18px; height: 18px; }
+  [data-fp-tabbar] .fp-tab-nav { top: 40px; height: 34px; left: 0; right: 0; transform: none; justify-content: center; gap: 14px; }
+  [data-fp-tabbar] .fp-tab-nav a { font-size: 11px; }
 }
-@media (prefers-reduced-motion: reduce) { .fp-tabbar .line.progress { transition: none; } }
+@media (prefers-reduced-motion: reduce) { [data-fp-tabbar] .line.progress, [data-fp-tabbar] .fp-tab-nav a::after { transition: none; } }
