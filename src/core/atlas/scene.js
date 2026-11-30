@@ -81,9 +81,11 @@ function shelves(x,z,w,h=2.45){
 }
 function lamp(x,z,h=1.65){
   cylinder(x,0,z,.26,.26,.055);cylinder(x,.055,z,.021,.021,h-.055,12);
-  cylinder(x,h-.06,z,.36,.22,.37,32);bulb(x,h-.04,z,.05);
+  cylinder(x,h-.06,z,.36,.22,.37,32);bulbIn(x,h-.06,z,.05);
 }
-// 전구: 소켓 + 서양배 모양 유리(위가 좁고 가운데가 둥근). 갓 아래로 보이게 매달림. y는 소켓 윗면
+// 전구: 소켓 + 서양배 모양 유리(위가 좁고 가운데가 둥근). y는 소켓 윗면
+// 갓 안에 넣을 때는 bulbIn(갓 아래 테두리 높이): 전구 대부분은 갓 속에 박히고 유리 아래쪽만 살짝 보이게 (실제 전등처럼)
+function bulbIn(x,rimY,z,R){bulb(x,rimY+.045+2.08*R*.5,z,R);}
 function bulb(x,y,z,R){
   cylinder(x,y-.045,z,R*.36,R*.36,.045,10);   // 소켓
   // 유리: 가로 링 몇 개 + 세로 윤곽 4줄(갈비뼈처럼 촘촘하지 않게)
@@ -105,9 +107,11 @@ function plant(x,z,size=1){
 }
 function bed(x,z){
   rect(x,z,2.65,3.55);box(x,.12,z,2.65,.32,3.55);cushion(x,.44,z,2.58,.26,3.45);
-  cushion(x,.68,z+.39,2.61,.13,2.52);box(x,.12,z-1.73,2.69,1.18,.12);
-  for(const dx of [-.63,.63])cushion(x+dx,.7,z-1.13,1.07,.17,.65);
-  for(const d of [.0,.07])line([x-1.24,.82,z-.48+d],[x+1.24,.82,z-.48+d],0);
+  // 이불·베개가 매트리스 윗면(.70)에 정확히 얹히게 (예전엔 이불이 매트리스 속에 2cm 묻히고 폭이 거의 같아 선이 겹치며 끊겨 보였음)
+  // 이불은 양옆·발치로 3cm씩 덮어 내리고, 베개는 이불 머리 쪽 끝과 살짝 떨어뜨림
+  cushion(x,.70,z+.4675,2.64,.12,2.575);box(x,.12,z-1.73,2.69,1.18,.12);
+  for(const dx of [-.63,.63])cushion(x+dx,.70,z-1.16,1.07,.17,.6);
+  for(const d of [.0,.07])line([x-1.24,.826,z-.48+d],[x+1.24,.826,z-.48+d],0);
 }
 let height=3.0; // 쇼룸 칸막이 높이. 외벽만 층고(CEIL)까지 올립니다.
 // ── 쇼룸 골조 · 소품 (미니맵에는 그리지 않는 요소들) ──
@@ -150,10 +154,10 @@ function diningSet(x,z,w=1.4,d=.8,n=2){
   for(let i=0;i<n;i++){const u=x-w/2+w*(i+.5)/n;cafeChair(u,z-d/2-.22,-1);cafeChair(u,z+d/2+.22,1);}
 }
 function tableLamp(x,y,z){
-  cylinder(x,y,z,.075,.075,.025,14);cylinder(x,y+.025,z,.012,.012,.26,8);cylinder(x,y+.25,z,.17,.1,.2,22);bulb(x,y+.27,z,.03);
+  cylinder(x,y,z,.075,.075,.025,14);cylinder(x,y+.025,z,.012,.012,.26,8);cylinder(x,y+.25,z,.17,.1,.2,22);bulbIn(x,y+.25,z,.03);
 }
-function pendantDome(x,z,y,r,top){line([x,y+.34,z],[x,top,z],.5);cylinder(x,y,z,r,r*.72,.16,30);cylinder(x,y+.16,z,r*.72,.06,.18,30);bulb(x,y+.03,z,r*.26);}
-function pendantDrum(x,z,y,r,top){line([x,y+.28,z],[x,top,z],.5);cylinder(x,y,z,r,r,.28,32);bulb(x,y+.03,z,r*.22);}
+function pendantDome(x,z,y,r,top){line([x,y+.34,z],[x,top,z],.5);cylinder(x,y,z,r,r*.72,.16,30);cylinder(x,y+.16,z,r*.72,.06,.18,30);bulbIn(x,y,z,r*.26);}
+function pendantDrum(x,z,y,r,top){line([x,y+.28,z],[x,top,z],.5);cylinder(x,y,z,r,r,.28,32);bulbIn(x,y,z,r*.22);}
 function steelShelf(x,z,w,h,a=0){
   pose(x,z,a,()=>{
     const d=.5;rect(0,0,w,d);
@@ -1054,7 +1058,7 @@ function build(){
   place(slidingDoor);hero(()=>pose(15.94,2.40,Math.PI/2,()=>bed(0,0)));place(shelves,15.7,.0,2.8,1.82);place(table,14.67,4.04,.56,.55,.49);
        place(emph(cylinder),14.67,.49,4.04,.13,.13,.027);
        place(emph(cylinder),14.67,.517,4.04,.015,.015,.36);
-       place(emph(cylinder),14.67,.855,4.04,.225,.115,.20);place(emph(bulb),14.67,.875,4.04,.035);
+       place(emph(cylinder),14.67,.855,4.04,.225,.115,.20);place(emph(bulbIn),14.67,.855,4.04,.035);
   place(table,15.8,9.77,1.85,.87);place(chair,15.8,10.56);place(shelves,15.85,7.57,2.64,1.92);
   // The reference shows a daybed and a tall reading light in the front-right room.
   {const h=typeof location!=='undefined'?location.hash:'',r2=(/rack(A[1-4]|B1)/.exec(h)||[])[1]||(/rack[A-D]/.test(h)?null:'B1'),rk=(/rack([A-D])(?![1-4])/.exec(h)||[])[1];if(r2==='B1')place(()=>pose(23.38,11.57,.15,RACKS2.B1));else if(r2)hero(()=>pose(23.38,11.57,.15,RACKS2[r2]));else if(rk)hero(()=>rackMock(rk));else hero(loungeRack);}
@@ -1062,7 +1066,7 @@ function build(){
        place(lamp,26.08,10.01,1.58);place(table,25.98,10.84,.63,.53,.48);place(plant,26.46,15.36,1.15);
 place(table,21.66,2.53,2.68,1.17,.77);
   for(const dx of [-.89,.10,1.03])place(chair,21.66+dx,1.58,-1);hero(servingTray);
-  place(emph(cylinder),21.66,2.36,2.53,.41,.14,.28);place(emph(bulb),21.66,2.39,2.53,.07);line([21.66,2.64,2.53],[21.66,CEIL-.86,2.53],.5);
+  place(emph(cylinder),21.66,2.36,2.53,.41,.14,.28);place(emph(bulbIn),21.66,2.36,2.53,.07);line([21.66,2.64,2.53],[21.66,CEIL-.86,2.53],.5);
   // Short wing walls at the open living and dining bays retain the open plan.
   wall(3.5,15.55,4.45,15.55);wall(6.95,15.55,8.32,15.55);
   wall(10.04,5.1,10.56,5.1);

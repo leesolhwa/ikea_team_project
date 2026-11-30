@@ -362,6 +362,7 @@
 
   function finish() {
     finishing = true;
+    intro.classList.add('fp-cursor-off');   // 누른 뒤엔 Click 표시를 바로 거둠 (스플래시 위에 잔상으로 남지 않게)
     intro.classList.remove('is-waiting');
     if (reduce) {
       add('p-fade');
@@ -376,6 +377,7 @@
         window.__introPoint = [L.cx, L.y0]; // 로고 선이 모이는 점 (타원 아래 중앙) → 스플래시가 여기서 선을 이어받음
         document.dispatchEvent(new CustomEvent('intro:handoff'));
         document.dispatchEvent(new CustomEvent('intro:exit'));
+        later(function () { add('p-gone'); }, 1450);   // 다 풀린 뒤 남은 선 조각까지 확실히 감춤
         later(cleanup, 2800); // 스플래시가 화면을 아래로 내리는 동안(약 2.7초) 로고 레이어를 같이 위로 밀어 올린 뒤 정리
       }, CFG.nightDur);
     }, CFG.lineHold);

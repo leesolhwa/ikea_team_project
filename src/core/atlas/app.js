@@ -582,16 +582,18 @@ new ResizeObserver(schedule).observe(world);theme();syncDetail();if(index===0&&i
   try{const url=new URL(location.href);url.searchParams.delete('from');history.replaceState(history.state,'',url)}catch{}
   const done=()=>{document.documentElement.classList.remove('atlas-returning');wipe.hidden=true};
   if(reduced.matches||dialog.open){done();return}
-  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+  // 첫 장면이 실제로 그려진 뒤에 오므리기 시작 (불러오는 중에 시작하면 프레임이 끊겨 덜컹거림)
+  const whenReady=fn=>{if(window.__atlasReady)fn();else document.addEventListener('atlas:ready',()=>fn(),{once:true})};
+  whenReady(()=>setTimeout(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{
     const r=opening.getBoundingClientRect();
     const x=r.width?r.left+r.width/2:innerWidth/2,y=r.height?r.top+r.height/2:innerHeight/2;
     const radius=Math.ceil(Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y)))+2;
     const circle=v=>'circle('+v+'px at '+x+'px '+y+'px)';
     wipe.hidden=false;document.documentElement.classList.remove('atlas-returning');
-    const motion=wipe.animate([{clipPath:circle(radius),offset:0},{clipPath:circle(radius),offset:.12},{clipPath:circle(0),offset:1}],
-      {duration:1100,easing:'cubic-bezier(.72,0,.5,1)',fill:'both'});
+    const motion=wipe.animate([{clipPath:circle(radius),offset:0},{clipPath:circle(0),offset:1}],
+      {duration:1000,easing:'cubic-bezier(.5,0,.28,1)',fill:'both'});   // 들어갈 때 원이 커지던 것과 같은 빠르기·곡선을 거꾸로
     motion.onfinish=()=>{motion.cancel();wipe.hidden=true};
-  }));
+  })),120));
 })();
 
 // 사용성 테스트용 숨은 키: M을 누르면 이동 중 벽 줄눈·밀도 효과를 끄고 켭니다(어지럽다는 참가자용).

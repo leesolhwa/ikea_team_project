@@ -1,13 +1,16 @@
-/* 공통 커서 (src/core/cursor.js). 배경과 반대 색으로 보이게 difference 섞기 → 남색 위 흰색, 흰 바탕 위 검정 */
-html.has-fp-cursor, html.has-fp-cursor * { cursor: none !important; }
-.fp-cursor { position: fixed; left: 0; top: 0; z-index: 2147483000; pointer-events: none; mix-blend-mode: difference; color: #fff; opacity: 0; transition: opacity .2s; will-change: transform; }
+/* 공통 커서 (src/core/cursor.js). 원래 화살표는 그대로 두고, 화살표 끝을 원이 늦게 따라다님.
+   배경과 반대 색으로 보이게 difference 섞기 → 남색 위에선 흰색, 흰 바탕 위에선 검정 */
+.fp-cursor { position: fixed; left: 0; top: 0; z-index: 2147483000; pointer-events: none; mix-blend-mode: difference; color: #fff; opacity: 0; transition: opacity .25s; will-change: transform; }
 .fp-cursor.on { opacity: 1; }
-.fp-cursor-dot { position: absolute; left: -1.5px; top: -1.5px; width: 3px; height: 3px; border-radius: 50%; background: currentColor; transition: transform .2s; }
-.fp-cursor-ring { position: absolute; left: -26px; top: -26px; width: 52px; height: 52px; border: 1px solid currentColor; border-radius: 50%; display: grid; place-items: center; transform: scale(.06); opacity: 0; transition: transform .35s cubic-bezier(.2, .7, .2, 1), opacity .25s; }
-.fp-cursor-ring b { font: 500 9px/1 Alexandria, Arial, sans-serif; letter-spacing: .16em; padding-left: .16em; opacity: 0; transition: opacity .2s .08s; }
-.fp-cursor.is-link .fp-cursor-ring { transform: scale(1); opacity: 1; }
-.fp-cursor.is-link .fp-cursor-ring b { opacity: 1; }
-.fp-cursor.is-link .fp-cursor-dot { transform: scale(0); }
-.fp-cursor.is-quiet .fp-cursor-ring { transform: scale(.4); }
-.fp-cursor.down .fp-cursor-ring { transform: scale(.82); }
-@media (prefers-reduced-motion: reduce) { .fp-cursor-ring, .fp-cursor-dot { transition: none; } }
+.fp-cursor-mark { position: absolute; left: 0; top: 0; border-radius: 50%; transition: transform .35s cubic-bezier(.2, .7, .2, 1), width .35s cubic-bezier(.2, .7, .2, 1), height .35s cubic-bezier(.2, .7, .2, 1), margin .35s cubic-bezier(.2, .7, .2, 1), background-color .25s, border-radius .35s; }
+.fp-cursor-label { position: absolute; left: 0; top: 0; font: 500 13px/1 Alexandria, Arial, sans-serif; letter-spacing: .02em; white-space: nowrap; opacity: 0; transition: opacity .2s, transform .35s cubic-bezier(.2, .7, .2, 1); }
+.fp-cursor.is-quiet .fp-cursor-label { opacity: 0 !important; }
+
+/* 고른 시안 (defalt.svg / move.svg): 6px 흰 점이 화살표 끝에 붙어 늦게 따라오고, 누를 곳 위에서는 점 오른쪽에 Click */
+.fp-cursor--1 .fp-cursor-mark { width: 6px; height: 6px; margin: -3px 0 0 -3px; background: currentColor; }
+.fp-cursor--1 .fp-cursor-label { font: 400 16px/1 Alexandria, Arial, sans-serif; letter-spacing: 0; transform: translate(11px, -50%) translateX(-6px); }
+.fp-cursor--1.is-link .fp-cursor-label { opacity: 1; transform: translate(11px, -50%); }
+.fp-cursor--1.down .fp-cursor-mark { transform: scale(.7); }
+
+
+@media (prefers-reduced-motion: reduce) { .fp-cursor-mark, .fp-cursor-label { transition: none; } }

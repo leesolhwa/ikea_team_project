@@ -213,3 +213,16 @@ html.intro-active #intro { display: block; }
 /* 로고만 남김: 격자·치수선·보조선·표제란(로딩 %)은 그리지 않음. 화면 어디를 눌러도 스플래시로 넘어감 */
 #intro .grid, #intro .tblock, #intro .cons, #intro .dims { display: none; }
 #intro { cursor: pointer; }
+
+/* 로고 글자 선이 끊겨 보이던 문제: 화면 배율이 1이 아닐 때 '선 굵기 고정(non-scaling-stroke)'과 점선 길이 계산이 어긋나
+   글자 끝부분이 비어 보였음 → 로고 선은 배율을 그대로 따르게 해서 항상 끝까지 이어지게 */
+#intro .logo .d { vector-effect: none; }
+#intro .logo .letter { stroke-width: 1.5; }
+/* 해체 뒤 글자 끝 조각이 남던 잔상: 점선 간격을 넉넉히(1 보이고 3 비움) 해서 반복 조각이 다시 나타나지 않게,
+   지워진 뒤엔 아예 투명하게 */
+#intro .logo .letter, #intro .logo .reg-c, #intro .logo .half { stroke-dasharray: 1 3; }
+#intro.p-dissolve .letter, #intro.p-dissolve .reg-c {
+  opacity: 0;
+  transition: stroke-dashoffset .6s cubic-bezier(.55, 0, .45, 1) var(--xd, 0ms), opacity .12s linear calc(var(--xd, 0ms) + 560ms);
+}
+#intro.p-dissolve.p-gone .half { opacity: 0; transition: opacity .15s linear; }

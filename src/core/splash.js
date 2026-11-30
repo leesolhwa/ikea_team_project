@@ -426,15 +426,18 @@ window.__splashRender=(t,p,fs)=>{flashStart=fs==null?null:fs;render(t,p)};
 function resize(){dpr=Math.min(devicePixelRatio||1,2);VW=Math.round(innerWidth*dpr);VH=Math.round(innerHeight*dpr);cv.width=VW;cv.height=VH;
   if(freeze)render(freeze.t,freeze.p);else if(!raf&&ctx)render(0,0)}
 const now=()=>performance.now()/1000;
+let clk=0,lastN=0;   // 재생 시계: 한 프레임이 늦게 그려져도(메인 화면이 같이 그려지는 순간 등) 시간을 건너뛰지 않고 1/30초까지만 진행 → 화면이 툭 튀지 않음
 function frame(){
-  const tt=now()-t0;
+  const n=now(),fdt=lastN?Math.min(n-lastN,1/30):1/60;lastN=n;clk+=fdt;
+  const tt=clk;
   if(!skipped){const k=clamp((tt-AUTO.start)/AUTO.dur);PT=k;}
-  P+=(PT-P)*(skipped?.07:.18);if(Math.abs(PT-P)<.0005)P=PT;
+  P+=(PT-P)*(1-Math.pow(1-(skipped?.07:.18),fdt*60));if(Math.abs(PT-P)<.0005)P=PT;   // 화면 주사율(60·120Hz)과 상관없이 같은 빠르기
   if(flashStart==null&&P>=FLASH_AT)flashStart=tt;
   if(P<FLASH_AT-.1)flashStart=null;
   render(tt,P);
   // 배경이 걷히기 시작하는 순간 메인에 알려서, 화면이 드러나는 동안 이미 걸어 들어가고 있게 함
-  if(!revealed&&P>=SP.bgFade[0]){revealed=true;dispatchEvent(new CustomEvent('splash:reveal'))}
+  // 메인 화면이 걷기 시작하면 무거운 3D 그리기가 매 프레임 같이 돌아서 미니맵으로 줄어드는 도면이 덜컹거림 → 도면이 미니맵에 거의 도착한 뒤(.94)에 걷기 시작
+  if(!revealed&&P>=.94){revealed=true;dispatchEvent(new CustomEvent('splash:reveal'))}
   if(P>=.999){finish();return}
   raf=requestAnimationFrame(frame);
 }
@@ -445,7 +448,7 @@ function finish(){
   splash.remove();skipBtn.remove();cue.remove();document.documentElement.classList.remove('splash-active');
   dispatchEvent(new CustomEvent('splash:done'));
 }
-function play(){done=false;held=false;holdUntil=0;flashStart=null;P=PT=0;t0=now();raf=requestAnimationFrame(frame)}
+function play(){done=false;held=false;holdUntil=0;flashStart=null;P=PT=0;t0=now();clk=0;lastN=0;raf=requestAnimationFrame(frame)}
 addEventListener('resize',resize);
 
 /* ---------- init ---------- */
