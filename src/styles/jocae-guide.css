@@ -1,21 +1,21 @@
 /* =========================================================
    조캐 가이드 (src/styles/jocae-guide.css) — 선택자는 #jocae / html.jocae-on 으로 시작
+   조캐 몸은 3D 장면 안에 그려짐(jocae-guide.js). 여기는 자막·체크포인트만
    자막 글꼴: 영문 Alexandria, 한글 Pretendard (Pretendard 파일은 collection 폴더의 것을 함께 씀)
    ========================================================= */
 @font-face{font-family:'Pretendard';src:url('../../assets/images/collection/PretendardVariable.woff2') format('woff2');font-weight:100 900;font-display:swap}
-#jocae{position:fixed;inset:0;pointer-events:none;z-index:6;display:none}
+#jocae{--jc-bg:#030817;--jc-ink:#f2f3f7;position:fixed;inset:0;pointer-events:none;z-index:6;display:none}
+html[data-theme=light] #jocae{--jc-bg:#ffffff;--jc-ink:#101e40}
 #jocae.on{display:block}
 html.jocae-on .cap-desc{visibility:hidden}                 /* 설명글은 조캐 자막이 대신 말함 */
-#jocae .jc-occ{position:absolute;inset:0}
-#jocae .jc-fig{position:absolute;transform-origin:50% 100%;opacity:0}
-#jocae .jc-fig>div{position:absolute;inset:0;background-repeat:no-repeat}
-#jocae .jc-walk{background-size:800% 100%}
-#jocae .jc-pose{background-size:100% 100%}
-#jocae .jc-sub{position:absolute;opacity:0;color:#f2f3f7;font:400 14px/1.5 Alexandria,Pretendard,sans-serif;letter-spacing:-.02em;white-space:nowrap;text-shadow:0 0 6px #030817,0 0 3px #030817,0 0 1px #030817}
-#jocae .jc-sub b{display:block;font-size:15px;font-weight:600;margin-bottom:2px}
-#jocae .jc-sub i{display:inline-block;width:1px;height:14px;margin-left:2px;background:#f2f3f7;vertical-align:-2px}
+/* 자막: 글자 뒤에 장면 바탕색 그림자를 두껍게 깔아 선 그림 위에서도 또렷하게 */
+#jocae .jc-sub{position:absolute;opacity:0;color:var(--jc-ink);font:500 15px/1.55 Alexandria,Pretendard,sans-serif;letter-spacing:-.01em;white-space:nowrap;
+  text-shadow:0 0 1px var(--jc-bg),1px 1px 0 var(--jc-bg),-1px -1px 0 var(--jc-bg),1px -1px 0 var(--jc-bg),-1px 1px 0 var(--jc-bg),
+    2px 0 1px var(--jc-bg),-2px 0 1px var(--jc-bg),0 2px 1px var(--jc-bg),0 -2px 1px var(--jc-bg),0 0 6px var(--jc-bg),0 0 10px var(--jc-bg),0 0 16px var(--jc-bg)}
+#jocae .jc-sub::before{content:'';position:absolute;inset:-12px -20px;z-index:-1;border-radius:40px;background:var(--jc-bg);opacity:.78;filter:blur(14px)}
+#jocae .jc-sub b{display:block;font-size:17px;font-weight:700;margin-bottom:3px}
+#jocae .jc-sub i{display:inline-block;width:1.5px;height:15px;margin-left:2px;background:var(--jc-ink);vertical-align:-2px;box-shadow:0 0 0 1px var(--jc-bg)}
 #jocae .jc-cp{position:absolute;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:#FAD917;opacity:0;transform:scale(var(--s,1));box-shadow:0 0 12px 3px rgba(255,218,0,.55)}
 #jocae .jc-cp:after{content:'';position:absolute;inset:-1px;border-radius:50%;border:1.5px solid #FAD917;transform:scale(var(--r,0));opacity:var(--ra,0)}
 .jc-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-html[data-theme=light] #jocae .jc-sub{color:#101e40;text-shadow:0 0 6px #fff,0 0 3px #fff}
 @media(max-width:700px){#jocae{display:none!important}html.jocae-on .cap-desc{visibility:visible}}

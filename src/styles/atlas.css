@@ -115,10 +115,10 @@ body.show-footer .fp-tabbar--main{opacity:0;pointer-events:none}
 /* 메인 첫 화면 스크롤 안내 (About 상세페이지와 같은 모양) */
 #maincue{position:absolute;left:50%;bottom:clamp(22px,4vh,44px);transform:translateX(-50%);z-index:4;display:flex;flex-direction:column;align-items:center;gap:10px;opacity:0;pointer-events:none;color:var(--text);transition:opacity .6s ease}
 #maincue.on{opacity:1}
-#maincue span{font:500 11px/1 Alexandria,Arial,sans-serif;letter-spacing:.28em}
-#maincue i{position:relative;width:1px;height:46px;overflow:hidden;background:color-mix(in srgb,currentColor 22%,transparent)}
-#maincue i::after{content:"";position:absolute;left:0;top:0;width:1px;height:46px;background:currentColor;transform:translateY(-100%);animation:main-cue 1.8s cubic-bezier(.65,0,.35,1) infinite}
-@keyframes main-cue{0%{transform:translateY(-100%)}60%,100%{transform:translateY(100%)}}
+/* 첫 화면(About)에서만 잠깐 보이는 마우스 스크롤 아이콘: 아이콘은 제자리에 가만히, 안쪽 휠 점만 아래로 굴러감 */
+#maincue i{position:relative;display:block;width:22px;height:34px;box-sizing:border-box;border:1.5px solid currentColor;border-radius:11px;opacity:.9}
+#maincue i::after{content:"";position:absolute;left:50%;top:6px;width:3px;height:7px;margin-left:-1.5px;border-radius:2px;background:currentColor;animation:main-cue 1.6s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes main-cue{0%{transform:translateY(0);opacity:0}20%{opacity:1}70%{transform:translateY(9px);opacity:0}100%{transform:translateY(9px);opacity:0}}
 @media(prefers-reduced-motion:reduce){#maincue i::after{animation:none;transform:none}}
 /* 메인 탭바 뒤에 배경색 그라데이션을 깔아, 밝은 모드에서 도면 선이 글자를 가로지르지 않게 */
 /* 메인 헤더 배경: 그라디언트 없이 단색으로 헤더 높이에서 딱 끊김 */
