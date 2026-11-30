@@ -368,7 +368,7 @@
   scale: var(--photo-scale-x, 1) var(--photo-scale-y, 1);
   transform-origin: center;
 }
-#stage img[src$=".png"]:not(.v74) {
+#stage img[src$=".webp"]:not(.v74) {
   object-fit: contain;
 }
 
