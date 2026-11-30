@@ -520,18 +520,23 @@ function hejFlat(cx,cy,z,H=.9){
 // 모노라인 HEJ! 획 데이터(가로 u, 세로 v, 높이 1 기준)
 function hejStrokes(text='HEJ!'){
   // 선 한 줄 글씨: HEJ! (입구) · HEJ DÅ! (출구, 스웨덴어로 '안녕히 가세요')
-  const W={H:.56,E:.46,J:.44,'!':.04,D:.5,'Å':.52,' ':.12},gap=.24,out=[];let x=0;
+  const W={H:.56,E:.46,J:.44,'!':.04,D:.5,'Å':.52,' ':.12,I:.04,K:.46,A:.52},gap=.24,out=[],chars=[];let x=0;
   for(const ch of text){
+    if(ch!==' ')chars.push({ch,x0:x,x1:x+W[ch],from:out.length});
     const S=p=>out.push(p.map(([u,v])=>[x+u,v]));
     if(ch==='H'){S([[0,0],[0,1]]);S([[.56,0],[.56,1]]);S([[0,.52],[.56,.52]]);}
     if(ch==='E'){S([[.46,1],[0,1],[0,0],[.46,0]]);S([[0,.52],[.4,.52]]);}
     if(ch==='J'){const h=[];for(let i=0;i<=10;i++){const a=Math.PI*i/10;h.push([.22-.22*Math.cos(a),.22-.22*Math.sin(a)]);}S([[.44,1],[.44,.22],...h.reverse().slice(1)]);}
     if(ch==='!'){S([[.02,1],[.02,.26]]);const c=[];for(let i=0;i<=12;i++){const a=i/12*Math.PI*2;c.push([.02+.028*Math.cos(a),.05+.028*Math.sin(a)]);}S(c);}
     if(ch==='D'){const d=[[.22,0],[0,0],[0,1],[.22,1]];for(let i=1;i<=12;i++){const a=Math.PI/2-Math.PI*i/12;d.push([.22+.28*Math.cos(a),.5+.5*Math.sin(a)]);}S(d);}
+    if(ch==='I'){S([[.02,0],[.02,1]]);}
+    if(ch==='K'){S([[0,0],[0,1]]);S([[.46,1],[0,.42]]);S([[.14,.56],[.46,0]]);}
+    if(ch==='A'){S([[0,0],[.26,1],[.52,0]]);S([[.1,.38],[.42,.38]]);}
     if(ch==='Å'){S([[0,0],[.26,1],[.52,0]]);S([[.1,.38],[.42,.38]]);const c=[];for(let i=0;i<=14;i++){const a=i/14*Math.PI*2;c.push([.26+.085*Math.cos(a),1.17+.085*Math.sin(a)]);}S(c);}
+    if(ch!==' ')chars.at(-1).to=out.length;
     x+=W[ch]+gap;
   }
-  return {strokes:out,width:x-gap};
+  return {strokes:out,width:x-gap,chars};
 }
 function clipSeg(a,b,r){
   // Liang–Barsky: 사각형 r=[x0,y0,x1,y1] 안쪽만 남깁니다.
@@ -1144,7 +1149,8 @@ place(table,21.66,2.53,2.68,1.17,.77);
   revealLayer();
   if(MOCK==='hejS'){hejSculpture(5.9,3.6,8.3,0,1.1,.14);}
   // 출구: 들어올 때 HEJ!(안녕)와 똑같은 천장 와이어 조형물로, 마지막에 출구 문을 열고 나서면 바로 앞에 HEJ DÅ!(안녕히 가세요)
-  hejSculpture(34.6,1.75,5.55,-Math.PI/2,.72,.14,'HEJ DÅ!');
+  {const hv=(/hej(S[1-6])/.exec(location.hash)||[])[1]||'S6';   // 기본: 차양 아래 HEJ DÅ! + 야외(S6). 다른 시안은 주소 뒤 #hejS1~S5
+  if(hv==='S6'){hejCanopy();}else if(hv==='S5')hejVariant('S5',37.0,1.15,5.55,-Math.PI/2,1.32,.22,'HEJ DÅ!');else hejVariant(hv,34.6,1.75,5.55,-Math.PI/2,.72,.14,'HEJ DÅ!');}
   if(MOCK==='hejW'){hejSign(.1,3.55,12.2,Math.PI/2,1.5,.2);}
   if(MOCK==='hejA'){hejSign(9.0,2.35,16.0,-.32,.82,.15);for(const u of [-1.0,1.0]){const c=Math.cos(-.32),sn=Math.sin(-.32);line([9.0+u*c,3.17,16.0-u*sn],[9.0+u*c,CEIL-.86,16.0-u*sn],.5);}}
 }
@@ -1171,7 +1177,229 @@ function buildExit(){
   for(const dz of [1.45,2.95,4.45])line([left-.74,.015,z+dz],[right+.74,.015,z+dz],0);
   for(const side of [-1,1]){box(x+side*2.8,0,z+3.85,1.48,.42,.82);place(plant,x+side*2.8,z+3.85,1.32);}
 }
+// ───── 출구 조형물·화분 (주소 뒤 #hejS1 · #plantP1 처럼 붙이면 다른 시안을 볼 수 있음) ─────
+// 출구 HEJ DÅ! 조형물 시안
+function hejVariant(v,cx,cy,cz,angle,H,D,text){
+  if(v==='S1')return hejSculpture(cx,cy,cz,angle,H,D,text);
+  const {strokes,width,chars}=hejStrokes(text);
+  const X=u=>(u-width/2)*H;
+  pose(cx,cz,angle,()=>{
+    if(v==='S5'){   // 디벨롭: 두께 있는 입체 글자(획마다 앞뒤 두 면 + 옆면) + 뒤쪽 철제 봉으로 이어 한 몸 + 글자마다 V자 케이블
+      const T=.085,miter=(a,b,c)=>{const d1=[b[0]-a[0],b[1]-a[1]],d2=[c[0]-b[0],c[1]-b[1]],l1=Math.hypot(...d1)||1,l2=Math.hypot(...d2)||1;let n=[-(d1[1]/l1+d2[1]/l2),d1[0]/l1+d2[0]/l2];const ln=Math.hypot(...n)||1;n=[n[0]/ln,n[1]/ln];const k=Math.min(2.2,1/Math.max(.35,(n[0]*-d1[1]+n[1]*d1[0])/l1));return [n[0]*k,n[1]*k];};
+      const thick=st=>{const P=st.map(([u,w])=>[X(u),cy+w*H]),closed=Math.hypot(P[0][0]-P.at(-1)[0],P[0][1]-P.at(-1)[1])<1e-3,n=P.length;
+        const off=P.map((p,i)=>{const a=closed?P[(i-1+n-1)%(n-1)]:P[Math.max(0,i-1)],c=closed?P[(i+1)%(n-1)]:P[Math.min(n-1,i+1)];
+          if(!closed&&i===0)return miter([2*p[0]-c[0],2*p[1]-c[1]],p,c);if(!closed&&i===n-1)return miter(a,p,[2*p[0]-a[0],2*p[1]-a[1]]);return miter(a,p,c);});
+        const A=P.map((p,i)=>[p[0]+off[i][0]*T/2,p[1]+off[i][1]*T/2]),B=P.map((p,i)=>[p[0]-off[i][0]*T/2,p[1]-off[i][1]*T/2]);
+        for(const z of [D/2,-D/2]){const a=A.map(([x,y])=>[x,y,z]),b=B.map(([x,y])=>[x,y,z]);contour(a);contour(b);if(!closed){line(a[0],b[0]);line(a.at(-1),b.at(-1));}
+          for(let i=0;i<n-1;i++)poly([a[i],a[i+1],b[i+1],b[i]],false);}
+        const step=n>8?3:1;for(let i=0;i<n;i+=step)for(const E of [A,B])line([E[i][0],E[i][1],D/2],[E[i][0],E[i][1],-D/2],.5);
+        if(!closed)for(const E of [A,B])line([E.at(-1)[0],E.at(-1)[1],D/2],[E.at(-1)[0],E.at(-1)[1],-D/2],.5);
+      };
+      for(const st of strokes)thick(st);
+      // 매다는 구조: 위의 덩어리 없이, 글자 발 아래를 지나는 가는 철제 받침 봉 하나로 글자들을 이어 한 몸으로 만들고
+      // 글자마다 두 가닥 케이블이 V자로 모여 천장의 둥근 고정판에 걸림 (케이블과 봉이 곧 구조)
+      const hw=width*H/2,ry=cy-.06,rz=0;   // 봉은 글자 발 바로 아래(받침 레일처럼)
+      line([-hw-.1,ry,rz],[hw+.1,ry,rz]);line([-hw-.1,ry+.025,rz],[hw+.1,ry+.025,rz],.5);
+      for(const e of [-hw-.1,hw+.1]){const c=[];for(let k=0;k<=10;k++){const a=k/10*Math.PI*2;c.push([e,ry+.0125+.03*Math.cos(a),rz+.03*Math.sin(a)]);}contour(c);}   // 봉 끝 마개
+      chars.forEach(c=>{
+        const l=X(c.x0)+.04,r=X(c.x1)-.04,top=cy+(c.ch==='Å'?1.0:1)*H,m=(l+r)/2,anchor=[m,CEIL-.86,0];
+        line([m,ry+.025,rz],[m,cy,rz],.5);                                // 봉 → 글자 발 연결
+        if(r-l<.12){line([m,top,0],anchor,.5);}else{line([l,top,0],anchor,.5);line([r,top,0],anchor,.5);}
+        const disc=[];for(let k=0;k<=12;k++){const a=k/12*Math.PI*2;disc.push([m+.09*Math.cos(a),CEIL-.86,.09*Math.sin(a)]);}contour(disc);
+      });
+    }
+    if(v==='S2'){   // 모빌: 글자마다 따로 매달려 높이·각도가 조금씩 다름
+      chars.forEach((c,k)=>{
+        const mid=(c.x0+c.x1)/2,dy=[.14,-.1,.2,-.16,.09,-.06,.17][k%7],a=[.5,-.4,.6,-.5,.42,-.35,.55][k%7];
+        const ca=Math.cos(a),sa=Math.sin(a);
+        const T=([u,y,z])=>{const lx=(u-mid)*H;return [X(mid)+lx*ca+z*sa,y+dy,-lx*sa+z*ca];};
+        for(const st of strokes.slice(c.from,c.to)){
+          const f=st.map(([u,w])=>T([u,cy+w*H,D/2])),b=st.map(([u,w])=>T([u,cy+w*H,-D/2]));
+          contour(f);contour(b);line(f[0],b[0]);line(f.at(-1),b.at(-1));
+        }
+        const top=c.ch==='Å'?1.26:1;line([X(mid),cy+top*H+dy,0],[X(mid),CEIL-.86,0],.5);
+      });
+    }
+    if(v==='S3'){   // 간판 틀: 천장에 매단 가로 철제 보 아래로 얇은 사각 틀, 그 안에 글자
+      const hw=width*H/2+.22,y0=cy-.18,y1=cy+H*1.3+.12;
+      box(0,y1,0,hw*2+.2,.05,.06);
+      for(const u of [-hw-.05,hw+.05])line([u,y1+.05,0],[u,CEIL-.86,0],.5);
+      for(const z of [D/2+.02,-D/2-.02])loop([[-hw,y0,z],[hw,y0,z],[hw,y1,z],[-hw,y1,z]]);
+      for(const [u,y] of [[-hw,y0],[hw,y0],[hw,y1],[-hw,y1]])line([u,y,D/2+.02],[u,y,-D/2-.02],.5);
+      for(const st of strokes){const f=st.map(([u,w])=>[X(u),cy+w*H,D/2]),b=st.map(([u,w])=>[X(u),cy+w*H,-D/2]);contour(f);contour(b);line(f[0],b[0]);line(f.at(-1),b.at(-1));}
+    }
+    if(v==='S4'){   // 타원 배지: IKEA 로고처럼 두 겹 타원 고리 안에 글자, 두 줄로 매담
+      const rx=width*H/2+.38,ry=H*.95,cyy=cy+H*.55,N=64;
+      for(const [k,z] of [[1,D/2+.03],[1,-D/2-.03],[.9,D/2+.03]]){const r=[];for(let i=0;i<=N;i++){const a=i/N*Math.PI*2;r.push([rx*k*Math.cos(a),cyy+ry*k*Math.sin(a),z]);}contour(r);}
+      for(let i=0;i<8;i++){const a=i/8*Math.PI*2;line([rx*Math.cos(a),cyy+ry*Math.sin(a),D/2+.03],[rx*Math.cos(a),cyy+ry*Math.sin(a),-D/2-.03],.5);}
+      for(const u of [-rx*.55,rx*.55])line([u,cyy+ry*Math.sqrt(1-.55*.55),0],[u,CEIL-.86,0],.5);
+      for(const st of strokes){const f=st.map(([u,w])=>[X(u),cy+w*H,D/2]),b=st.map(([u,w])=>[X(u),cy+w*H,-D/2]);contour(f);contour(b);line(f[0],b[0]);line(f.at(-1),b.at(-1));}
+    }
+  });
+}
+// S6: 출구 밖 — 짧은 차양(캐노피) 끝에 About의 HEJ!와 같은 철사 글자를 짧은 케이블로 매달고, 그 너머는 야외(보도·도로·주차장·나무·가로등·지평선)
+function hejCanopy(){
+  const x0=29.6,x1=34.6,zc=5.55,hw=3.7,ty=3.45;
+  box((x0+x1)/2,ty,zc,x1-x0,.16,hw*2);                                     // 차양 판(짧게: 바로 앞에서 끝나고 하늘이 열림)
+  box(x1-.06,ty-.14,zc,.12,.14,hw*2);                                      // 차양 앞 보
+  for(const z of [zc-hw+.18,zc+hw-.18]){box(x1-.18,0,z,.16,ty-.14,.16);box(x1-.18,0,z,.36,.04,.36);}   // 기둥 + 바닥판
+  const H=.82,D=.14,{strokes,width}=hejStrokes('HEJ DÅ!'),cy=ty-.14-.3-H*1.26,cx=x1-.25;
+  pose(cx,zc,-Math.PI/2,()=>{
+    for(const st of strokes){
+      const f=st.map(([u,v])=>[(u-width/2)*H,cy+v*H,D/2]),bk=st.map(([u,v])=>[(u-width/2)*H,cy+v*H,-D/2]);
+      contour(f);contour(bk);line(f[0],bk[0]);line(f.at(-1),bk.at(-1));
+    }
+    for(const u of [-width/2*H+.12,width/2*H-.12]){line([u,cy+H,0],[u,ty-.14,0],.5);box(u,ty-.17,0,.12,.03,.12);}   // 짧은 케이블 + 고정판
+  });
+  outdoorExit();
+}
+function tree(x,z,s=1){
+  // 가로수: 줄기가 세 갈래로 갈라지고, 수관은 크기가 다른 둥근 덩어리 여러 개가 겹쳐 구름 모양(어느 방향에서 봐도 둥글게)
+  const t=1.7*s,cy=t+.85*s;
+  cylinder(x,0,z,.08*s,.06*s,t,10);
+  const tips=[[.35,.55,.1],[-.3,.6,.2],[.05,.75,-.32]];
+  for(const [dx,dy,dz] of tips)contour([[x,t-.05*s,z],[x+dx*.5*s,t+dy*.5*s,z+dz*.5*s],[x+dx*s,t+dy*s,z+dz*s]]);
+  const blobs=[[0,0,0,.85],[.5,.12,.15,.55],[-.45,.18,.2,.58],[.05,.48,-.25,.52]];
+  for(const [dx,dy,dz,r] of blobs)for(const yaw of [0,1.57]){const ring=[];for(let k=0;k<=18;k++){const q=k/18*Math.PI*2;ring.push([x+dx*s+Math.cos(q)*Math.cos(yaw)*r*s,cy+dy*s+Math.sin(q)*r*.8*s,z+dz*s+Math.cos(q)*Math.sin(yaw)*r*s]);}contour(ring);}
+  loop([[x-.55*s,.02,z-.55*s],[x+.55*s,.02,z-.55*s],[x+.55*s,.02,z+.55*s],[x-.55*s,.02,z+.55*s]],.5);   // 나무 틀
+  loop([[x-.45*s,.02,z-.45*s],[x+.45*s,.02,z-.45*s],[x+.45*s,.02,z+.45*s],[x-.45*s,.02,z+.45*s]],0);
+}
+function streetLamp(x,z,face){
+  cylinder(x,0,z,.09,.06,4.6,10);line([x,4.5,z],[x,4.62,z+face*.9]);line([x,4.42,z],[x,4.56,z+face*.9],.5);
+  box(x,4.48,z+face*.95,.22,.1,.42);cylinder(x,0,z,.2,.2,.08,12);
+}
+function car(x,z,yaw){
+  // 승용차: 옆모습 윤곽(보닛·앞유리·지붕·뒷유리·트렁크)을 양쪽에 그리고 잇기 + 창문 + 바퀴
+  const P=[[-2.15,.32],[-2.15,.72],[-1.35,.8],[-.75,1.28],[.65,1.3],[1.35,.86],[2.15,.78],[2.15,.32]];
+  const win=[[-.68,.86],[-.55,1.2],[.55,1.22],[1.1,.86]];
+  pose(x,z,yaw,()=>{
+    const side=sx=>P.map(([u,y])=>[sx,y,u]);const L=side(-.88),R=side(.88);
+    contour([...L,L[0]]);contour([...R,R[0]]);for(let i=0;i<P.length;i++)line(L[i],R[i],i===0||i===P.length-1?1:.5);
+    for(let i=0;i<P.length-1;i++)poly([L[i],L[i+1],R[i+1],R[i]],false);poly(L,false);poly(R,false);
+    for(const sx of [-.89,.89]){contour([...win.map(([u,y])=>[sx,y,u]),[sx,win[0][1],win[0][0]]]);line([sx,.86,0],[sx,1.21,0],.5);}
+    for(const sx of [-.9,.9])for(const sz of [-1.35,1.4]){const w=[];for(let k=0;k<=14;k++){const q=k/14*Math.PI*2;w.push([sx,.33+Math.cos(q)*.33,sz+Math.sin(q)*.33]);}contour(w);const hub=w.map(([a,b,c])=>[a,.33+(b-.33)*.45,sz+(c-sz)*.45]);contour(hub);}
+  });
+}
+function bench(x,z,yaw){pose(x,z,yaw,()=>{box(0,.42,0,1.8,.05,.45);box(0,.5,-.2,1.8,.42,.04);for(const u of [-.75,.75]){box(u,0,0,.05,.42,.4);line([u,.42,.18],[u,.05,.2],.5);}});}
+function bikeRack(x,z,yaw){pose(x,z,yaw,()=>{for(let k=0;k<4;k++){const u=-1+k*.66,a=[];for(let i=0;i<=10;i++){const q=Math.PI*i/10;a.push([u+.3*Math.cos(q)*-1,0+(i===0||i===10?0:.0)+.75*Math.sin(q)+(i===0||i===10?0:0),0]);}contour([[u-.3,0,0],...a.slice(1,-1).map(([uu,y])=>[uu,y+.1,0]),[u+.3,0,0]]);}});}
+function cartCorral(x,z,yaw){
+  // 카트 보관소: 기둥 네 개 + 얇은 지붕 + 안에 겹쳐 세운 카트 줄
+  pose(x,z,yaw,()=>{box(0,2.3,0,1.6,.06,5);for(const u of [-.7,.7])for(const w of [-2.4,2.4])box(u,0,w,.06,2.3,.06);
+    for(let k=0;k<6;k++){const w=-1.8+k*.55;loop([[-.3,.25,w],[.3,.25,w],[.32,.95,w+.15],[-.32,.95,w+.15]],.5);line([-.3,.25,w],[-.3,.05,w],.5);line([.3,.25,w],[.3,.05,w],.5);}});
+}
+function outdoorExit(){
+  const zc=5.55,xs=29.6,xc=44,xr=51.5;
+  // 보도: 넓은 판석 줄눈이 도로까지 이어짐(끊기지 않게)
+  for(const z of [-9,-2.6,13.7,20])line([xs,.012,z],[xc,.012,z],0);   // 보도 가장자리·화단 경계(길게 이어짐)
+  for(let x=xs+3;x<=xc-1;x+=3)line([x,.012,-9],[x,.012,20],0);       // 판석 줄눈은 3m마다 가로로만
+  // 연석 + 볼라드
+  box((xc+xc)/2,0,zc,.3,.16,60);for(let z=-20;z<=31;z+=3){if(Math.abs(z-zc)<2)continue;cylinder(xc-.6,0,z,.1,.1,.85,10);}
+  // 도로: 양쪽 가장자리 + 가운데 점선 + 횡단보도
+  line([xc+.15,.01,-25],[xc+.15,.01,35]);line([xr,.01,-25],[xr,.01,35]);
+  for(let z=-25;z<35;z+=3)line([(xc+xr)/2,.012,z],[(xc+xr)/2,.012,z+1.6],0);
+  for(let k=0;k<7;k++){const z=zc-2.4+k*.8;loop([[xc+.6,.013,z],[xr-.6,.013,z],[xr-.6,.013,z+.45],[xc+.6,.013,z+.45]],0);}
+  // 건너편 주차장: 주차 칸 선 + 차 몇 대
+  box(xr+.15,0,zc,.3,.16,60);
+  for(const row of [55,63]){line([row,.012,-18],[row,.012,30],0);for(let z=-18;z<=30;z+=2.6){line([row-5,.012,z],[row,.012,z],0);line([row,.012,z],[row+5,.012,z],0);}}
+  for(const [x,z,y] of [[57.5,1.2,0],[57.5,9.0,0],[60.5,4.0,Math.PI],[65.5,-1.6,0],[65.5,12.2,0]])car(x,z,y);
+  // 가로수·가로등
+  for(const z of [-3.5,14.5])for(const x of [33,38.5])tree(x,z,1);
+  for(const z of [-8,0,11,19])tree(xr+2,z,1.15);
+  for(const z of [-6,4,16,26])streetLamp(xc-.9,z,1);
+  // 보도 벤치·자전거 거치대, 주차장 카트 보관소
+  bench(32.2,-1.3,0);bench(36.6,-1.3,0);bikeRack(33.6,12.6,Math.PI);cartCorral(60,15.5,0);
+  // 도로 건너 IKEA 기둥 간판(보이게 가까이): 기둥 두 개 + 간판 상자 + 타원과 IKEA 글자
+  const px=58,pz=-14,ph=7.2;   // HEJ DÅ!와 겹치지 않게 옆으로
+  for(const dz of [-1.1,1.1])box(px,0,pz+dz,.3,ph,.3);box(px,ph,pz,.45,2.3,4.0);
+  pose(px-.24,pz,-Math.PI/2,()=>{const ov=[],iv=[];for(let k=0;k<=48;k++){const q=k/48*Math.PI*2;ov.push([Math.cos(q)*1.65,ph+1.15+Math.sin(q)*.85,0]);iv.push([Math.cos(q)*1.5,ph+1.15+Math.sin(q)*.74,0]);}contour(ov);contour(iv);
+    const {strokes,width}=hejStrokes('IKEA'),HH=.62;for(const st of strokes)contour(st.map(([u,v])=>[(u-width/2)*HH,ph+.84+v*HH,0]));});
+  // 밤하늘: 지평선 위 초승달 하나와 별 몇 개(야외라는 단서)
+  const moon=[],mi=[];for(let k=0;k<=30;k++){const q=k/30*Math.PI*2;moon.push([139,24+Math.sin(q)*2.4,-24+Math.cos(q)*2.4]);mi.push([139,24.5+Math.sin(q)*2.2,-23+Math.cos(q)*2.2]);}
+  contour(moon.slice(0,31));
+  for(const [y,zz] of [[30,-50],[34,-8],[27,14],[38,30],[31,46],[42,-30],[36,62]]){line([139,y-.3,zz],[139,y+.3,zz],.5);line([139,y,zz-.3],[139,y,zz+.3],.5);}
+  line([140,0,-80],[140,0,90],.5);
+  const hill=[];for(let k=0;k<=24;k++){const z=-80+k*170/24;hill.push([140,2.5+2.2*Math.sin(k*.9)+1.4*Math.sin(k*.37+1),z]);}contour(hill);
+}
+// 화분 시안: 공통 화분(위가 넓은 원뿔 + 테두리 + 흙) 위에 식물 종류만 다름
+function realPot(x,z,s){
+  const r=.24*s,h=.42*s;
+  cylinder(x,0,z,r*.74,r,h,28);cylinder(x,h-.035*s,z,r*1.05,r*1.05,.05*s,28);
+  const soil=[];for(let i=0;i<20;i++){const a=i/20*Math.PI*2;soil.push([x+r*.95*Math.cos(a),h-.02*s,z+r*.95*Math.sin(a)]);}poly(soil,false);
+  return h;
+}
+function leafAt(base,yaw,elev,L,W,droop=.25,shape='oval',slits=0,roll=.6){
+  // 잎 한 장: 잎맥(가운데 줄)이 위로 뻗다가 끝이 처지는 곡선, 폭은 가운데가 넓게
+  const N=10,cd=Math.cos(yaw),sd=Math.sin(yaw),ce=Math.cos(elev),se=Math.sin(elev),L2=[],R2=[],mid=[];
+  for(let i=0;i<=N;i++){const t=i/N;
+    const along=L*t*ce,up=L*t*se-droop*L*t*t;
+    const c=[base[0]+cd*along,base[1]+up,base[2]+sd*along];mid.push(c);
+    let w=shape==='heart'?W*Math.sin(Math.PI*Math.min(1,t*1.08))*(t<.12?.55+t*3.7:1):shape==='fiddle'?W*(Math.sin(Math.PI*t)**.7)*(1-.22*Math.exp(-((t-.45)**2)/.02)):shape==='blade'?W*(1-t)**.8:W*Math.sin(Math.PI*t)**.9;
+    const cr=Math.cos(roll)*w/2,sr=Math.sin(roll)*w/2,px=-sd*cr,pz=cd*cr;   // roll: 잎면을 옆으로 세워 옆에서 봐도 잎 모양이 보이게
+    L2.push([c[0]+px,c[1]+sr,c[2]+pz]);R2.push([c[0]-px,c[1]-sr*.2,c[2]-pz]);}
+  poly([...L2,...R2.slice(1,-1).reverse()]);contour(mid);
+  for(let k=1;k<=slits;k++){const i=Math.round(N*k/(slits+1));for(const E of [L2,R2]){const m=mid[i];line(E[i],[(E[i][0]+m[0])/2,(E[i][1]+m[1])/2,(E[i][2]+m[2])/2],0);}}
+  return mid.at(-1);
+}
+const PLANTS={
+  P1(x,z,s){   // 몬스테라: 흙에서 휘어 오른 줄기 끝에 갈라진 큰 하트 잎
+    const h=realPot(x,z,s);
+    for(let i=0;i<7;i++){const a=i*2.3+.4,r=(.12+(i%3)*.08)*s,top=h+(.38+(i%4)*.14)*s;
+      const b=[x+Math.cos(a)*r,top,z+Math.sin(a)*r];
+      contour(cubic([x,h,z],[x+Math.cos(a)*.03*s,h+(top-h)*.5,z+Math.sin(a)*.03*s],[b[0]-Math.cos(a)*.05*s,top-.04*s,b[2]-Math.sin(a)*.05*s],b,6));
+      leafAt(b,a,.35+(i%3)*.15,.34*s,.32*s,.32,'heart',3,1.0);}
+  },
+  P2(x,z,s){   // 떡갈고무나무: 곧은 줄기 위쪽에 바이올린 모양 큰 잎이 엇갈려 달림
+    const h=realPot(x,z,s),top=h+1.05*s;
+    line([x,h,z],[x,top,z]);line([x+.012*s,h,z],[x+.012*s,top,z],.5);
+    for(let i=0;i<13;i++){const t=i/12,y=h+(.35+.65*t)*1.05*s,a=i*2.4;
+      leafAt([x,y,z],a,.55-.35*t,(.22+.08*(1-t))*s,.15*s,.18,'fiddle',0,.9);}
+  },
+  P3(x,z,s){   // 산세베리아: 흙에서 곧게 솟은 칼 모양 잎들, 살짝 비틀리고 바깥쪽 잎은 기울어짐
+    const h=realPot(x,z,s);
+    for(let i=0;i<8;i++){const a=i*2.4,r=(i%3)*.05*s,ht=(.55+((i*37)%5)*.1)*s,lean=.06+(i%3)*.07;
+      const b=[x+Math.cos(a)*r,h,z+Math.sin(a)*r];
+      leafAt(b,a,Math.PI/2-lean,ht,.11*s,0,'blade',0,1.2+(i%4)*.4);}
+  },
+  P4(x,z,s){   // 올리브 나무: 가는 줄기가 갈라지고, 가지 끝에 작은 잎 덩어리
+    const h=realPot(x,z,s),t0=[x,h+.55*s,z];
+    contour([[x,h,z],[x+.02*s,h+.3*s,z],t0]);
+    const tips=[[.22,.95,.05],[-.2,1.05,.12],[.05,1.25,-.18],[-.08,.85,-.22],[.16,1.15,.2]];
+    tips.forEach(([dx,dy,dz],k)=>{const e=[x+dx*s,h+dy*s,z+dz*s];contour([t0,[(t0[0]+e[0])/2,(t0[1]+e[1])/2+.05*s,(t0[2]+e[2])/2],e]);
+      for(let j=0;j<16;j++){const a=j*2.4+k,el=(j%5-2)*.35,r=.1*s;const b=[e[0]+Math.cos(a)*r*.6,e[1]+el*.06*s,e[2]+Math.sin(a)*r*.6];leafAt(b,a,el*.4,.09*s,.022*s,.05);}});
+  }
+};
+function monLeaf(base,yaw,elev,L,W,roll,droop=.3){
+  // 몬스테라 잎: 하트 모양 + 양옆 깊은 갈래(4쌍) + 잎맥 + 잎맥 옆 작은 구멍
+  const N=16,cd=Math.cos(yaw),sd=Math.sin(yaw),ce=Math.cos(elev),se=Math.sin(elev),cr=Math.cos(roll),sr=Math.sin(roll),mid=[],EL=[],ER=[];
+  const wd=[-sd*cr,sr,cd*cr];
+  for(let i=0;i<=N;i++){const t=i/N,c=[base[0]+cd*L*t*ce,base[1]+L*t*se-droop*L*t*t,base[2]+sd*L*t*ce];mid.push(c);
+    const w=W/2*(Math.sin(Math.PI*Math.min(1,t*1.04))**.65)*(t<.1?1.35-t*3.5:1);
+    EL.push([c[0]+wd[0]*w,c[1]+wd[1]*w,c[2]+wd[2]*w]);ER.push([c[0]-wd[0]*w,c[1]-wd[1]*w,c[2]-wd[2]*w]);}
+  for(let i=0;i<N;i++)poly([EL[i],EL[i+1],ER[i+1],ER[i]],false);   // 잎면은 마디마다 평평한 조각으로(휘어도 선이 가려지지 않게)
+  const cuts=new Set([5,8,10,12]);
+  const side=E=>E.map((p,i)=>cuts.has(i)?[(p[0]*.42+mid[i][0]*.58),(p[1]*.42+mid[i][1]*.58),(p[2]*.42+mid[i][2]*.58)]:p);
+  const lo=side(EL),ro=side(ER);
+  contour([mid[0],...lo.slice(1)]);contour([mid[0],...ro.slice(1)]);contour(mid);
+  for(const i of cuts)for(const E of [lo,ro])line(E[i],mid[i+(i<N?1:0)],0);   // 갈래 따라 잎맥
+  for(const [i,f] of [[6,.32],[9,.3],[11,.26]])for(const sg of [1,-1]){const c=mid[i],r=W*.035,hole=[];
+    for(let k=0;k<6;k++){const a=k/6*Math.PI*2,u=sg*W*f/2+Math.cos(a)*r*1.6;hole.push([c[0]+wd[0]*u+cd*Math.sin(a)*r,c[1]+wd[1]*u,c[2]+wd[2]*u+sd*Math.sin(a)*r]);}
+    loop(hole,0);}
+}
+PLANTS.P5=function(x,z,s){   // 몬스테라 디벨롭: 화분 받침·띠 + 휘어 오른 잎자루 10개 + 갈라지고 구멍 난 큰 잎 + 공기뿌리 + 이끼 지지대
+  const h=realPot(x,z,s),r=.24*s;
+  cylinder(x,0,z,r*.9,r*.92,.03*s,28);                                         // 받침 접시
+  const band=[];for(let i=0;i<=28;i++){const a=i/28*Math.PI*2;band.push([x+r*.86*Math.cos(a),h*.62,z+r*.86*Math.sin(a)]);}contour(band);
+  const pole=h+1.05*s;cylinder(x+.03*s,h-.05*s,z,.025*s,.022*s,pole-h,10);   // 이끼 지지대
+  const L=[[.4,.55,.42,.36],[2.5,.42,.36,.3],[4.6,.68,.46,.4],[1.3,.85,.4,.34],[3.4,.75,.44,.36],[5.6,.5,.34,.28],[.9,1.05,.36,.3],[3.0,1.0,.3,.26],[5.0,.95,.32,.26],[2.0,.3,.3,.26]];
+  L.forEach(([a,up,len,wid],i)=>{const rr=(.1+(i%3)*.07)*s,top=h+up*s,b=[x+Math.cos(a)*rr,top,z+Math.sin(a)*rr];
+    const stem=cubic([x+Math.cos(a)*.02*s,h,z+Math.sin(a)*.02*s],[x+Math.cos(a)*.04*s,h+(top-h)*.55,z+Math.sin(a)*.04*s],[b[0]-Math.cos(a)*.06*s,top+.02*s,b[2]-Math.sin(a)*.06*s],b,7);
+    contour(stem);contour(stem.map(([px,py,pz])=>[px+.008*s,py,pz]));
+    monLeaf(b,a,.25+(i%3)*.18,len*s,wid*s*1.6,.35+(i%4)*.12,.35);});   // roll 작게: 잎이 위를 보며 펼쳐짐
+  for(const [a,l] of [[1.1,.45],[4.1,.38]]){const st=[x+Math.cos(a)*.08*s,h+.55*s,z+Math.sin(a)*.08*s];contour(cubic(st,[st[0]+Math.cos(a)*.08*s,st[1]-.1*s,st[2]+Math.sin(a)*.08*s],[st[0]+Math.cos(a)*.15*s,h+.15*s,st[2]+Math.sin(a)*.15*s],[x+Math.cos(a)*r*.8,h-.01*s,z+Math.sin(a)*r*.8],6));}   // 공기뿌리
+};
+const PLANT_V=(/plant(P[0-5])/.exec(location.hash)||[])[1]||'P5';   // 기본: 몬스테라(P5). #plantP0 = 예전 부채 모양, #plantP1~P4 = 다른 시안
+if(PLANTS[PLANT_V]){const P=PLANTS[PLANT_V];plant=(x,z,size=1)=>P(x,z,size);}
 // 조명은 대표 가구와 같은 위계로 선을 또렷하게(tone 2.8 → 대표 가구 밝기)
 function emph(fn){return function(...args){const ei=edges.length,si=silEdges.length;fn(...args);for(let i=ei;i<edges.length;i++)edges[i][2]=2.8;for(let i=si;i<silEdges.length;i++)silEdges[i][6]=2.8;};}
-lamp=emph(lamp);spot=emph(spot);fluffySofa=emph(fluffySofa);hejSculpture=emph(hejSculpture);tableLamp=emph(tableLamp);pendantDome=emph(pendantDome);pendantDrum=emph(pendantDrum);
+hejCanopy=emph(hejCanopy);lamp=emph(lamp);spot=emph(spot);fluffySofa=emph(fluffySofa);hejSculpture=emph(hejSculpture);hejVariant=emph(hejVariant);tableLamp=emph(tableLamp);pendantDome=emph(pendantDome);pendantDrum=emph(pendantDrum);
 build();
