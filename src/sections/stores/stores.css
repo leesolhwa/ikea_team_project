@@ -183,3 +183,6 @@
   .sec-stores .sf-card { transition: none; }
   .sec-stores .sf-pin::after { animation: none !important; }
 }
+/* 광명점(대표 매장)은 처음부터 물결이 퍼져 '여기를 눌러 보세요'를 알려 줌. 다른 점을 가리키거나 고르면 그 점에만 물결 */
+.sec-stores .sf-pin[data-id="gwangmyeong"]::after { animation: sf-ping 1.8s ease-out infinite; }
+.sec-stores .sf-dots:has(.sf-pin:hover, .sf-pin:focus-visible, .sf-pin.is-sel) .sf-pin[data-id="gwangmyeong"]:not(:hover):not(:focus-visible):not(.is-sel)::after { animation: none; }
