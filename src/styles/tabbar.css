@@ -10,7 +10,7 @@
 
 /* 왼쪽 로고 */
 [data-fp-tabbar] .fp-head-logo { position: absolute; left: clamp(16px, 2.2vw, 40px); top: 50%; transform: translateY(-50%); display: block; line-height: 0; }
-[data-fp-tabbar] .fp-head-logo img { display: block; height: 30px; width: auto; }
+[data-fp-tabbar] .fp-head-logo svg { display: block; height: 20px; width: auto; aspect-ratio: 1768 / 331; }
 
 /* 가운데 메뉴 */
 [data-fp-tabbar] .fp-tab-nav { position: absolute; left: 50%; top: 0; height: 100%; transform: translateX(-50%); display: flex; align-items: center; gap: clamp(22px, 3.4vw, 64px); }
@@ -32,7 +32,7 @@
 @media (max-width: 760px) {
   [data-fp-tabbar].fp-tabbar { height: 76px; }
   [data-fp-tabbar] .fp-head-logo { top: 20px; }
-  [data-fp-tabbar] .fp-head-logo img { height: 20px; }
+  [data-fp-tabbar] .fp-head-logo svg { height: 14px; }
   [data-fp-tabbar] .fp-tab-exit { top: 20px; font-size: 12px; }
   [data-fp-tabbar] .fp-tab-exit svg { width: 18px; height: 18px; }
   [data-fp-tabbar] .fp-tab-nav { top: 40px; height: 34px; left: 0; right: 0; transform: none; justify-content: center; gap: 14px; }
