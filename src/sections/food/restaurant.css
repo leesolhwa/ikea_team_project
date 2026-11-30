@@ -159,3 +159,6 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 
 /* gsap가 쓰는 opacity와 겹치지 않도록 filter로 사라지게 한다 */
 .stage .title, .stage .caption, .stage .point, .stage .dial, .stage .leave { filter: opacity(var(--leave, 1)); }
+
+/* 음식 사진(접시)을 90%로: 위치·움직임은 gsap 의 transform 이 맡고, 크기는 따로 곱해지는 scale 로 줄임 */
+.plate { scale: .9; }
