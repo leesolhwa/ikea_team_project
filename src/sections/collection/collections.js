@@ -286,10 +286,8 @@ for (const icon of document.querySelectorAll(exitIcons)) {
 function exitToMain() {
   location.href = "../../../index.html?room=ikea-ps";
 }
-// 공통 섹션 탭바의 나가기 아이콘도 같은 규칙: 상세 전시를 보는 중이면 목록으로, 목록이면 메인으로
-if (window.FPTabbar) FPTabbar.onExit(() => { if (detail) { show(current, false); return true; } return false; });
 addEventListener("click", e => {
-  if (!e.target.closest(exitIcons)) return;
+  if (!e.target.closest(exitIcons + ", .fp-tab-exit")) return;   // 공통 섹션 탭바의 나가기도 같은 규칙
   e.preventDefault();
   e.stopPropagation();
   if (detail) show(current, false);
