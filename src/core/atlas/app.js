@@ -317,7 +317,7 @@ function draw(){
   world.setAttribute('aria-label',ready?rooms[index].name+' 상세페이지 열기':'공간 탐색');
   if(window.FPTabbar)FPTabbar.setActive(index<rooms.length?rooms[index].id:null);   // 상단 탭바: 지금 방
   mainCue.classList.toggle('on',!cueDone&&!caption.hidden&&!approach&&index===0);   // 첫 화면 스크롤 안내
-  if(!caption.hidden){$('enter').textContent=rooms[index].name;$('enter').href=rooms[index].page||'#'+rooms[index].id;$('enter').setAttribute('aria-label',rooms[index].name+' 상세페이지')}
+  if(!caption.hidden){const title=rooms[index].id==='ikea-ps'?'IKEA COLLECTION':rooms[index].name;$('enter').textContent=title;$('enter').href=rooms[index].page||'#'+rooms[index].id;$('enter').setAttribute('aria-label',title+' 상세페이지')}
 }
 let touchY=null;
 world.addEventListener('touchstart',e=>{touchY=e.touches.length===1?e.touches[0].clientY:null},{passive:true});
