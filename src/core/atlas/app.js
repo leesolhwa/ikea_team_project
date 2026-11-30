@@ -128,9 +128,10 @@ const tour=[
 const svg=$('minimap');
 const path=pts=>'M'+pts.map(p=>p.join(' ')).join(' L');
 
+const MAP_LABEL={'ikea-ps':'IKEA Collection','store-family':'S&amp;F Store'};   // 미니맵에 쓰는 짧은 이름 (탭바·상세페이지 이름과 맞춤)
 svg.innerHTML='<defs><radialGradient id="checkpoint-glow"><stop offset="0" stop-opacity=".60"/><stop offset="38%" stop-opacity=".46"/><stop offset="58%" stop-opacity=".21"/><stop offset="80%" stop-opacity=".07"/><stop offset="100%" stop-opacity="0"/></radialGradient></defs><path class="wall" d="'+mapWalls.map(path).join(' ')+'"/><path class="route" d="'+path(tour)+'"/><path class="arrow" transform="translate('+end.join(' ')+')" d="M-.37 -.5 L0 0 L.37 -.5"><title>동선 끝</title></path>'+
 '<circle class="start-symbol" cx="'+start[0]+'" cy="'+start[1]+'" r=".26"><title>동선 시작</title></circle>'+
-cameras.map((r,i)=>'<g class="checkpoint" data-i="'+i+'" transform="translate('+r.x+' '+r.z+')"><circle fill="transparent" r="1.5"/><circle class="halo" r="1.12"/><circle class="pin" r=".30"/><text class="num'+(i===1||i===2?' left':'')+'" x="'+(i===1||i===2?-.5:.5)+'" y="-.9">'+(i+1)+'. '+rooms[i].name+'</text></g>').join('');
+cameras.map((r,i)=>'<g class="checkpoint" data-i="'+i+'" transform="translate('+r.x+' '+r.z+')"><circle fill="transparent" r="1.5"/><circle class="halo" r="1.12"/><circle class="pin" r=".30"/><text class="num'+(i===1||i===2?' left':'')+'" x="'+(i===1||i===2?-.5:.5)+'" y="-.9">'+(i+1)+'. '+(MAP_LABEL[rooms[i].id]||rooms[i].name)+'</text></g>').join('');
 const stops=[
   [6.58,15.04,5.70,.90,11.70],[8.88,4.40,7.15,.75,2.85],
   [14.72,5.54,16.98,1.13,2.45],[24.12,13.57,23.53,1.05,11.25],
@@ -220,6 +221,22 @@ function tourView(now){
   }
   return eye;
 }
+// 방에 서 있을 때 마우스를 따라 시점이 살짝 움직임(상세 지도처럼 방 가운데를 중심으로 살짝 돌아봄).
+// 눈 위치를 좌우 최대 14cm·위아래 5cm 옮기고, 4.5m 앞 지점은 화면 가운데에 그대로 두도록 고개를 맞춤 → 가까운 가구가 먼 벽보다 더 움직여 입체감.
+// 멀미 나지 않게: 약 0.45초에 걸쳐 천천히 따라오고 화면 굴림(roll)은 없음. 걷는 중·상세 화면·모션 줄이기·M키(진행자용)에서는 꺼짐. 마우스에서만.
+const PARA={side:.14,up:.05,focus:4.5};const par={x:0,y:0},parT={x:0,y:0};let parLast=0;
+addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;parT.x=e.clientX/innerWidth*2-1;parT.y=e.clientY/innerHeight*2-1;schedule();},{passive:true});
+document.addEventListener('mouseleave',()=>{parT.x=0;parT.y=0;schedule();});
+function withParallax(cam,now){
+  const on=!approach&&!busy&&!dialog.open&&!reduced.matches&&!calm&&!waitingSplash&&index<rooms.length&&!document.documentElement.classList.contains('splash-active');
+  const tx=on?parT.x:0,ty=on?parT.y:0,dt=Math.min(64,now-(parLast||now));parLast=now;
+  const f=1-Math.exp(-dt/450);par.x+=(tx-par.x)*f;par.y+=(ty-par.y)*f;
+  if(Math.abs(tx-par.x)>.002||Math.abs(ty-par.y)>.002)schedule();else{par.x=tx;par.y=ty;}
+  if(!par.x&&!par.y)return cam;
+  const d=par.x*PARA.side,F=PARA.focus,cy=Math.cos(cam.yaw),sy=Math.sin(cam.yaw);
+  const dx=F*sy-d*cy,dz=-F*cy-d*sy;   // 옮긴 눈에서 본 초점 방향
+  return Object.assign({},cam,{x:cam.x+d*cy,z:cam.z+d*sy,y:(cam.y||EYE)-par.y*PARA.up,yaw:Math.atan2(dx,-dz)});
+}
 function startWalk(direction,now){
   const to=anchors[index+1];
   const leg=direction>0?index:index+1;
@@ -302,7 +319,7 @@ document.addEventListener('fp:tab',e=>{const i=rooms.findIndex(r=>r.id===e.detai
 const tourFooter=document.querySelector('footer');
 function draw(){
   frame=0;if(dialog.open)return;
-  const cam=tourView(performance.now());paintScene(cam);doors.style.visibility="hidden";
+  const now=performance.now(),cam=withParallax(tourView(now),now);paintScene(cam);doors.style.visibility="hidden";
   if(!window.__atlasReady){window.__atlasReady=true;document.dispatchEvent(new Event('atlas:ready'))}   // 첫 장면이 그려짐 → 인트로가 기다리는 신호
   if(approach||busy){guides.hidden=true;scene.removeAttribute('data-object-hover')}
   caption.hidden=!!approach||waitingSplash||index===rooms.length;const atExit=index===rooms.length&&!approach;

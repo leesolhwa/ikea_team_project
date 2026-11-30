@@ -587,12 +587,14 @@ function seamPillow(x,y,z,w,h,d,r=.14,bulge=.035,crown=.04){
 function fluffySofa(x,z,w,d=1.12){
   rect(x,z,w,d);
   for(const a of [-1,1])for(const b of [-1,1])box(x+a*(w/2-.22),0,z+b*(d/2-.2),.1,.06,.06);
-  seamPillow(x,.06,z,w-.66,.26,d-.02,.08,.02,0);
+  // 쿠션끼리 부푼 옆면(bulge)이 서로 파고들면 겹친 곳의 선이 사라져 끊겨 보임 → 부푼 만큼 폭을 줄여 옆면이 맞닿기만 하게
+  const inner=w-.78;   // 팔걸이 안쪽 면(부푼 것 포함) 사이 폭
+  seamPillow(x,.06,z,inner-.04,.26,d-.02,.08,.02,0);
   for(const a of [-1,1])seamPillow(x+a*(w/2-.17),.06,z,.34,.66,d,.14,.03,.035);
-  seamPillow(x,.32,z-d/2+.12,w-.7,.42,.22,.08,.02,.02);
-  const n=2,sw=(w-.68)/n;
-  for(let j=0;j<n;j++){const px=x-(w-.68)/2+sw*(j+.5);seamPillow(px,.32,z+.08,sw-.012,.22,d-.2,.2,.045,.055);}
-  for(let j=0;j<n;j++){const px=x-(w-.68)/2+sw*(j+.5);tiltX(()=>seamPillow(px,.54,z-d/2+.32,sw-.04,.6,.3,.2,.05,.04),.54,z-d/2+.32,-.17);}
+  seamPillow(x,.32,z-d/2+.12,inner-.04,.42,.22,.08,.02,.02);
+  const n=2,sw=inner/n;
+  for(let j=0;j<n;j++){const px=x-inner/2+sw*(j+.5);seamPillow(px,.32,z+.08,sw-.09,.22,d-.2,.2,.045,.055);}
+  for(let j=0;j<n;j++){const px=x-inner/2+sw*(j+.5);tiltX(()=>seamPillow(px,.54,z-d/2+.32,sw-.1,.6,.3,.2,.05,.04),.54,z-d/2+.32,-.17);}
 }
 
 // ── 매거진 랙 시안 ──
@@ -727,6 +729,24 @@ const RACKS2={
     mag(-.155,.04,.08,-.32,.25,.33,0);
     mag(.155,.04,.08,-.32,.25,.33,0);
     mag(0,.53,-.045,-.3,.26,.35,0,1);
+  },
+  // C1: 둥글게 휜 합판 옆판 두 장 + 가는 가로대 — 선을 한 겹으로 단정하게, 모서리는 둥글게.
+  //     앞은 낮고 뒤는 높은 2단: 앞 칸 잡지 두 권은 표지가 정면, 뒤 칸 한 권은 위로 솟아 제호(IKEA)가 보임
+  C1(){
+    const W=.6,T=.018,zf=.16,zb=-.15,hf=.3,hb=.66;
+    const prof=roundPath([[zb,0],[zb,hb],[zb+.07,hb],[zf,hf],[zf,0]].map(([z,y])=>[0,y,z]),.06,6);
+    const side=x=>{const P=prof.map(([,y,z])=>[x,y,z]);poly(P,false);contour([...P,P[0]]);return P;};
+    for(const sx of [-1,1]){const a=side(sx*W/2),b=side(sx*(W/2-T));
+      for(const i of [0,a.length-1])line(a[i],b[i],.5);
+      for(const i of [Math.round(a.length*.3),Math.round(a.length*.62)])line(a[i],b[i],.5);}
+    const iw=W-2*T;
+    box(0,.03,.005,iw,.016,zf-zb-.03);                       // 바닥판
+    box(0,.07,zf-.02,iw,.05,.016);                           // 앞턱 (낮게: 앞 잡지 표지가 다 보이게)
+    box(0,.27,-.05,iw,.035,.016);                            // 뒤 칸 받침
+    box(0,.42,zb+.02,iw,.04,.016);                           // 뒤 가로대 (잡지 제호를 가리지 않게 낮춤)
+    mag(-.14,.045,.08,-.3,.24,.32,.02);
+    mag(.14,.045,.08,-.3,.24,.32,-.02);
+    mag(0,.3,-.085,-.2,.27,.34,0,1);
   },
   // A3: 원목 프레임 + 가죽 슬링 + 손잡이 구멍 상판
   A3(){
@@ -1061,7 +1081,7 @@ function build(){
        place(emph(cylinder),14.67,.855,4.04,.225,.115,.20);place(emph(bulbIn),14.67,.855,4.04,.035);
   place(table,15.8,9.77,1.85,.87);place(chair,15.8,10.56);place(shelves,15.85,7.57,2.64,1.92);
   // The reference shows a daybed and a tall reading light in the front-right room.
-  {const h=typeof location!=='undefined'?location.hash:'',r2=(/rack(A[1-4]|B1)/.exec(h)||[])[1]||(/rack[A-D]/.test(h)?null:'B1'),rk=(/rack([A-D])(?![1-4])/.exec(h)||[])[1];if(r2==='B1')place(()=>pose(23.38,11.57,.15,RACKS2.B1));else if(r2)hero(()=>pose(23.38,11.57,.15,RACKS2[r2]));else if(rk)hero(()=>rackMock(rk));else hero(loungeRack);}
+  {const h=typeof location!=='undefined'?location.hash:'',r2=(/rack(A[1-4]|B1|C1)/.exec(h)||[])[1]||(/rack[A-D]/.test(h)?null:'C1'),rk=(/rack([A-D])(?![1-4])/.exec(h)||[])[1];if(r2==='B1'||r2==='C1')place(()=>pose(23.38,11.57,.15,RACKS2[r2]));else if(r2)hero(()=>pose(23.38,11.57,.15,RACKS2[r2]));else if(rk)hero(()=>rackMock(rk));else hero(loungeRack);}
        place(fluffySofa,24.51,9.85,2.6);
        place(lamp,26.08,10.01,1.58);place(table,25.98,10.84,.63,.53,.48);place(plant,26.46,15.36,1.15);
 place(table,21.66,2.53,2.68,1.17,.77);
