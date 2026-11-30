@@ -9,7 +9,7 @@ import { StoresSection } from './stores.js';
 const root = document.querySelector('.sf-page');
 const noop = () => {};
 const resolved = () => Promise.resolve();
-const exitHref = root.querySelector('.sf-page-exit').href;
+const exitHref = root.querySelector('.fp-tab-exit').href;
 const exit = () => { location.href = exitHref; };
 
 const scroll = new ScrollController();
@@ -62,8 +62,8 @@ function leaveToRoom() {
   url.searchParams.set('from', 'page');
   location.href = url.href;
 }
-// 나가는 두 길 모두 같은 전환: ① 위 메뉴 줄의 ↤ 버튼 ② 맨 끝에서 더 내리기
-root.querySelector('.sf-page-exit').addEventListener('click', (e) => { e.preventDefault(); leaveToRoom(); });
+// 나가는 두 길 모두 같은 전환: ① 공통 탭바의 나가기 아이콘 ② 맨 끝에서 더 내리기
+root.querySelector('.fp-tab-exit').addEventListener('click', (e) => { e.preventDefault(); leaveToRoom(); });
 scroll.on('overscroll', ({ dir, ratio }) => {
   if (section.cityOn || dir <= 0 || ratio < 1) return;
   leaveToRoom();
