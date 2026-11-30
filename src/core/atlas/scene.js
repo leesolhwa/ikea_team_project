@@ -548,7 +548,7 @@ function wallGraphic(rect,z,items,tone=1){
     for(let i=1;i<pts.length;i++){const c=clipSeg(pts[i-1],pts[i],rect);if(c)line([c[0][0],c[0][1],z],[c[1][0],c[1][1],z],tone);}
   }
 }
-function hejSculpture(cx,cy,cz,angle,H=1.3,D=.12,text='HEJ!',stand=false){
+function hejSculpture(cx,cy,cz,angle,H=1.3,D=.12,text='HEJ!'){
   // 천장에 매단 와이어 조형물: 같은 획을 앞뒤 두 겹으로, 끝점을 이어 철사 느낌
   const {strokes,width}=hejStrokes(text);
   pose(cx,cz,angle,()=>{
@@ -556,7 +556,7 @@ function hejSculpture(cx,cy,cz,angle,H=1.3,D=.12,text='HEJ!',stand=false){
       const f=st.map(([u,v])=>[(u-width/2)*H,cy+v*H,D/2]),bk=st.map(([u,v])=>[(u-width/2)*H,cy+v*H,-D/2]);
       contour(f);contour(bk,.5);line(f[0],bk[0]);line(f.at(-1),bk.at(-1));
     }
-    for(const u of [-width/2*H+.1,width/2*H-.1]){if(stand){line([u,cy,0],[u,0,0],.5);line([u-.12,0,0],[u+.12,0,0],.5);}else line([u,cy+H,0],[u,CEIL-.86,0],.5);}   // 천장에 매달기 / 바깥에선 가는 다리로 세움
+    for(const u of [-width/2*H+.1,width/2*H-.1])line([u,cy+H,0],[u,CEIL-.86,0],.5);   // 천장에 매달기
   });
 }
 
@@ -750,6 +750,47 @@ const RACKS2={
     mag(-.14,.045,.08,-.3,.24,.32,.02);
     mag(.14,.045,.08,-.3,.24,.32,-.02);
     mag(0,.3,-.085,-.2,.27,.34,0,1);
+  },
+  // ── 시안 D1~D4 (사용자 선택용) ──
+  // D1: 철제 와이어 바스켓 — 가는 다리 네 개 위 열린 바구니, 옆면은 세로 철사. 잡지가 바구니 위로 솟아 표지가 보임
+  D1(){
+    const W=.52,D=.3,y0=.12,H=.36;
+    for(const a of [-1,1])for(const b of [-1,1]){const x=a*W/2,z=b*D/2;line([x,0,z],[x,y0+H,z]);}
+    for(const y of [y0,y0+H]){loop([[-W/2,y,-D/2],[W/2,y,-D/2],[W/2,y,D/2],[-W/2,y,D/2]]);}
+    loop([[-W/2,y0+H*.5,-D/2],[W/2,y0+H*.5,-D/2],[W/2,y0+H*.5,D/2],[-W/2,y0+H*.5,D/2]],.5);
+    for(let i=1;i<8;i++){const x=-W/2+W*i/8;for(const z of [-D/2,D/2])line([x,y0,z],[x,y0+H,z],.5);}
+    for(let i=1;i<5;i++){const z=-D/2+D*i/5;for(const x of [-W/2,W/2])line([x,y0,z],[x,y0+H,z],.5);}
+    for(let i=1;i<6;i++){const x=-W/2+W*i/6;line([x,y0,-D/2],[x,y0,D/2],.5);}
+    for(const a of [-1,1])line([a*W/2,y0+H,0],[a*W/2,y0+H+.08,0]);line([-W/2,y0+H+.08,0],[W/2,y0+H+.08,0]);   // 손잡이
+    mag(-.12,y0+.01,.06,-.12,.24,.33,.02);mag(.12,y0+.01,.04,-.1,.24,.33,-.02,1);mag(0,y0+.01,-.07,-.06,.26,.35,0);
+  },
+  // D2: A자 양면 진열대 — 옆에서 보면 A 모양인 낮은 원목 틀, 앞뒤 경사면에 앞턱이 있어 양쪽에 표지가 정면으로 진열 (소파를 가리지 않는 높이)
+  D2(){
+    const W=.6,H=.66,B=.25;   // 높이 · 바닥 앞뒤 반폭
+    for(const x of [-W/2,W/2]){contour([[x,0,B],[x,H,0],[x,0,-B]]);line([x,.16,B*.76],[x,.16,-B*.76],.5);}
+    line([-W/2,H,0],[W/2,H,0]);line([-W/2,H-.02,.008],[W/2,H-.02,.008],.5);
+    for(const sd of [1,-1]){
+      const P=(t,y)=>[0,y,sd*B*(1-t)];
+      for(const t of [.12,.64]){const y=H*t,z=sd*B*(1-t);box(0,y,z+sd*.012,W-.04,.012,.05);box(0,y+.012,z+sd*.03,W-.04,.03,.01);}
+    }
+    mag(-.14,.08+.012,B*.88-.03,-.36,.22,.28,0);mag(.14,.08+.012,B*.88-.03,-.36,.22,.28,0,1);
+    mag(0,H*.64+.012,B*.36-.03,-.36,.22,.26,0);
+  },
+  // D3: 원목 박스 사이드테이블 — 위는 잡지 한 권 펼쳐 둔 상판, 앞은 열린 두 칸에 잡지 등이 보임
+  D3(){
+    const W=.58,D=.36,H=.48,T=.022;
+    box(-W/2+T/2,0,0,T,H,D);box(W/2-T/2,0,0,T,H,D);box(0,H-T,0,W,T,D);box(0,0,0,W,T,D);box(0,0,-D/2+T/2,W-2*T,H,T);box(0,T,0,T,H-2*T,D-T);
+    for(const side of [-1,1])for(let k=0;k<5;k++){const x=side*(W/4)-.07+k*.035;box(x,T,.02,.012,.3-(k%2)*.03,.24);}
+    mag(.04,H,.0,-1.5707,.26,.34,.25);
+  },
+  // D4: 접이식 X 프레임 + 캔버스 슬링 — 철제 다리가 X로 교차, 위 레일 두 줄 사이 천이 처지고 잡지 세 권이 꽂힘 (선 한 겹)
+  D4(){
+    const W=.5,D=.4,H=.56;
+    for(const s of [-1,1]){const x=s*W/2;line([x,0,-D/2],[x,H,D/2]);line([x,0,D/2],[x,H,-D/2]);loop([[x,H/2-.015,-.015],[x,H/2+.015,-.015],[x,H/2+.015,.015],[x,H/2-.015,.015]],.5);
+      line([x-.06,0,-D/2],[x+.06,0,-D/2],.5);line([x-.06,0,D/2],[x+.06,0,D/2],.5);}
+    for(const z of [-D/2,D/2])line([-W/2,H,z],[W/2,H,z]);
+    sling(W-.03,D,H-.01,.24);
+    mag(-.1,.33,-.06,.18,.26,.36,.05,1);mag(.08,.33,0,.02,.26,.36,-.04);mag(0,.33,.06,-.14,.26,.36,0);
   },
   // A3: 원목 프레임 + 가죽 슬링 + 손잡이 구멍 상판
   A3(){
@@ -1084,7 +1125,7 @@ function build(){
        place(emph(cylinder),14.67,.855,4.04,.225,.115,.20);place(emph(bulbIn),14.67,.855,4.04,.035);
   place(table,15.8,9.77,1.85,.87);place(chair,15.8,10.56);place(shelves,15.85,7.57,2.64,1.92);
   // The reference shows a daybed and a tall reading light in the front-right room.
-  {const h=typeof location!=='undefined'?location.hash:'',r2=(/rack(A[1-4]|B1|C1)/.exec(h)||[])[1]||(/rack[A-D]/.test(h)?null:'C1'),rk=(/rack([A-D])(?![1-4])/.exec(h)||[])[1];if(r2==='B1'||r2==='C1')place(()=>pose(23.38,11.57,.15,RACKS2[r2]));else if(r2)hero(()=>pose(23.38,11.57,.15,RACKS2[r2]));else if(rk)hero(()=>rackMock(rk));else hero(loungeRack);}
+  {const h=typeof location!=='undefined'?location.hash:'',r2=(/rack(A[1-4]|B1|C1|D[1-4])/.exec(h)||[])[1]||(/rack[A-D]/.test(h)?null:'D3'),rk=(/rack([A-D])(?![1-4])/.exec(h)||[])[1];if(r2==='B1'||r2==='C1'||/^D/.test(r2))place(()=>pose(23.38,11.57,.15,RACKS2[r2]));else if(r2)hero(()=>pose(23.38,11.57,.15,RACKS2[r2]));else if(rk)hero(()=>rackMock(rk));else hero(loungeRack);}
        place(fluffySofa,24.51,9.85,2.6);
        place(lamp,26.08,10.01,1.58);place(table,25.98,10.84,.63,.53,.48);place(plant,26.46,15.36,1.15);
 place(table,21.66,2.53,2.68,1.17,.77);
@@ -1102,8 +1143,8 @@ place(table,21.66,2.53,2.68,1.17,.77);
   pose(29.45,5.55,Math.PI/2,buildExit);
   revealLayer();
   if(MOCK==='hejS'){hejSculpture(5.9,3.6,8.3,0,1.1,.14);}
-  // 출구: 들어올 때 HEJ!(안녕)처럼, 마지막에 출구 문을 열고 나서면 바로 앞에 HEJ DÅ!(안녕히 가세요). 바깥이라 천장 대신 가는 다리로 세움
-  hejSculpture(32.3,1.5,5.55,-Math.PI/2,.5,.1,'HEJ DÅ!',true);
+  // 출구: 들어올 때 HEJ!(안녕)와 똑같은 천장 와이어 조형물로, 마지막에 출구 문을 열고 나서면 바로 앞에 HEJ DÅ!(안녕히 가세요)
+  hejSculpture(34.6,1.75,5.55,-Math.PI/2,.72,.14,'HEJ DÅ!');
   if(MOCK==='hejW'){hejSign(.1,3.55,12.2,Math.PI/2,1.5,.2);}
   if(MOCK==='hejA'){hejSign(9.0,2.35,16.0,-.32,.82,.15);for(const u of [-1.0,1.0]){const c=Math.cos(-.32),sn=Math.sin(-.32);line([9.0+u*c,3.17,16.0-u*sn],[9.0+u*c,CEIL-.86,16.0-u*sn],.5);}}
 }

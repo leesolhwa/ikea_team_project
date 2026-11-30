@@ -24,6 +24,13 @@
     { id: 'food', label: 'Restaurant', page: 'src/sections/food/restaurant.html', room: 'restaurant', x: 83.39 }
   ];
   var main = host.dataset.mode === 'main';
+  // 상세페이지에도 공통 커서(원 + Click 안내)를 자동으로 붙임: cursor.js · cursor.css · Alexandria 글꼴
+  if (!main && !window.__fpCursor && !document.querySelector('script[src*="core/cursor.js"]')) {
+    var base = new URL('../', script ? script.src : location.href).href;   // src/
+    var css = document.createElement('link'); css.rel = 'stylesheet'; css.href = base + 'styles/cursor.css'; document.head.appendChild(css);
+    if (!document.querySelector('link[href*="family=Alexandria"]')) { var gf = document.createElement('link'); gf.rel = 'stylesheet'; gf.href = 'https://fonts.googleapis.com/css2?family=Alexandria:wght@400;500&display=swap'; document.head.appendChild(gf); }
+    var js = document.createElement('script'); js.src = base + 'core/cursor.js'; document.head.appendChild(js);
+  }
   var active = host.dataset.active || '';
   var byId = function (id) { for (var i = 0; i < TABS.length; i++) if (TABS[i].id === id || TABS[i].room === id) return TABS[i]; return null; };
   var cur = byId(active);
