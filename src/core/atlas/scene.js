@@ -87,13 +87,14 @@ function lamp(x,z,h=1.65){
 }
 // 전구: 소켓 + 서양배 모양 유리(위가 좁고 가운데가 둥근). y는 소켓 윗면
 // 갓 안에 넣을 때는 bulbIn(갓 아래 테두리 높이): 전구 대부분은 갓 속에 박히고 유리 아래쪽만 살짝 보이게 (실제 전등처럼)
-function bulbIn(x,rimY,z,R){bulb(x,rimY+.055+2.08*R,z,R);}   // 전구 전체를 갓 속에 넣음(아래 끝이 갓 테두리보다 1cm 위)
+function bulbIn(x,rimY,z,R){bulb(x,rimY+.045+2.08*R*.5,z,R);}   // 위 절반은 갓 속, 아래 절반만 갓 밑으로 살짝
 function bulb(x,y,z,R){
-  // 전구는 선을 최소로: 소켓 + 유리 가장 넓은 둘레 한 줄 + 세로 윤곽 두 줄(십자). 예전엔 링 3개·세로 4줄이라 지저분했음
-  cylinder(x,y-.045,z,R*.36,R*.36,.045,8);   // 소켓
-  const P=[[0,.42],[.35,.5],[.75,.84],[1.15,1],[1.55,.92],[1.85,.62],[2.02,.28],[2.08,0]],y0=y-.045,N=16;
-  {const r=P[3][1],h=P[3][0],ring=[];for(let i=0;i<N;i++){const t=i/N*2*Math.PI;ring.push([x+r*R*Math.cos(t),y0-h*R,z+r*R*Math.sin(t)]);}loop(ring,.5);}
-  for(let k=0;k<4;k++){const t=k/4*2*Math.PI,c=Math.cos(t),sn=Math.sin(t);for(let i=0;i+1<P.length;i++)line([x+P[i][1]*R*c,y0-P[i][0]*R,z+P[i][1]*R*sn],[x+P[i+1][1]*R*c,y0-P[i+1][0]*R,z+P[i+1][1]*R*sn],.5);}
+  // 전구는 바깥 윤곽 곡선 하나만: 면으로 모양을 만들고, 보는 방향에서 가장자리가 되는 선만 그림(링·세로줄 없음)
+  const P=[[0,.42],[.35,.5],[.75,.84],[1.15,1],[1.55,.92],[1.85,.62],[2.02,.28],[2.08,.04]],y0=y-.045,N=16;
+  const all=P.map(([h,r])=>{const ring=[];for(let i=0;i<N;i++){const t=i/N*2*Math.PI;ring.push([x+r*R*Math.cos(t),y0-h*R,z+r*R*Math.sin(t)]);}return ring;});
+  for(let j=1;j<all.length;j++)for(let i=0;i<N;i++)poly([all[j-1][i],all[j-1][(i+1)%N],all[j][(i+1)%N],all[j][i]],false);
+  poly(all[all.length-1],false);
+  silGrid(all,[x,y0-1.15*R,z]);
 }
 function art(x,z,w,h,y){
   box(x,y,z,w,h,.05);loop([[x-w*.43,y+.06,z+.03],[x+w*.43,y+.06,z+.03],[x+w*.43,y+h-.06,z+.03],[x-w*.43,y+h-.06,z+.03]],0);
