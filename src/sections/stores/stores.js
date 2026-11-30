@@ -687,10 +687,11 @@ export class StoresSection extends BaseSection {
     this.popK = clamp((this.popK || 0) + (popOn ? 1 : -1) * (dt / 0.45));
     const pk = this.popK, back = 1 + 2.2 * (pk - 1) ** 3 + 1.2 * (pk - 1) ** 2; // 살짝 커졌다 제자리 (ease-out-back)
     d.dots.style.setProperty('--pop', (pk > 0 ? back : 0).toFixed(3));
-    // 매장 카드: 핀에 마우스를 올렸을 때만
+    // 매장 카드: 지도가 펼쳐져 있는 동안 늘 보임. 아무 점도 가리키지 않으면 광명점 정보(기본), 다른 점을 가리키면 그 매장
     const mapLive = pin > T.first[0] + 0.01 && pin < T.family[0] + 0.01;
-    d.card.classList.toggle('is-on', mapLive && !!this.hovering);
-    d.pins.forEach((b) => b.classList.toggle('is-sel', mapLive && !!this.hovering && b.dataset.id === this.selected?.id));
+    if (mapLive && !this.hovering && !this.cityOn && this.selected?.id !== 'gwangmyeong') this.pickStore(byId('gwangmyeong'));
+    d.card.classList.toggle('is-on', mapLive);
+    d.pins.forEach((b) => b.classList.toggle('is-sel', mapLive && b.dataset.id === this.selected?.id));
 
     // ---- IKEA FAMILY ----
     d.family.style.transform = `translateY(${(1 - fam) * 100}%)`;
