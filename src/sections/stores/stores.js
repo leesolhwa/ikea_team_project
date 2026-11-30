@@ -178,7 +178,7 @@ export class StoresSection extends BaseSection {
       reveal: this.$('.sf-reveal'), map: this.$('.sf-map'), krsvg: this.$('.sf-krsvg'), dots: this.$('.sf-dots'),  pins: this.$$('.sf-pin'),
       card: this.$('.sf-card'), cardName: this.$('.sf-card h3'), cardAddr: this.$('.sf-card p'), more: this.$('.sf-more'),
       city: this.$('.sf-city'), close: this.$('.sf-close'), osm: this.$('.sf-osm'),
-      family: this.$('.sf-family'), photo: this.$('.sf-photo'), photos: this.$$('.sf-photo img'), special: this.$('.sf-special'), words: this.$$('.sf-list li'),
+      family: this.$('.sf-family'), photo: this.$('.sf-photo'), photos: this.$$('.sf-photo img'), special: this.$('.sf-special'), words: this.$$('.sf-list li'), list: this.$('.sf-list'),
     };
 
     this.camera.fov = FOV;
@@ -234,10 +234,12 @@ export class StoresSection extends BaseSection {
     if (cv?.parentNode) cv.parentNode.insertBefore(this.under, cv); else this.el.prepend(this.under);
     this.under.hidden = true;
     this.resize(window.innerWidth, window.innerHeight);
+    document.fonts?.ready.then(() => this.fitFamily());
   }
 
   enter() {
     this.under.hidden = false;
+    this.fitFamily(); // 숨겨져 있을 때는 폭을 못 재므로 보일 때 다시 맞춤
     window.addEventListener('keydown', this.onKey, true);
   }
 
@@ -568,6 +570,27 @@ export class StoresSection extends BaseSection {
       b.style.setProperty('--hit', `${Math.max(24, Math.min(120, near - 2)).toFixed(0)}px`);
     });
     this.mapAt = { k, cx, cy };
+    this.fitFamily();
+  }
+
+  /**
+   * 혜택 글씨 크기: 가장 긴 단어(2 WEEK SERVICE)가 화면 오른쪽 끝(여백 56px)에 딱 맞게.
+   * 폰트가 늦게 받아지면 폭이 달라지므로 폰트 로드 뒤에 한 번 더 맞춤 (init 참고)
+   */
+  fitFamily() {
+    const d = this.dom, list = d.list;
+    if (!list || !d.words.length) return;
+    const fpx = parseFloat(getComputedStyle(d.words[0]).fontSize);   // 지금 글자 크기(px)
+    const f = fpx / (this.fam || 96);                                // 시안 1px = 화면 몇 px
+    const widest = Math.max(...d.words.map((w) => {
+      const o = w.style.fontWeight; w.style.fontWeight = 500;         // 줄에 와서 진해졌을 때 기준
+      const wd = w.getBoundingClientRect().width; w.style.fontWeight = o; return wd;
+    }));
+    const left = list.getBoundingClientRect().left;
+    const avail = window.innerWidth - left - 56 * (window.innerWidth / 1920);
+    if (!(widest > 0 && avail > 0)) return;
+    this.fam = Math.max(48, Math.min(128, (fpx * avail) / widest / f));
+    this.el.style.setProperty('--fam', this.fam.toFixed(2));
   }
 
   /* ---------------- 매 프레임 ---------------- */
@@ -701,7 +724,7 @@ export class StoresSection extends BaseSection {
     d.special.style.transform = `translateX(${px((1 - famIn) * -240)})`;
     // 오른쪽 목록이 한 줄로 곧게 위로 올라감(예전 반원 이동은 없앰).
     // SPECIAL 줄에 온 단어만 진해지고, 위·아래 단어는 옅어지며 사라짐
-    const ROW = 84;  // 한 줄 간격(시안 px) = 글자 줄높이 78 + 간격 6
+    const ROW = (this.fam || 96) * 1.22 + 6; // 한 줄 간격(시안 px) = 글자 줄높이 + 간격 6
     const SHOW = 2.6; // 줄 위·아래로 보이는 줄 수
     const k = ease.inOut(at(pin, T.list)) * (FAMILY.length - 1);
     // SPECIAL 줄에 온 혜택의 사진으로 바뀜

@@ -140,21 +140,21 @@
 .sec-stores .sf-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0; transition: opacity .5s ease; }
 .sec-stores .sf-photo img.is-on { opacity: 1; } /* SPECIAL 줄에 온 혜택 사진만 보임 */
 .sec-stores .sf-special, .sec-stores .sf-list li {
-  /* 혜택 글씨: 예전(128px·굵게)이 너무 강해서 크기 반, 굵기도 한 단계 낮춤 */
-  margin: 0; font-family: var(--display); font-size: calc(64 * var(--f)); line-height: calc(78 * var(--f));
+  /* 혜택 글씨: 가장 긴 '2 WEEK SERVICE'가 화면 오른쪽 끝에 딱 맞는 크기(--fam, stores.js 의 fitFamily 가 계산). 굵기는 한 단계 낮춤 */
+  margin: 0; font-family: var(--display); font-size: calc(var(--fam, 96) * var(--f)); line-height: 1.22;
   letter-spacing: -0.04em; text-transform: uppercase; white-space: nowrap;
 }
 .sec-stores .sf-special {
   /* 사진 바로 위 (글자 아래끝 = 가운데 선 574). 오른쪽 끝을 목록 바로 앞에 맞춰 'SPECIAL PRICE'처럼 한 줄로 읽힘 */
-  position: absolute; left: auto; right: calc(100% - 1002 * var(--u) + 18 * var(--f)); top: calc(574 * var(--v) - 78 * var(--f));
+  position: absolute; left: auto; right: calc(100% - 1002 * var(--u) + 18 * var(--f)); top: calc(574 * var(--v) - var(--fam, 96) * 1.22 * var(--f));
   font-weight: 500; z-index: 2; will-change: transform;
 }
 .sec-stores .sf-list {
   /* 줄에 온 단어가 SPECIAL 과 같은 높이 */
-  position: absolute; left: calc(1002 * var(--u)); top: calc(574 * var(--v) - 78 * var(--f)); margin: 0; padding: 0; list-style: none;
+  position: absolute; left: calc(1002 * var(--u)); top: calc(574 * var(--v) - var(--fam, 96) * 1.22 * var(--f)); margin: 0; padding: 0; list-style: none;
   display: grid; gap: calc(6 * var(--f));
 }
-.sec-stores .sf-list li { font-weight: 200; will-change: transform; }
+.sec-stores .sf-list li { font-weight: 200; will-change: transform; justify-self: start; } /* 단어 길이만큼만 차지해야 폭을 잴 수 있음 */
 
 /* ---------- 매장 동네 3D 지도 (매장 점 클릭) ---------- */
 .sec-stores .sf-city { position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: 0; }
