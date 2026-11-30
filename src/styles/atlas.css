@@ -113,7 +113,7 @@ html.intro-active .fp-tabbar--main,html.splash-active .fp-tabbar--main,body:has(
 .scene>header{top:56px}@media(max-width:760px){.scene>header{top:76px}}   /* 불 켜기 줄은 헤더(56px, 모바일 두 줄 76px) 바로 아래에서 시작 */
 body.show-footer .fp-tabbar--main{opacity:0;pointer-events:none}
 /* 메인 첫 화면 스크롤 안내 (About 상세페이지와 같은 모양) */
-#maincue{position:absolute;left:50%;bottom:clamp(22px,4vh,44px);transform:translateX(-50%);z-index:4;display:flex;flex-direction:column;align-items:center;gap:10px;opacity:0;pointer-events:none;color:var(--text);transition:opacity .6s ease}
+#maincue{position:absolute;left:50%;bottom:clamp(50px,9vh,100px);transform:translateX(-50%);z-index:4;display:flex;flex-direction:column;align-items:center;gap:10px;opacity:0;pointer-events:none;color:var(--text);transition:opacity .6s ease}
 #maincue.on{opacity:1}
 /* 첫 화면(About)에서만 잠깐 보이는 마우스 스크롤 아이콘: 아이콘은 제자리에 가만히, 안쪽 휠 점만 아래로 굴러감 */
 #maincue i{position:relative;display:block;width:22px;height:34px;box-sizing:border-box;border:1.5px solid currentColor;border-radius:11px;opacity:.9}
