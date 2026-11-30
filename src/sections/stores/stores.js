@@ -698,23 +698,25 @@ export class StoresSection extends BaseSection {
     d.family.classList.toggle('is-on', fam > 0.95);
     const famIn = ease.out(seg(pin, T.family[0] + 0.02, T.family[1]));
     d.photo.style.clipPath = `inset(0 ${(1 - famIn) * 100}% 0 0)`;
-    d.special.style.transform = `translateX(${px((1 - famIn) * -420)})`;
-    // santalarch 방식: 오른쪽 목록이 반원(타원 반쪽)을 따라 위로 올라감.
-    // SPECIAL 줄에 온 단어만 왼쪽 끝(시안 자리)에 닿아 굵어지고, 줄 아래·위 단어는 같은 반원을 따라 오른쪽으로 비켜남
-    const ARC = { w: 520, rows: 4.5, show: 3.2 }; // 반원 폭(시안 px) · 반원 끝까지의 줄 수(클수록 완만) · 보이는 줄 수
+    d.special.style.transform = `translateX(${px((1 - famIn) * -240)})`;
+    // 오른쪽 목록이 한 줄로 곧게 위로 올라감(예전 반원 이동은 없앰).
+    // SPECIAL 줄에 온 단어만 진해지고, 위·아래 단어는 옅어지며 사라짐
+    const ROW = 84;  // 한 줄 간격(시안 px) = 글자 줄높이 78 + 간격 6
+    const SHOW = 2.6; // 줄 위·아래로 보이는 줄 수
     const k = ease.inOut(at(pin, T.list)) * (FAMILY.length - 1);
     // SPECIAL 줄에 온 혜택의 사진으로 바뀜
     const cur = Math.round(k);
     d.photos.forEach((im, i) => im.classList.toggle('is-on', i === cur));
     d.words.forEach((w, i) => {
       const rel = i - k;
-      const u = Math.min(1, Math.abs(rel) / ARC.rows);
       const intro = ease.out(seg(pin, T.family[0] + 0.02 + i * 0.006, T.family[1] + i * 0.006));
-      const x = ARC.w * (1 - Math.sqrt(1 - u * u)) + (1 - intro) * (240 + i * i * 46);
-      w.style.transform = `translate(${px(x)}, calc(${-k * 166} * var(--f)))`;
-      w.style.opacity = clamp((ARC.show + 0.4 - Math.abs(rel)) / 0.6).toFixed(3); // 줄에서 멀어지면 서서히 사라짐
-      const b = clamp((0.6 - Math.abs(rel)) / 0.25);              // 줄에 온 단어만 굵게
-      w.style.fontWeight = Math.round(200 + 400 * b * b * (3 - 2 * b));
+      const x = (1 - intro) * (120 + i * 30); // 처음 들어올 때만 오른쪽에서 곧게 밀려 들어옴
+      w.style.transform = `translate(${px(x)}, calc(${-k * ROW} * var(--f)))`;
+      const b = clamp((0.6 - Math.abs(rel)) / 0.25);              // 줄에 온 단어만 진하게
+      const on = b * b * (3 - 2 * b);
+      const fade = clamp((SHOW + 0.4 - Math.abs(rel)) / 0.6);      // 줄에서 멀어지면 서서히 사라짐
+      w.style.opacity = (fade * (0.35 + 0.65 * on)).toFixed(3);
+      w.style.fontWeight = Math.round(200 + 300 * on);
     });
 
     this.updateCity(dt, fam);
