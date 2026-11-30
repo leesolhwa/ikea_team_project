@@ -516,11 +516,11 @@
       el.style.transform = `translate3d(0, ${d * 24}px, 0)`;
     });
     shots.forEach((el, i) => {
-      // 들어오는 사진은 아래에서 열리고, 나가는 사진은 위로 접힌다
+      // 가로로 넘김: 들어오는 사진은 오른쪽에서 열리고, 나가는 사진은 왼쪽으로 접힌다 (제목이 옆으로 흐르는 방향과 같게)
       const d = i - p, v = clamp(1 - Math.abs(d));
       el.style.zIndex = d >= 0 ? 2 : 1;
-      el.style.clipPath = d >= 0 ? `inset(${((1 - v) * 100).toFixed(2)}% 0 0 0)` : `inset(0 0 ${((1 - v) * 100).toFixed(2)}% 0)`;
-      el.style.transform = `scale(${(1.12 - .12 * v).toFixed(4)})`;
+      el.style.clipPath = d >= 0 ? `inset(0 0 0 ${((1 - v) * 100).toFixed(2)}%)` : `inset(0 ${((1 - v) * 100).toFixed(2)}% 0 0)`;
+      el.style.transform = `translate3d(${(d * 60).toFixed(1)}px, 0, 0) scale(${(1.12 - .12 * v).toFixed(4)})`;
     });
   }
 
