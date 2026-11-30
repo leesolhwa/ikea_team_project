@@ -27,7 +27,7 @@
   const atBottom = () => scrollable() && Math.ceil(doc.scrollTop + innerHeight) >= doc.scrollHeight - 2;
   // 맨 아래 도착 직후 관성 무시(ms), 새 스크롤로 보는 입력 간격(ms), 터치로 한 번 밀었다고 보는 양(px)
   const SETTLE = 350, GAP = 160, TOUCH_NEED = 50;
-  let arrived = 0, lastWheel = 0, acc = 0;
+  let arrived = 0, lastWheel = 0, acc = 0, prevDy = 0;
   const push = (dy, fresh, touch) => {
     if (dy <= 0 || !atBottom() || !arrived) { acc = 0; return; }
     if (performance.now() - arrived < SETTLE) return;   // 맨 아래에 막 닿았을 때의 관성은 무시
@@ -35,10 +35,12 @@
     if (touch) { acc += dy; if (acc >= TOUCH_NEED) go(); }   // 터치는 한 번 미는 양으로
   };
   addEventListener('wheel', (e) => {
-    const now = performance.now(), fresh = now - lastWheel > GAP;
-    lastWheel = now;
-    if (fresh) acc = 0;
-    push(e.deltaY, fresh && arrived && now - arrived >= SETTLE, false);
+    const now = performance.now(), dy = e.deltaY * (e.deltaMode === 1 ? 33 : 1);
+    // 나가기로 세는 스크롤: 잠깐 멈췄다 새로 시작했거나, 휠 한 칸처럼 세기가 줄지 않는 입력(연속으로 굴려도 OK).
+    // 점점 약해지는 트랙패드 관성은 세지 않음
+    const intent = now - lastWheel > GAP || (dy >= 40 && dy >= prevDy * .98);
+    lastWheel = now; prevDy = dy;
+    push(dy, intent && arrived && now - arrived >= SETTLE, false);
   }, { passive: true });
   // 맨 아래에 닿은 시각: 실제 스크롤 위치로 판단 (부드러운 스크롤이 바닥에 도착한 순간)
   const track = () => { if (atBottom()) { if (!arrived) arrived = performance.now(); } else { arrived = 0; acc = 0; } };
@@ -51,5 +53,5 @@
     push((touchY - y) * 2, false, true);
     touchY = y;
   }, { passive: true });
-  addEventListener('pageshow', (e) => { if (e.persisted) { leaving = false; acc = 0; arrived = 0; lastWheel = 0; } });
+  addEventListener('pageshow', (e) => { if (e.persisted) { leaving = false; acc = 0; arrived = 0; lastWheel = 0; prevDy = 0; } });
 })();

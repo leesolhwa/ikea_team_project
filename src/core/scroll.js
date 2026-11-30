@@ -22,6 +22,7 @@ export class ScrollController extends Emitter {
     this._lastStep = 0;
     this._overTimer = 0;
     this._lastInput = 0;   // 마지막 입력 시각: 간격이 벌어지면 '새로 시작한 스크롤'
+    this._prevDy = 0;      // 직전 입력 세기: 줄지 않으면 의도한 스크롤(휠 한 칸), 줄면 관성
     this._bind();
   }
 
@@ -91,7 +92,8 @@ export class ScrollController extends Emitter {
       return;
     }
 
-    const fresh = now - this._lastInput > 160; this._lastInput = now;
+    // fresh: 나가기로 셀 만한 스크롤 = 새로 시작했거나, 휠 한 칸처럼 세기가 줄지 않는 입력 (점점 약해지는 관성은 제외)
+    const fresh = now - this._lastInput > 160 || (dy >= 40 && dy >= this._prevDy * .98); this._lastInput = now; this._prevDy = dy;
     const next = this.target + dy;
     if (next >= 0 && next <= this.length) {
       this.target = next;

@@ -14,8 +14,10 @@ function makeRenderer(canvas){
       vec2 q=vec2((x*roll.x-y*roll.y)*lens.x,(x*roll.y+y*roll.x)*lens.y);
       if(barrel>0. && z>.05){vec2 n=q/z;float r2=dot(n*vec2(lens.y/lens.x,1.),n*vec2(lens.y/lens.x,1.))*.5;q=n*(1.+barrel*r2)*z;}
       gl_Position=vec4(q+haloOffset*z,z*1.002-0.08008,z);}`);
-  attach(gl.FRAGMENT_SHADER,`precision mediump float;uniform vec3 paper;uniform vec3 edge;uniform float opacity;uniform float alpha;uniform float reveal;uniform float boost;uniform float fog;uniform float nearPass;uniform float strongOnly;uniform float lit;varying float t;varying float active;varying float dist;varying float ahead;
+  attach(gl.FRAGMENT_SHADER,`precision mediump float;uniform vec3 paper;uniform vec3 edge;uniform float opacity;uniform float alpha;uniform float reveal;uniform float boost;uniform float fog;uniform float nearPass;uniform float strongOnly;uniform float lit;uniform float neon;uniform vec3 neonCol;varying float t;varying float active;varying float dist;varying float ahead;
     void main(){
+      if(t>5.5){   // 네온 HEJ!: 꺼져 있을 땐 보통 선, 켜지면 노란빛
+        vec3 off=mix(paper,edge,opacity);gl_FragColor=vec4(mix(off,neonCol,neon),alpha);return;}
       if(t>3.5){float f=clamp(ahead,0.,1.);float far=mix(5.,13.,f*f);float k=reveal*(1.-smoothstep(far*.4,far,dist))*mix(.3,1.,clamp(ahead*.6+.4,0.,1.));k*=smoothstep(.5,1.5,dist);if(k<.02)discard;gl_FragColor=vec4(mix(paper,edge,.42*k),alpha);return;}
       float op=t>2.5 ? .74 : (t>.4&&t<.6 ? opacity*.45 : opacity);
       op=mix(op,.97,boost*clamp(ahead,0.,1.)*(1.-smoothstep(3.,14.,dist)));
@@ -29,7 +31,7 @@ function makeRenderer(canvas){
       gl_FragColor=vec4(t<-.5?paper:mix(paper,edge,mix(op,1.,active)),alpha);}`);
   gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
   gl.useProgram(program);
-  const u={};for(const n of ['eye','rot','lens','paper','edge','selected','opacity','haloOffset','alpha','reveal','heading','boost','roll','fog','nearPass','barrel','strongOnly','lit'])u[n]=gl.getUniformLocation(program,n);
+  const u={};for(const n of ['eye','rot','lens','paper','edge','selected','opacity','haloOffset','alpha','reveal','heading','boost','roll','fog','nearPass','barrel','strongOnly','lit','neon','neonCol'])u[n]=gl.getUniformLocation(program,n);
   const a=gl.getAttribLocation(program,'pos'),t=gl.getAttribLocation(program,'tone'),id=gl.getAttribLocation(program,'objectId'),v=[];
   const DIST=LENSV[1]>0,L=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]),mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
   for(const f of faces){const P=f.points;
@@ -45,7 +47,7 @@ function makeRenderer(canvas){
   const ranges=new Map();
   for(const [a,b,n,id] of [...edges].sort((a,b)=>a[3]-b[3])){
     if(!ranges.has(id))ranges.set(id,{start:v.length/5,length:0});
-    const tone=heroIds.includes(id)?(n===.5?2.9:3):n,k=DIST?Math.max(1,Math.ceil(L(a,b)/.4)):1;
+    const tone=id&&id===NEON_ID?6:heroIds.includes(id)?(n===.5?2.9:3):n,k=DIST?Math.max(1,Math.ceil(L(a,b)/.4)):1;
     for(let i=0;i<k;i++){ranges.get(id).length+=2;v.push(...mix(a,b,i/k),tone,id,...mix(a,b,(i+1)/k),tone,id);}
     if(HSTYLE===2&&(tone===3||tone===2.8)&&id){ranges.get(id).length+=2;v.push(...inward(a,id),tone,id,...inward(b,id),tone,id);}
   }
@@ -70,8 +72,9 @@ function makeRenderer(canvas){
   gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);
   // Native WebGL lines can be limited to one raster pixel. Map that pixel to the requested CSS stroke width.
   gl.lineWidth(1);
-  return function(cam,light,selected=0,reveal=0,heading=[0,-1]){
-    resizeCanvas(canvas,1/sceneLineWidth);gl.uniform1f(u.reveal,SLATS?reveal:0.);gl.uniform1f(u.boost,MODE===2?reveal:MODE===5?.55*reveal:0);gl.uniform1f(u.fog,MODE===5?reveal:0);gl.uniform2f(u.heading,heading[0],heading[1]);const {width:w,height:h}=canvas;
+  const neonRange=NEON_ID?ranges.get(NEON_ID):null;
+  return function(cam,light,selected=0,reveal=0,heading=[0,-1],neon=0){
+    resizeCanvas(canvas,1/sceneLineWidth);gl.uniform1f(u.neon,light>.5?0:neon);/* 흰 네온 (밝은 화면에선 흰 배경이라 보통 선으로) */gl.uniform3f(u.neonCol,1,1,1);gl.uniform1f(u.reveal,SLATS?reveal:0.);gl.uniform1f(u.boost,MODE===2?reveal:MODE===5?.55*reveal:0);gl.uniform1f(u.fog,MODE===5?reveal:0);gl.uniform2f(u.heading,heading[0],heading[1]);const {width:w,height:h}=canvas;
     const [back,outline]=colors(light).map(rgb=>rgb.map(v=>v/255));
     gl.viewport(0,0,w,h);gl.clearColor(...back,1);
     if(MODE===4&&reveal>.05){fade(back,.30+.7*(1-reveal));gl.useProgram(program);bindScene();gl.clear(gl.DEPTH_BUFFER_BIT);}else gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
@@ -101,6 +104,17 @@ function makeRenderer(canvas){
       for(const [ox,oy] of [[1,0],[-1,0],[0,1],[0,-1],[.7,.7]]){gl.uniform2f(u.haloOffset,2*ox/canvas.clientWidth,2*oy/canvas.clientHeight);gl.drawArrays(gl.LINES,count,total-count);
         if(sn){gl.bindBuffer(gl.ARRAY_BUFFER,silBuf);gl.vertexAttribPointer(a,3,gl.FLOAT,false,20,0);gl.vertexAttribPointer(t,1,gl.FLOAT,false,20,12);gl.vertexAttribPointer(id,1,gl.FLOAT,false,20,16);gl.drawArrays(gl.LINES,0,sn*2);bindScene();}}
       gl.uniform1f(u.strongOnly,0);gl.uniform2f(u.haloOffset,0,0);}
+    // 네온 빛 번짐: HEJ! 선만 사방으로 여러 겹 겹쳐 더해 그림 (밝기 neon 0~1)
+    if(neonRange&&neon>.02&&light<=.5){   // 어두울 때만: 흰 빛을 사방으로 더해 번지게
+      gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE);gl.depthMask(false);
+      for(const [radius,weight] of [[1,.42],[2.2,.22],[4,.12],[7,.07],[11,.04],[16,.022]]){
+        gl.uniform1f(u.alpha,weight*neon);
+        for(let j=0;j<8;j++){const angle=j*Math.PI/4+radius;
+          gl.uniform2f(u.haloOffset,2*radius*Math.cos(angle)/canvas.clientWidth,2*radius*Math.sin(angle)/canvas.clientHeight);
+          gl.drawArrays(gl.LINES,neonRange.start,neonRange.length);}
+      }
+      gl.uniform1f(u.alpha,1);gl.uniform2f(u.haloOffset,0,0);gl.depthMask(true);gl.disable(gl.BLEND);
+    }
     const range=selected&&ranges.get(selected);
     if(range){
       // Screen-space halo around the visible edges; the room depth buffer masks it.

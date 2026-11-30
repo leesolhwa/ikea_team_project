@@ -2,6 +2,7 @@ const mapWalls=[];
 // The coordinate system uses metres, with the rear wall at z=0.
 const faces=[], edges=[], obstacles=[], walls=[], footprints=[];
 let stroke=1, objectId=0, objectCount=0;
+let NEON_ID=0;   // 네온처럼 빛나는 입구 HEJ! 조형물의 물체 번호 (render.js 가 이 선만 노랗게·번지게 그림)
 const silEdges=[]; // 곡면 윤곽선 후보: [a,b,c1,tip1,c2,tip2,tone,objectId]. 매 프레임 보이는 윤곽만 그립니다.
 function silPts(si){const r=[];for(const e of silEdges.slice(si))for(let k=0;k<6;k++)r.push(e[k]);return r;}
 function place(model,...args){
@@ -553,7 +554,7 @@ function wallGraphic(rect,z,items,tone=1){
     for(let i=1;i<pts.length;i++){const c=clipSeg(pts[i-1],pts[i],rect);if(c)line([c[0][0],c[0][1],z],[c[1][0],c[1][1],z],tone);}
   }
 }
-function hejSculpture(cx,cy,cz,angle,H=1.3,D=.12,text='HEJ!'){
+function hejSculpture(cx,cy,cz,angle,H=1.3,D=.12,text='HEJ!',hang=true){
   // 천장에 매단 와이어 조형물: 같은 획을 앞뒤 두 겹으로, 끝점을 이어 철사 느낌
   const {strokes,width}=hejStrokes(text);
   pose(cx,cz,angle,()=>{
@@ -561,7 +562,7 @@ function hejSculpture(cx,cy,cz,angle,H=1.3,D=.12,text='HEJ!'){
       const f=st.map(([u,v])=>[(u-width/2)*H,cy+v*H,D/2]),bk=st.map(([u,v])=>[(u-width/2)*H,cy+v*H,-D/2]);
       contour(f);contour(bk,.5);line(f[0],bk[0]);line(f.at(-1),bk.at(-1));
     }
-    for(const u of [-width/2*H+.1,width/2*H-.1])line([u,cy+H,0],[u,CEIL-.86,0],.5);   // 천장에 매달기
+    if(hang)for(const u of [-width/2*H+.1,width/2*H-.1])line([u,cy+H,0],[u,CEIL-.86,0],.5);   // 천장에 매달기
   });
 }
 
@@ -1147,7 +1148,8 @@ place(table,21.66,2.53,2.68,1.17,.77);
   furnish();
   pose(29.45,5.55,Math.PI/2,buildExit);
   revealLayer();
-  if(MOCK==='hejS'){hejSculpture(5.9,3.6,8.3,0,1.1,.14);}
+  if(MOCK==='hejS'){place(()=>hejSculpture(5.9,3.6,8.3,0,1.1,.14,'HEJ!',false));NEON_ID=objectCount;   // 입구 HEJ!: 네온사인(글자만)
+    {const {width}=hejStrokes('HEJ!'),H=1.1;pose(5.9,8.3,0,()=>{for(const u of [-width/2*H+.1,width/2*H-.1])line([u,3.6+H,0],[u,CEIL-.86,0],.5);});}}   // 매다는 줄은 네온이 아니라 보통 선
   // 출구: 들어올 때 HEJ!(안녕)와 똑같은 천장 와이어 조형물로, 마지막에 출구 문을 열고 나서면 바로 앞에 HEJ DÅ!(안녕히 가세요)
   {const hv=(/hej(S[1-6])/.exec(location.hash)||[])[1]||'S6';   // 기본: 차양 아래 HEJ DÅ! + 야외(S6). 다른 시안은 주소 뒤 #hejS1~S5
   if(hv==='S6'){hejCanopy();}else if(hv==='S5')hejVariant('S5',37.0,1.15,5.55,-Math.PI/2,1.32,.22,'HEJ DÅ!');else hejVariant(hv,34.6,1.75,5.55,-Math.PI/2,.72,.14,'HEJ DÅ!');}
