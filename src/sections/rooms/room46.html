@@ -84,6 +84,18 @@ part(HQ ? 'shell_hq' : 'shell', g => { addPart(g);      // 방 뼈대(벽·바�
   fade.style.opacity = 0; setTimeout(() => fade.remove(), 700);
   for (let k = 1; k <= 5; k++) part('props' + k, addPart);      // 배치한 가구·조명: 다섯 묶음을 동시에 받아 오는 대로 나타남
 });
+// ---- 안방 액자 그림: 선반 위 액자 2개는 그림 5장 중 들어올 때마다 무작위, 침대 옆 캔버스는 달 그림
+{ const IMG = '../../../assets/images/rooms/46/', TL = new THREE.TextureLoader();
+  const hang = (file, x, nx, y0, y1, z0, z1, edge, mat) => TL.load(IMG + file, t => { const w = z1 - z0 - edge * 2, h = y1 - y0 - edge * 2, cw = 512, ch = Math.round(512 * h / w), c = document.createElement('canvas'); c.width = cw; c.height = ch;
+    const g = c.getContext('2d'), im = t.image; g.fillStyle = '#f4f2ee'; g.fillRect(0, 0, cw, ch);
+    const k = mat ? Math.min(cw * (1 - mat) / im.width, ch * (1 - mat) / im.height) : Math.max(cw / im.width, ch / im.height);      // 액자: 종이 여백 두고 통째로 / 캔버스: 꽉 채움
+    g.drawImage(im, (cw - im.width * k) / 2, (ch - im.height * k) / 2, im.width * k, im.height * k);
+    const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tx, color: 0xd9d4cb })); m.position.set(x + nx * .003, (y0 + y1) / 2, (z0 + z1) / 2); m.rotation.y = nx * Math.PI / 2; m.name = '액자그림'; scene.add(m); });
+  const pool = [1, 2, 3, 4, 5].sort(() => Math.random() - .5);
+  hang('art_' + pool[0] + '.jpg', 13.292, 1, 1.862, 2.402, 8.626, 9.064, .022, .08);      // 선반 위 큰 액자
+  hang('art_' + pool[1] + '.jpg', 13.290, 1, 1.858, 2.190, 8.243, 8.485, .016, .08);      // 선반 위 작은 액자
+  hang('art_moon.jpg', 18.475, -1, 1.043, 1.745, 5.579, 6.081, 0, 0); }                    // 침대 옆 벽 캔버스
 // ---- 조작: 끌어서 둘러보기, WASD·방향키 걷기, Shift 빠르게. 휴대폰: 한 손가락 끌기 = 둘러보기, 두 손가락 대고 있기 = 앞으로
 const keys = {}; addEventListener('keydown', e => { if (/INPUT|TEXTAREA/.test((e.target && e.target.tagName) || '')) return; keys[e.code] = true;
   if (e.code === 'KeyV' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) window.open('https://claude.ai/artifact/3LAwSu65yZAg2o2MtjXCke', '_blank'); });      // V: 편집 모드 (새 탭)
