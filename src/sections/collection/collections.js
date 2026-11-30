@@ -268,6 +268,10 @@ function step(delta, fresh) {
   if (delta > 0) detailScrollHint.classList.remove('is-visible');
   const end = width() - 1920;
   const stop = end - 617;
+  if (pos === end && delta > 0 && fresh) {
+    exitToMain();
+    return;
+  }
   if (gate && delta > 0 && !fresh) return;
   if (gate && fresh && delta > 0) scrollTarget = end;
   else {
