@@ -22,10 +22,10 @@ function makeRenderer(canvas){
       op*=1.-fog*.78*smoothstep(5.,17.,dist);
       // 원근: 먼 선은 흐리게, 가까운 선은 굵게(nearPass에서 한 번 더 그림)
       // 원근감: 가까운 선은 진하게, 먼 선은 연하게. 불 켰을 때(lit) 더 강하게.
-      op=mix(op,.98,(1.-smoothstep(1.2,6.,dist))*(.25+.45*lit));
+      op=mix(op,.98,(1.-smoothstep(1.5,9.,dist))*(.55+.3*lit));   // 가까울수록 진하게: 어두운 화면에서도 앞쪽 벽·기둥 구조가 또렷하게 (예전 .25 → .55, 범위 6m → 9m)
       op*=1.-(.6+.06*lit)*smoothstep(3.5-1.*lit,20.-2.*lit,dist);   // 불 켜도 먼 천장 구조가 사라지지 않게(높은 층고가 읽히도록)
       if(strongOnly>.5){if(t<2.5||t>3.5)discard;gl_FragColor=vec4(mix(paper,edge,mix(op,1.,active)),alpha);return;}
-      if(nearPass>.5){float k=1.-smoothstep(1.8,6.,dist);if(k<.04||t<-.5)discard;gl_FragColor=vec4(mix(paper,edge,mix(op,1.,active)*k),alpha);return;}
+      if(nearPass>.5){float k=1.-smoothstep(2.,8.,dist);if(k<.04||t<-.5)discard;gl_FragColor=vec4(mix(paper,edge,mix(op,1.,active)*k),alpha);return;}
       gl_FragColor=vec4(t<-.5?paper:mix(paper,edge,mix(op,1.,active)),alpha);}`);
   gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
   gl.useProgram(program);

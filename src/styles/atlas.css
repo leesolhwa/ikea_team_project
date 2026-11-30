@@ -116,7 +116,7 @@ body.show-footer #footlogo *{stroke-dashoffset:0}
 @media(prefers-reduced-motion:reduce){#footlogo *{transition:none;stroke-dashoffset:0}}
 
 /* 미니맵: 번호 옆 방 이름 (1. About …). 선 위에서도 읽히게 배경색 테두리 */
-#minimap .num{font-size:1.06px;text-anchor:start;paint-order:stroke;stroke:var(--bg);stroke-width:.32px;stroke-linejoin:round;letter-spacing:-.01em}
+#minimap .num{font-size:1.06px;text-anchor:start;stroke:none;letter-spacing:-.01em}
 #minimap .num.left{text-anchor:end}
 #minimap .checkpoint.active .num{font-weight:700}
 /* 메인 상단 탭바: 인트로·스플래시 동안 숨김, 테마 글자색. 불 켜기 줄은 탭바 선에 매달리게 아래로 */

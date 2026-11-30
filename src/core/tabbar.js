@@ -55,7 +55,9 @@
     if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button > 0) return;
     if (a.classList.contains('fp-tab-exit')) {
       for (var k = 0; k < exitHandlers.length; k++) if (exitHandlers[k](e) === true) { e.preventDefault(); e.stopImmediatePropagation(); return; }
-      return;   // page-exit.js 가 받아서 원 전환과 함께 나감
+      e.preventDefault();
+      leave(a.href);   // 원이 마우스 자리에서 커지며 화면을 덮은 뒤 메인으로
+      return;
     }
     if (main && a.dataset.room) {   // 메인: 페이지를 다시 열지 않고 그 방으로 걸어감
       e.preventDefault();
@@ -93,6 +95,35 @@
     setInterval(req, 400);   // 스크롤 없이 바뀌는 화면(전환 연출 등)도 따라감
     req();
   }
+
+  // 상세페이지 → 메인 나가기 전환: 메인에서 들어올 때(원이 클릭한 자리에서 커짐)와 똑같이,
+  // 아이보리 원이 마우스 자리에서 커지며 화면을 덮고 → 메인으로 이동 → 메인은 첫 장면이 그려진 뒤 원을 방 문 쪽으로 오므림.
+  // 섹션 스크립트에서도 쓸 수 있음: window.FPLeave(주소)
+  var px = null, py = null, leaving = false, cover = null;
+  addEventListener('pointermove', function (e) { px = e.clientX; py = e.clientY; }, { passive: true });
+  addEventListener('pointerdown', function (e) { px = e.clientX; py = e.clientY; }, { passive: true });
+  function leave(href) {
+    if (leaving || main) return;
+    leaving = true;
+    var url = new URL(href || (root + 'index.html?room=' + (cur ? cur.room : 'about')), location.href);
+    if (/index\.html/.test(url.pathname)) url.searchParams.set('from', 'page');
+    var pre = document.createElement('link'); pre.rel = 'prefetch'; pre.href = url.href; document.head.appendChild(pre);   // 원이 커지는 동안 메인을 미리 받아 둠
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches || !document.body.animate) { location.href = url.href; return; }
+    var x = px == null ? innerWidth / 2 : px, y = py == null ? innerHeight / 2 : py;
+    var r = Math.ceil(Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))) + 2;
+    var c = function (v) { return 'circle(' + v + 'px at ' + x + 'px ' + y + 'px)'; };
+    cover = document.createElement('div');
+    cover.setAttribute('aria-hidden', 'true');
+    cover.style.cssText = 'position:fixed;inset:0;z-index:2147482000;background:#fbfaf6;pointer-events:auto;clip-path:' + c(4);
+    document.body.appendChild(cover);
+    var a = cover.animate([{ clipPath: c(4), offset: 0 }, { clipPath: c(4), offset: .1 }, { clipPath: c(r), offset: 1 }],
+      { duration: 1000, easing: 'cubic-bezier(.5,0,.28,1)', fill: 'forwards' });
+    a.onfinish = function () { location.href = url.href; };
+  }
+  addEventListener('pageshow', function (e) {   // 뒤로 가기로 다시 돌아온 경우 덮개 치움
+    if (e.persisted && cover) { cover.remove(); cover = null; leaving = false; }
+  });
+  window.FPLeave = leave;
 
   window.FPTabbar = {
     el: host,

@@ -362,23 +362,21 @@
 
   function finish() {
     finishing = true;
+    intro.classList.add('fp-cursor-off');   // 누른 뒤엔 Click 표시를 바로 거둠 (스플래시 위에 잔상으로 남지 않게)
     intro.classList.remove('is-waiting');
     if (reduce) {
       add('p-fade');
       later(cleanup, 450);
       return;
     }
-    add('p-line');                 // ④ 치수선·보조선 지워짐 → 로고 외곽선만 남음
-    later(function () {
-      add('p-night');              // ⑤ 같은 도면 그대로 밤 화면으로: 바탕이 남색으로, 선은 밝게 (스플래시와 같은 색)
-      later(function () {
-        add('p-dissolve');         // ⑥ 로고 선이 자기 경로를 따라 풀리며 아래 중앙점으로 모임 → 그 점에서 선이 아래로 내려가고 화면이 따라 내려가며 도면이 나타남
-        window.__introPoint = [L.cx, L.y0]; // 로고 선이 모이는 점 (타원 아래 중앙) → 스플래시가 여기서 선을 이어받음
-        document.dispatchEvent(new CustomEvent('intro:handoff'));
-        document.dispatchEvent(new CustomEvent('intro:exit'));
-        later(cleanup, 2800); // 스플래시가 화면을 아래로 내리는 동안(약 2.7초) 로고 레이어를 같이 위로 밀어 올린 뒤 정리
-      }, CFG.nightDur);
-    }, CFG.lineHold);
+    // 누르면 바로: 로고 선이 풀리기 시작하는 동시에 화면이 어두워지고(흰 바탕이 걷히며 아래 남색 스플래시가 드러남),
+    // 선이 모이는 점(타원 아래 중앙)에서 스플래시가 이어서 도면을 그림. 바탕색만 따로 바뀌는 단계·멈춤 없음.
+    add('p-line'); add('p-night'); add('p-dissolve');
+    window.__introPoint = [L.cx, L.y0];
+    document.dispatchEvent(new CustomEvent('intro:handoff'));
+    document.dispatchEvent(new CustomEvent('intro:exit'));
+    later(function () { add('p-gone'); }, 1030);   // 다 풀린 뒤 남은 선 조각까지 확실히 감춤
+    later(cleanup, 2800);
   }
 
   function cleanup() {

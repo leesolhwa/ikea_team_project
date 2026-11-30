@@ -1,6 +1,7 @@
 const $=s=>document.getElementById(s);
 var calm=false; // 진행자 키(M)로 이동 효과 끄기
 var waitingSplash=false; // 스플래시가 끝나길 기다리는 동안 섹션 제목을 숨김
+var exitPushes=0,FOOTER_PUSHES=3; // 출구에 도착한 뒤 푸터가 뜨기까지 더 내려야 하는 횟수
 const rooms=[
   {id:'about',name:'About',ko:'거실',page:'./src/sections/about/about-ikea.html',text:'왼쪽 거실에서 탐색을 시작합니다. 소파와 낮은 테이블 너머로 안쪽 전시 공간이 이어집니다.',items:['소파와 플로어 램프가 놓인 휴식 공간','창가를 따라 이어지는 작은 좌석들']},
   {id:'ikea-ps',name:'IKEA PS',ko:'컬렉션 전시실',page:'./src/sections/collection/collection.html',text:'거실 뒤편의 전시실입니다. 선반 앞에는 휜 합판으로 좌석과 등받이를 연결한 의자가 놓여 있습니다.',items:['벽면을 따라 놓인 오픈 선반','낮은 전시대 위의 의자와 조명']},
@@ -128,9 +129,10 @@ const tour=[
 const svg=$('minimap');
 const path=pts=>'M'+pts.map(p=>p.join(' ')).join(' L');
 
+const MAP_LABEL={'ikea-ps':'IKEA Collection','store-family':'S&amp;F Store'};   // 미니맵에 쓰는 짧은 이름 (탭바·상세페이지 이름과 맞춤)
 svg.innerHTML='<defs><radialGradient id="checkpoint-glow"><stop offset="0" stop-opacity=".60"/><stop offset="38%" stop-opacity=".46"/><stop offset="58%" stop-opacity=".21"/><stop offset="80%" stop-opacity=".07"/><stop offset="100%" stop-opacity="0"/></radialGradient></defs><path class="wall" d="'+mapWalls.map(path).join(' ')+'"/><path class="route" d="'+path(tour)+'"/><path class="arrow" transform="translate('+end.join(' ')+')" d="M-.37 -.5 L0 0 L.37 -.5"><title>동선 끝</title></path>'+
 '<circle class="start-symbol" cx="'+start[0]+'" cy="'+start[1]+'" r=".26"><title>동선 시작</title></circle>'+
-cameras.map((r,i)=>'<g class="checkpoint" data-i="'+i+'" transform="translate('+r.x+' '+r.z+')"><circle fill="transparent" r="1.5"/><circle class="halo" r="1.12"/><circle class="pin" r=".30"/><text class="num'+(i===1||i===2?' left':'')+'" x="'+(i===1||i===2?-.5:.5)+'" y="-.9">'+(i+1)+'. '+rooms[i].name+'</text></g>').join('');
+cameras.map((r,i)=>'<g class="checkpoint" data-i="'+i+'" transform="translate('+r.x+' '+r.z+')"><circle fill="transparent" r="1.5"/><circle class="halo" r="1.12"/><circle class="pin" r=".30"/><text class="num'+(i===1||i===2?' left':'')+'" x="'+(i===1||i===2?-.5:.5)+'" y="-.9">'+(i+1)+'. '+(MAP_LABEL[rooms[i].id]||rooms[i].name)+'</text></g>').join('');
 const stops=[
   [6.58,15.04,5.70,.90,11.70],[8.88,4.40,7.15,.75,2.85],
   [14.72,5.54,16.98,1.13,2.45],[24.12,13.57,23.53,1.05,11.25],
@@ -220,6 +222,22 @@ function tourView(now){
   }
   return eye;
 }
+// 방에 서 있을 때 마우스를 따라 시점이 살짝 움직임(상세 지도처럼 방 가운데를 중심으로 살짝 돌아봄).
+// 눈 위치를 좌우 최대 14cm·위아래 5cm 옮기고, 4.5m 앞 지점은 화면 가운데에 그대로 두도록 고개를 맞춤 → 가까운 가구가 먼 벽보다 더 움직여 입체감.
+// 멀미 나지 않게: 약 0.45초에 걸쳐 천천히 따라오고 화면 굴림(roll)은 없음. 걷는 중·상세 화면·모션 줄이기·M키(진행자용)에서는 꺼짐. 마우스에서만.
+const PARA={side:.14,up:.05,focus:4.5};const par={x:0,y:0},parT={x:0,y:0};let parLast=0;
+addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;parT.x=e.clientX/innerWidth*2-1;parT.y=e.clientY/innerHeight*2-1;schedule();},{passive:true});
+document.addEventListener('mouseleave',()=>{parT.x=0;parT.y=0;schedule();});
+function withParallax(cam,now){
+  const on=!approach&&!busy&&!dialog.open&&!reduced.matches&&!calm&&!waitingSplash&&index<rooms.length&&!document.documentElement.classList.contains('splash-active');
+  const tx=on?parT.x:0,ty=on?parT.y:0,dt=Math.min(64,now-(parLast||now));parLast=now;
+  const f=1-Math.exp(-dt/450);par.x+=(tx-par.x)*f;par.y+=(ty-par.y)*f;
+  if(Math.abs(tx-par.x)>.002||Math.abs(ty-par.y)>.002)schedule();else{par.x=tx;par.y=ty;}
+  if(!par.x&&!par.y)return cam;
+  const d=par.x*PARA.side,F=PARA.focus,cy=Math.cos(cam.yaw),sy=Math.sin(cam.yaw);
+  const dx=F*sy-d*cy,dz=-F*cy-d*sy;   // 옮긴 눈에서 본 초점 방향
+  return Object.assign({},cam,{x:cam.x+d*cy,z:cam.z+d*sy,y:(cam.y||EYE)-par.y*PARA.up,yaw:Math.atan2(dx,-dz)});
+}
 function startWalk(direction,now){
   const to=anchors[index+1];
   const leg=direction>0?index:index+1;
@@ -302,21 +320,22 @@ document.addEventListener('fp:tab',e=>{const i=rooms.findIndex(r=>r.id===e.detai
 const tourFooter=document.querySelector('footer');
 function draw(){
   frame=0;if(dialog.open)return;
-  const cam=tourView(performance.now());paintScene(cam);doors.style.visibility="hidden";
+  const now=performance.now(),cam=withParallax(tourView(now),now);paintScene(cam);doors.style.visibility="hidden";
   if(!window.__atlasReady){window.__atlasReady=true;document.dispatchEvent(new Event('atlas:ready'))}   // 첫 장면이 그려짐 → 인트로가 기다리는 신호
   if(approach||busy){guides.hidden=true;scene.removeAttribute('data-object-hover')}
   caption.hidden=!!approach||waitingSplash||index===rooms.length;const atExit=index===rooms.length&&!approach;
-  const finishingWalk=index===rooms.length&&approach&&approach.start+approach.duration-performance.now()<=450;
   document.body.classList.toggle('at-exit',atExit);
-  document.body.classList.toggle('show-footer',atExit||Boolean(finishingWalk));
-  tourFooter.inert=!atExit;
+  if(index!==rooms.length)exitPushes=0;
+  const footerOn=atExit&&exitPushes>=FOOTER_PUSHES;
+  document.body.classList.toggle('show-footer',footerOn);
+  tourFooter.inert=!footerOn;
   updateTourMap(performance.now());
   const ready=canEnterRoom();
   scene.toggleAttribute('data-room-ready',ready);
   world.setAttribute('aria-disabled',String(!ready));
   world.setAttribute('aria-label',ready?rooms[index].name+' 상세페이지 열기':'공간 탐색');
   if(window.FPTabbar)FPTabbar.setActive(index<rooms.length?rooms[index].id:null);   // 상단 탭바: 지금 방
-  mainCue.classList.toggle('on',!cueDone&&!caption.hidden&&!approach&&index===0);   // 첫 화면 스크롤 안내
+  mainCue.classList.toggle('on',(!cueDone&&!caption.hidden&&!approach&&index===0)||(atExit&&exitPushes<FOOTER_PUSHES));   // 첫 화면·출구에서 스크롤 안내 (출구에선 푸터가 뜰 때까지)
   if(!caption.hidden){const title=rooms[index].id==='ikea-ps'?'IKEA COLLECTION':rooms[index].name;$('enter').textContent=title;$('enter').href=rooms[index].page||'#'+rooms[index].id;$('enter').setAttribute('aria-label',title+' 상세페이지')}
 }
 let touchY=null;
@@ -371,7 +390,12 @@ lightButton.onclick=()=>{
   }catch{}
   theme();
 };
+// 출구에 도착해도 푸터는 바로 안 뜸: 출구에서 앞으로 3번(휠·화살표·스와이프) 더 내려야 나타남
 function step(direction){
+  if(index===rooms.length&&!approach&&!busy){
+    if(direction>0){if(exitPushes<FOOTER_PUSHES){exitPushes++;schedule();}return;}
+    if(exitPushes>0){exitPushes=0;schedule();return;}   // 푸터가 떠 있으면 먼저 푸터만 내림
+  }
   const next=Math.max(0,Math.min(cameras.length-1,index+direction));
   if(approach?.direction===direction)return;
   goTo(next,direction);
@@ -582,16 +606,18 @@ new ResizeObserver(schedule).observe(world);theme();syncDetail();if(index===0&&i
   try{const url=new URL(location.href);url.searchParams.delete('from');history.replaceState(history.state,'',url)}catch{}
   const done=()=>{document.documentElement.classList.remove('atlas-returning');wipe.hidden=true};
   if(reduced.matches||dialog.open){done();return}
-  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+  // 첫 장면이 실제로 그려진 뒤에 오므리기 시작 (불러오는 중에 시작하면 프레임이 끊겨 덜컹거림)
+  const whenReady=fn=>{if(window.__atlasReady)fn();else document.addEventListener('atlas:ready',()=>fn(),{once:true})};
+  whenReady(()=>setTimeout(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{
     const r=opening.getBoundingClientRect();
     const x=r.width?r.left+r.width/2:innerWidth/2,y=r.height?r.top+r.height/2:innerHeight/2;
     const radius=Math.ceil(Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y)))+2;
     const circle=v=>'circle('+v+'px at '+x+'px '+y+'px)';
     wipe.hidden=false;document.documentElement.classList.remove('atlas-returning');
-    const motion=wipe.animate([{clipPath:circle(radius),offset:0},{clipPath:circle(radius),offset:.12},{clipPath:circle(0),offset:1}],
-      {duration:1100,easing:'cubic-bezier(.72,0,.5,1)',fill:'both'});
+    const motion=wipe.animate([{clipPath:circle(radius),offset:0},{clipPath:circle(0),offset:1}],
+      {duration:1000,easing:'cubic-bezier(.5,0,.28,1)',fill:'both'});   // 들어갈 때 원이 커지던 것과 같은 빠르기·곡선을 거꾸로
     motion.onfinish=()=>{motion.cancel();wipe.hidden=true};
-  }));
+  })),120));
 })();
 
 // 사용성 테스트용 숨은 키: M을 누르면 이동 중 벽 줄눈·밀도 효과를 끄고 켭니다(어지럽다는 참가자용).

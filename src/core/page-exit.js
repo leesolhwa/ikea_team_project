@@ -12,6 +12,7 @@
     if (leaving) return;
     leaving = true;
     const url = new URL(link.getAttribute('href'), location.href);
+    if (window.FPLeave) { window.FPLeave(url.href); return; }   // 공통 탭바가 있으면: 원이 마우스 자리에서 커지며 나감
     url.searchParams.set('from', 'page');
     location.href = url.href;
   };
