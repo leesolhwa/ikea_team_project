@@ -21,6 +21,7 @@ export class ScrollController extends Emitter {
     this._stepAcc = 0;
     this._lastStep = 0;
     this._overTimer = 0;
+    this._lastInput = 0;   // 마지막 입력 시각: 간격이 벌어지면 '새로 시작한 스크롤'
     this._bind();
   }
 
@@ -90,6 +91,7 @@ export class ScrollController extends Emitter {
       return;
     }
 
+    const fresh = now - this._lastInput > 160; this._lastInput = now;
     const next = this.target + dy;
     if (next >= 0 && next <= this.length) {
       this.target = next;
@@ -107,7 +109,7 @@ export class ScrollController extends Emitter {
     clearTimeout(this._overTimer);
     this._overTimer = setTimeout(() => this._resetOver(), 900);
     const ratio = clamp(this._over / FLOW.overscrollThreshold);
-    this.emit('overscroll', { dir, ratio });
+    this.emit('overscroll', { dir, ratio, fresh });   // fresh: 끝에 닿은 뒤 새로 시작한 스크롤
     if (ratio >= 1) {
       this._resetOver();
       this.emit('edge', dir);
