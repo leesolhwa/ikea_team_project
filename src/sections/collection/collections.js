@@ -428,3 +428,104 @@ stage.addEventListener("click", event => {
   if (!detail && event.target.closest(".photo-mask")) show(current, true);
   hidePhotoCursor();
 });
+
+// ===== 상세 화면 가구 움직임: 그려지는 노란 선 끝이 가구에 닿으면 '툭' 맞은 듯 살짝 돌아간다 =====
+// 노란 선 코드(updateYellowLines)는 건드리지 않고, 같은 진행도 계산으로 선 끝 위치만 따라간다.
+const FURNITURE = {
+  reach: 36,   // 선이 가구와 이 거리 안으로 지나가면 맞는 것으로 본다
+  turn: 4,     // 최종으로 돌아가 있는 각도(도)
+};
+const furnitureHits = frames.slice(5).map(() => null);
+let furnitureDrawn = 0;
+// 선 위 점들과 가구마다 선 끝이 닿는 길이를 계산한다 (상세 화면이 보일 때 한 번)
+function measureFurniture(index) {
+  const frame = frames[index + 5], paths = yellowLines[index];
+  if (!paths?.length) return [];
+  const art = frame.getBoundingClientRect();
+  const kx = art.width / frame.offsetWidth, ky = art.height / frame.offsetHeight;
+  if (!kx || !ky) return null;
+  const samples = [];
+  let offset = 0;
+  for (const { path, length } of paths) {
+    const m = path.getScreenCTM();
+    if (!m) return null;
+    for (let l = 0; l <= length; l += 6) {
+      // pathLength=1이 걸려 있어도 getPointAtLength는 실제 길이를 쓴다
+      const p = path.getPointAtLength(l).matrixTransform(m);
+      samples.push({ at: offset + l, x: (p.x - art.left) / kx, y: (p.y - art.top) / ky });
+    }
+    offset += length;
+  }
+  const hits = [];
+  for (const el of frame.querySelectorAll(".detail-image-slot")) {
+    if (el.matches('[data-name="thumbnail"]')) continue;
+    const r = el.getBoundingClientRect();
+    const padX = r.width * .14 / kx, padY = r.height * .1 / ky;
+    const left = (r.left - art.left) / kx + padX, right = (r.right - art.left) / kx - padX;
+    const top = (r.top - art.top) / ky + padY, bottom = (r.bottom - art.top) / ky - padY;
+    let best = null;
+    for (const s of samples) {
+      const dx = Math.max(left - s.x, 0, s.x - right), dy = Math.max(top - s.y, 0, s.y - bottom);
+      const d = Math.hypot(dx, dy);
+      if (!best || d < best.d - .5) best = { d, at: s.at, y: s.y };
+      if (d === 0) break;
+    }
+    // 선이 가구 아래쪽을 지나면 반시계, 위쪽을 지나면 시계 방향으로 돈다
+    if (best && best.d <= FURNITURE.reach) hits.push({ el, at: best.at, dir: best.y > (top + bottom) / 2 ? -1 : 1 });
+  }
+  return hits;
+}
+// 관성: 목표 각도를 넘어갔다가 몇 번 출렁이며 자리를 잡는다 (되돌아오지 않음)
+function nudgeFurniture(hit, on) {
+  const el = hit.el, angle = FURNITURE.turn * hit.dir;
+  const from = on ? 0 : angle, to = on ? angle : 0, swing = to - from;
+  el.getAnimations().forEach(a => a.cancel());
+  el.style.transform = to ? `rotate(${to}deg)` : "";
+  if (reduced) return;
+  const at = k => ({ transform: `rotate(${from + swing * k}deg)` });
+  el.animate([
+    { ...at(0), easing: "cubic-bezier(.15,.7,.35,1)" },
+    { ...at(1.85), offset: .2, easing: "cubic-bezier(.45,0,.55,1)" },
+    { ...at(.7), offset: .43, easing: "cubic-bezier(.45,0,.55,1)" },
+    { ...at(1.18), offset: .63, easing: "cubic-bezier(.45,0,.55,1)" },
+    { ...at(.95), offset: .82, easing: "cubic-bezier(.45,0,.55,1)" },
+    at(1)
+  ], { duration: on ? 1700 : 1200 });
+}
+function resetFurniture(index) {
+  for (const hit of furnitureHits[index] || []) { hit.el.getAnimations().forEach(a => a.cancel()); hit.el.style.transform = ""; }
+  furnitureHits[index] = null;
+}
+function tickFurniture() {
+  furnitureHits.forEach((hits, i) => { if (hits && (!detail || i !== current)) resetFurniture(i); });
+  const frame = frames[current + 5];
+  if (detail && frame && !frame.hidden && !transitioning) {
+    if (!furnitureHits[current]) {
+      furnitureHits[current] = measureFurniture(current);
+      furnitureDrawn = 0;
+    }
+    const paths = yellowLines[current];
+    if (furnitureHits[current] && paths?.length) {
+      // updateYellowLines와 같은 계산: 지금 선이 그려진 길이
+      const total = paths.reduce((sum, item) => sum + item.length, 0);
+      const drawn = Math.max(0, Math.min(1, pos / (width() - 1920 - 617))) * total;
+      const prev = furnitureDrawn;
+      for (const hit of furnitureHits[current]) {
+        if (prev < hit.at && drawn >= hit.at) nudgeFurniture(hit, true);
+        else if (prev >= hit.at && drawn < hit.at) nudgeFurniture(hit, false);
+      }
+      furnitureDrawn = drawn;
+    }
+  }
+  requestAnimationFrame(tickFurniture);
+}
+requestAnimationFrame(tickFurniture);
+// 창 크기가 바뀌면 위치를 다시 재고, 이미 맞은 가구는 돌아간 상태 그대로 둔다
+addEventListener("resize", () => {
+  if (!detail || !furnitureHits[current]) return;
+  const kept = furnitureDrawn;
+  resetFurniture(current);
+  furnitureHits[current] = measureFurniture(current);
+  for (const hit of furnitureHits[current] || []) if (hit.at <= kept) hit.el.style.transform = `rotate(${FURNITURE.turn * hit.dir}deg)`;
+  furnitureDrawn = kept;
+});
