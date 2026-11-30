@@ -401,7 +401,8 @@
 .cursor-filter { position: fixed; pointer-events: none; }
 #viewport { background: #fcfaf6; }
 html.opening-pending #viewport { opacity: 0; }
-.photo-transition-line { position: fixed; left: 50%; top: 50%; width: 2px; height: 55vh; background: #000c44; transform: translate(-50%,-50%); opacity: 0; z-index: 20; pointer-events: none; }
+.photo-transition-line { position: fixed; left: 50%; top: 50%; width: 1px; height: 55vh; background: #A19D95; transform: translate(-50%,-50%); opacity: 0; z-index: 20; pointer-events: none; }
+.photo-transition-snapshot { position: fixed; inset: 0; z-index: 2; overflow: hidden; pointer-events: none; background: #fcfaf6; }
 #photo-cursor {
   position: fixed; z-index: 10; pointer-events: none;
   width: min(5.20833vw,10.101vh); aspect-ratio: 1; border-radius: 50%;
@@ -426,3 +427,33 @@ body.photo-hover, body.photo-hover .photo-mask * { cursor: none !important; }
 .v64 img{transform:rotate(180deg)}
 
 .konstrunda-artist { white-space: nowrap; }
+.v117 > [data-name="가로선"] { left: -2px; pointer-events: none; }
+.v132 { left: -112px; width: 6579.145px; }
+.v258 { left: -253px; width: 6728px; }
+.detail-intro-curve { position: absolute; left: 0; top: 0; width: 2300px; height: 1080px; overflow: visible; pointer-events: none; }
+.detail-intro-curve path { fill: none; stroke: #fad917; stroke-linecap: round; stroke-linejoin: round; }
+.detail-intro-curve path, .detail-yellow-line path { stroke-width: 2px; }
+#detail-scroll-hint { position: fixed; right: 5%; bottom: 8%; z-index: 4; display: flex; align-items: center; gap: 14px; color: #000c44; font: 600 14px/1 Alexandria, Arial, sans-serif; letter-spacing: .2em; pointer-events: none; opacity: 0; transition: opacity .45s ease; }
+#detail-scroll-hint.is-visible { opacity: 1; }
+#detail-scroll-hint i { display: block; width: 72px; height: 2px; background: #d5d7db; }
+#detail-scroll-hint i::after {
+  content: "";
+  display: block;
+  height: 100%;
+  background: currentColor;
+  clip-path: inset(0 100% 0 0);
+}
+#detail-scroll-hint.is-visible i::after { animation: scroll-hint-line 1.53846s ease-in infinite; }
+@keyframes scroll-hint-line {
+  0%, 10% { clip-path: inset(0 100% 0 0); }
+  50%, 56% { clip-path: inset(0); }
+  96%, 100% { clip-path: inset(0 0 0 100%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #detail-scroll-hint { transition: none; }
+  #detail-scroll-hint.is-visible i::after { animation: none; clip-path: inset(0 0 0 84%); }
+}
+/* Keep product hit areas above decorative paths. */
+a.detail-image-slot { z-index: 1; pointer-events: auto; }
+a.detail-image-slot:focus-visible { outline: 3px solid currentColor; }
+.photo-transition-line.is-split { width: 1px; height: 100vh; background: #D2CDC6; opacity: 1; }
