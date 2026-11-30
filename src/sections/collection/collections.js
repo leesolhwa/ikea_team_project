@@ -284,7 +284,9 @@ for (const icon of document.querySelectorAll(exitIcons)) {
   icon.style.cursor = "pointer";
 }
 function exitToMain() {
-  location.href = "../../../index.html?room=ikea-ps";
+  // 공통 탭바가 있으면 메인에서 들어올 때처럼 원이 마우스 자리에서 커지며 나감
+  if (window.FPLeave) return window.FPLeave("../../../index.html?room=ikea-ps");
+  location.href = "../../../index.html?room=ikea-ps&from=page";
 }
 addEventListener("click", e => {
   if (!e.target.closest(exitIcons + ", .fp-tab-exit")) return;   // 공통 섹션 탭바의 나가기도 같은 규칙
