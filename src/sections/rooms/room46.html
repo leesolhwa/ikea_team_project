@@ -14,10 +14,20 @@ canvas{display:block;outline:none;cursor:grab} canvas:active{cursor:grabbing}
 .exit svg{display:block;transform:rotate(180deg)}   /* 다른 상세페이지와 같은 문 모양 나가기 아이콘 */
 #size{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:30;display:flex;gap:4px;padding:4px;border-radius:999px;background:rgba(255,255,255,.92);font:600 14px/1 Pretendard,sans-serif}
 #size a,#size span{display:block;border-radius:999px;padding:10px 18px;color:#000c44;text-decoration:none}
-#size a:hover{background:#FFDB00;color:#000c44}
+#size a:hover{box-shadow:inset 0 0 0 1.5px #000c44}   /* 호버: 색 없이 선만 (사용자 요청) */
 #size .on{background:#000c44;color:#fff}
+#nav{position:fixed;top:64px;left:50%;transform:translateX(-50%);display:flex;gap:4px;padding:4px;border-radius:999px;background:rgba(14,18,28,.55);backdrop-filter:blur(8px);font:500 12px/1 Pretendard,system-ui,sans-serif;z-index:5;max-width:calc(100vw - 24px);overflow-x:auto;scrollbar-width:none}
+#nav button{all:unset;cursor:pointer;color:rgba(255,255,255,.72);padding:7px 11px;border-radius:999px;white-space:nowrap;transition:background .2s,color .2s}
+#nav button:hover{color:#fff;background:rgba(255,255,255,.1)} #nav button.on{color:#111;background:#fff}
+#mm{position:fixed;right:14px;bottom:14px;z-index:5}   /* 뒤 판 없이 지도만 */
+#mm canvas{display:block;cursor:pointer;border-radius:8px}
+.pcard{position:fixed;z-index:6;pointer-events:none;opacity:0;transition:opacity .15s;max-width:230px;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.96);color:#000c44;font:400 12px/1.35 Pretendard,system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.22)}
+.pcard b{display:block;font-weight:700;font-size:13px;letter-spacing:.02em}.pcard span{display:block}.pcard small{display:block;margin-top:4px;font-size:11px;opacity:.6}
+@media (max-width:700px){#nav{top:58px;font-size:11px}#nav button{padding:6px 8px}}
 </style></head><body>
 <div id="fade"></div>
+<div id="nav"></div>
+<div id="mm"><canvas id="mmc"></canvas></div>
 <a class="exit" href="../../../index.html?room=3d-room" aria-label="3D 룸 방으로 나가기" title="방으로 나가기"><svg width="26" height="26" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" stroke-linejoin="round" aria-hidden="true"><path d="M17.5007 4.66797H5.83398V21.0013C5.83398 21.6201 6.07982 22.2136 6.5174 22.6512C6.95499 23.0888 7.54848 23.3346 8.16732 23.3346H17.5007M18.6673 10.5013L22.1673 14.0013L18.6673 17.5013M22.1673 14.0013H10.5007"/></svg></a>
 <nav id="size" aria-label="평수 선택"><a href="https://claude.ai/artifact/ApMgJDenX6ZXEBgncbA3R7">16평</a><span class="on" aria-current="page">46평</span></nav>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
@@ -25,6 +35,7 @@ canvas{display:block;outline:none;cursor:grab} canvas:active{cursor:grabbing}
 // 46평 구운 방: 방 뼈대(shell)를 먼저 띄우고 가구(props 1~5)를 뒤에서 받아 얹음. 끌어서 둘러보기, WASD 걷기
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { Reflector } from 'three/addons/objects/Reflector.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 const MODEL_DIR = '../../../assets/models/rooms/46/', SKY = '../../../assets/images/rooms/46/sky.jpg';
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -32,7 +43,8 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75)); renderer.setSize(inner
 document.body.prepend(renderer.domElement); const cv = renderer.domElement; cv.tabIndex = 0;
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0x24324a);
 const camera = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, .03, 400);
-addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
+const fitFov = () => { camera.aspect = innerWidth / innerHeight; camera.fov = Math.min(110, Math.max(45, 2 * Math.atan(Math.tan(50 * Math.PI / 180) / camera.aspect) * 180 / Math.PI)); camera.updateProjectionMatrix(); };      // 가로 시야 100도 (넓은 모니터에서 가장자리가 늘어나 보이지 않게)
+fitFov(); addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); fitFov(); });
 let VIEW2 = null; const BG0 = { bg: null };
 function view2(on) { if (on && !VIEW2) { VIEW2 = new THREE.Group(); const R = 150, yT = 63, yB = -79.3;      // 창밖 풍경: 집을 둘러싼 큰 원통에 야경 사진
     const sc = document.createElement('canvas'); sc.width = 16; sc.height = 256; const sx = sc.getContext('2d'), g = sx.createLinearGradient(0, 0, 0, 256); g.addColorStop(0, '#1a2c66'); g.addColorStop(.28, 'rgb(40,82,156)'); g.addColorStop(.376, 'rgb(51,101,180)'); g.addColorStop(.5, 'rgb(51,101,180)'); g.addColorStop(.62, 'rgb(43,40,38)'); g.addColorStop(1, '#05070c'); sx.fillStyle = g; sx.fillRect(0, 0, 16, 256);
@@ -45,8 +57,9 @@ function view2(on) { if (on && !VIEW2) { VIEW2 = new THREE.Group(); const R = 15
   if (VIEW2) VIEW2.visible = on; if (on) { if (!BG0.set) { BG0.bg = scene.background; BG0.set = true; } scene.background = VIEW2.sky; scene.backgroundIntensity = 1; } else if (BG0.set) { scene.background = BG0.bg; scene.backgroundIntensity = 1; } }
 view2(true);
 // ---- 시작 자리: 주소 #x,z,yaw 가 있으면 그 자리, 없으면 거실
-const EYE = 1.58; let yaw = 1.05, pitch = -0.08; const pos = new THREE.Vector3(6.95, EYE, 7.9);
-{ const h = location.hash.slice(1).split(',').map(Number); if (h.length >= 3 && h.every(Number.isFinite)) { pos.x = h[0]; pos.z = h[1]; yaw = h[2]; } }
+const EYE = 1.58; let yaw = 0, pitch = -0.04; const pos = new THREE.Vector3(3.9, EYE, 3.8);      // 시작: 현관문 바로 안쪽, 집 안을 바라봄
+{ const h = location.hash.slice(1).split(',').map(Number); if (h.length >= 3 && h.every(Number.isFinite)) { pos.x = h[0]; pos.z = h[1]; yaw = h[2]; if (h.length >= 4) pitch = h[3]; } }      // 4번째 값: 위아래 각도 (확인 캡처용)
+addEventListener('hashchange', () => { const h = location.hash.slice(1).split(',').map(Number); if (h.length >= 3 && h.every(Number.isFinite)) { pos.x = h[0]; pos.z = h[1]; yaw = h[2]; pitch = h.length >= 4 ? h[3] : -0.08; } });      // 주소의 자리 값이 바뀌면 그 자리로 (새로 받지 않고 이동)
 // ---- 걷기 충돌: 집 삼각형을 50cm 칸으로 나눠 두고 주변 칸만 검사
 const GRID = new Map(), GC = .5, _ray = new THREE.Ray(), _hit = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3();
 async function buildGrid(list) { const tmp = GRID, v = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()]; let work = 0;      // 잘게 나눠 처리 (한 번에 하면 화면이 멈춤)
@@ -78,28 +91,230 @@ const part = (nm, cb) => loader.load(MODEL_DIR + nm + '.glb', cb, undefined, e =
 const HQ = (() => { const q = new URLSearchParams(location.search).get('hq'); if (q === '1') return true; if (q === '0') return false;      // 최고화질(8192) 그림: 그래픽카드가 넉넉한 컴퓨터에서만 (휴대폰·내장그래픽은 4096)
   try { if (/Mobi|Android|iPhone|iPad/.test(navigator.userAgent) || renderer.capabilities.maxTextureSize < 8192) return false; const gl = renderer.getContext(), ex = gl.getExtension('WEBGL_debug_renderer_info'), r = ex ? gl.getParameter(ex.UNMASKED_RENDERER_WEBGL) : '';
     return !/Intel|UHD|Iris|Mali|Adreno|PowerVR|Apple GPU|SwiftShader|llvmpipe|Microsoft Basic/i.test(r); } catch (e) { return false; } })();
-part(HQ ? 'shell_hq' : 'shell', g => { addPart(g);      // 방 뼈대(벽·바닥·문·설비): 작아서 먼저 띄움
+part(HQ ? 'shell_hq' : 'shell', g => { SHELL = g.scene; addPart(g); setTimeout(fitPortals, 300);      // 방 뼈대(벽·바닥·문·설비): 작아서 먼저 띄움
   if (g.animations.length) { mixer = new THREE.AnimationMixer(g.scene); for (const a of g.animations) mixer.clipAction(a).play(); g.scene.traverse(o => { o.matrixAutoUpdate = true; }); }      // 아기방 기차는 계속 달림
-  fade.style.opacity = 0; setTimeout(() => fade.remove(), 700);
-  for (let k = 1; k <= 5; k++) part('props' + k, addPart);      // 배치한 가구·조명: 다섯 묶음을 동시에 받아 오는 대로 나타남
+  fade.style.opacity = 0; setTimeout(() => fade.remove(), 700); makeMM();
+  for (let k = 1; k <= 5; k++) part('props' + k, g => { addPart(g); if (++LOADED === 5) { makeMM(); setupFX(); } });      // 배치한 가구·조명: 다섯 묶음을 동시에 받아 오는 대로 나타남
 });
+// ---- 안방 액자 그림: 선반 위 액자 2개는 그림 5장 중 들어올 때마다 무작위, 침대 옆 캔버스는 달 그림
+{ const IMG = '../../../assets/images/rooms/46/', TL = new THREE.TextureLoader();
+  const hang = (file, x, nx, y0, y1, z0, z1, edge, mat) => TL.load(IMG + file, t => { const w = z1 - z0 - edge * 2, h = y1 - y0 - edge * 2, cw = 512, ch = Math.round(512 * h / w), c = document.createElement('canvas'); c.width = cw; c.height = ch;
+    const g = c.getContext('2d'), im = t.image; g.fillStyle = '#f4f2ee'; g.fillRect(0, 0, cw, ch);
+    const k = mat ? Math.min(cw * (1 - mat) / im.width, ch * (1 - mat) / im.height) : Math.max(cw / im.width, ch / im.height);      // 액자: 종이 여백 두고 통째로 / 캔버스: 꽉 채움
+    g.drawImage(im, (cw - im.width * k) / 2, (ch - im.height * k) / 2, im.width * k, im.height * k);
+    const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tx, color: 0xd9d4cb })); m.position.set(x + nx * .003, (y0 + y1) / 2, (z0 + z1) / 2); m.rotation.y = nx * Math.PI / 2; m.name = '액자그림'; scene.add(m); });
+  const pool = [1, 2, 3, 4, 5].sort(() => Math.random() - .5);
+  hang('art_' + pool[0] + '.jpg', 13.292, 1, 1.862, 2.402, 8.626, 9.064, .022, .08);      // 선반 위 큰 액자
+  hang('art_' + pool[1] + '.jpg', 13.290, 1, 1.858, 2.190, 8.243, 8.485, .016, .08);      // 선반 위 작은 액자
+  hang('art_moon.jpg', 18.475, -1, 1.043, 1.745, 5.579, 6.081, 0, 0); }                    // 침대 옆 벽 캔버스
+// ================= 방 둘러보기 (basement.studio 느낌) =================
+// 1) 문 자리에 빗금 판: 마우스를 올리면 [○○로 가기], 누르면 그 문을 지나 옆 방으로 걸어 들어감 → 끌어서 360도 둘러보기
+// 2) 위쪽 방 이름·오른쪽 아래 미니맵: 누르면 지금 방에서 문을 차례로 지나 그 방까지 슈루룩 걸어감
+const ROOMS = [['거실', 9.87, 8.74, 1], ['주방', 10.14, 3.08, 1], ['안방', 15.69, 8.3, 1], ['드레스룸', 17.1, 1.8, 1], ['파우더', 16.85, 5.33, 1], ['부부욕실', 14.4, 3.55, 1],
+  ['아기방', 1.7, 10.0, 1], ['서재', 4.97, 10.0, 1], ['현관', 3.62, 4.47, 1], ['공용욕실', 1.2, 4.45, 1], ['발코니', 15.9, 11.1, 1], ['다용도실', 6.1, 1.55, 0], ['팬트리', 5.7, 4.45, 0], ['복도', 3.3, 6.99, 0]];
+const RM = Object.fromEntries(ROOMS.map(r => [r[0], r]));
+// 문·트인 곳: [x, z, 'v'(세로벽: x 고정) | 'h'(가로벽: z 고정), 폭, 작은 쪽 방, 큰 쪽 방]  (평면도 벽 데이터에서 뽑음)
+const DOORS = [[6.55, 4.45, 'v', 1.2, '팬트리', '주방'], [13.2, 6.85, 'v', .99, '거실', '안방'], [15.6, 4.475, 'v', .88, '부부욕실', '파우더'], [1.75, 5.8, 'h', .88, '공용욕실', '복도'],
+  [.8, 8.182, 'h', .99, '복도', '아기방'], [5.9, 8.182, 'h', .99, '복도', '서재'], [7.6, 2.1, 'v', 1.0, '다용도실', '주방'], [17.1, 3.6, 'h', 1.2, '드레스룸', '파우더'],
+  [15.9, 10.4, 'h', 3.05, '안방', '발코니'], [3.6, 5.8, 'h', 2.3, '현관', '복도'], [6.55, 7.0, 'v', 2.2, '복도', '거실'], [10.1, 6.6, 'h', 3.0, '주방', '거실']];
+const SPEED = 1.68;      // 이동 속도 (초속 m, 거리 상관없이 같음)
+let SHELL = null, LOADED = 0, FLY = null, ghost = false, spin = 0, HIGH = [];
+const nav = document.getElementById('nav'), NB = new Map();
+ROOMS.forEach(r => { if (!r[3]) return; const b = document.createElement('button'); b.textContent = r[0]; b.onclick = () => { flyTo(r[1], r[2]); cv.focus(); }; nav.appendChild(b); NB.set(r[0], b); });
+addEventListener('keydown', e => { const n = '1234567890'.indexOf(e.key), L = ROOMS.filter(r => r[3]); if (n >= 0 && L[n] && !e.repeat) flyTo(L[n][1], L[n][2]); });      // 숫자키 1~0 = 방 이동
+function free(p) {      // 가구 안에 갇히지 않았는지: 사방 중 한 곳이라도 30cm 트여 있으면 OK
+  for (let k = 0; k < 8; k++) { const d = new THREE.Vector3(Math.sin(k * Math.PI / 4), 0, Math.cos(k * Math.PI / 4)); let ok = true;
+    for (const h of [0.35, 0.9, 1.4]) if (blocked(new THREE.Vector3(p.x, h, p.z), d, 0.3)) { ok = false; break; } if (ok) return true; }
+  return false; }
+function findHigh() { HIGH = []; const bb = new THREE.Box3();      // 천장·천장등 (위에서 내려다볼 때 숨김)
+  scene.traverse(o => { if (!o.isMesh || o.userData.portal || (VIEW2 && o.parent === VIEW2)) return; if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); bb.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld); if (bb.min.y > 2.15) HIGH.push(o); }); }
+const setHigh = v => { for (const o of HIGH) o.visible = v; };
+const ease = u => u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+function arrive() { FLY = null; pos.y = EYE; ghost = !free(pos); }      // 도착: 그 자리에서 끌어서 360도 둘러보기
+const BOX = { 거실: [6.55, 13.2, 5.9, 11.8], 주방: [7.6, 13.2, 0, 5.9], 안방: [13.2, 18.6, 5.25, 10.4], 파우더: [15.6, 18.6, 3.6, 5.25], 드레스룸: [15.6, 18.6, 0, 3.6], 부부욕실: [13.2, 15.6, 1.9, 5.25],
+  아기방: [0, 3.4, 8.18, 11.8], 서재: [3.4, 6.55, 8.18, 11.8], 복도: [0, 6.55, 5.8, 8.18], 현관: [2.4, 4.85, 3.1, 5.8], 공용욕실: [0, 2.4, 3.1, 5.8], 팬트리: [4.85, 6.55, 3.1, 5.8], 다용도실: [4.6, 7.6, 0, 3.1], 발코니: [13.2, 18.6, 10.4, 12] };
+function roomAt(x, z) { for (const k in BOX) { const b = BOX[k]; if (x >= b[0] && x < b[1] && z >= b[2] && z < b[3]) return k; } let bi = null, bd = 1e9; for (const r of ROOMS) { const d = Math.hypot(r[1] - x, r[2] - z); if (d < bd) { bd = d; bi = r[0]; } } return bi; }
+function route(a, b) { const prev = { [a]: null }, q = [a];      // 방→방 문 차례 (가장 적게 지나는 길)
+  while (q.length) { const r = q.shift(); if (r === b) break; for (const d of DOORS) { const o = d[4] === r ? d[5] : d[5] === r ? d[4] : null; if (o && !(o in prev)) { prev[o] = [r, d]; q.push(o); } } }
+  if (!(b in prev)) return null; const out = []; for (let r = b; prev[r]; r = prev[r][0]) out.unshift([prev[r][1], r]); return out; }
+// 방 이름·미니맵: 지금 방 → (문들) → 그 방
+function flyTo(x, z) { const a = roomAt(pos.x, pos.z), b = roomAt(x, z), rt = route(a, b) || [], T = new THREE.Vector3(x, EYE, z), pts = [pos.clone()];
+  for (const [d, to] of rt) { const n = d[2] === 'v' ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 0, 1), c = new THREE.Vector3(d[0], EYE, d[1]), tr = RM[to];
+    if (n.dot(new THREE.Vector3(tr[1] - d[0], 0, tr[2] - d[1])) < 0) n.negate(); pts.push(c.clone().addScaledVector(n, -.55), c.clone().addScaledVector(n, .55)); }
+  pts.push(T); goPath(pts); }
+// 빗금 판: 그 문 하나 지나 건너편 방으로
+function walkTo(door, room) { const rt = [[door, room[0]]]; const n = door[2] === 'v' ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 0, 1), c = new THREE.Vector3(door[0], EYE, door[1]);
+  if (n.dot(new THREE.Vector3(room[1] - door[0], 0, room[2] - door[1])) < 0) n.negate(); goPath([pos.clone(), c.clone().addScaledVector(n, -.55), c.clone().addScaledVector(n, .55), new THREE.Vector3(room[1], EYE, room[2])]); }
+function goPath(pts) { const P = [pts[0]]; for (const p of pts.slice(1)) if (p.distanceTo(P[P.length - 1]) > .35) P.push(p); hover(null); spin = 0; ghost = false;      // 너무 붙은 점은 합침
+  if (P.length < 2) return; if (P.length === 2) P.splice(1, 0, P[0].clone().lerp(P[1], .5));
+  let cu = new THREE.CatmullRomCurve3(P, false, 'centripetal');
+  { const n = Math.max(8, Math.round(cu.getLength() / .1)), S = cu.getSpacedPoints(n);      // 꺾이는 곳을 둥글게 다듬음 (점 10cm 간격, 앞뒤 3개씩 평균, 양 끝은 그대로)
+    for (let pass = 0; pass < 3; pass++) for (let i = 1; i < S.length - 1; i++) { const a = Math.max(0, i - 3), b = Math.min(S.length - 1, i + 3), m = new THREE.Vector3(); for (let j = a; j <= b; j++) m.add(S[j]); S[i] = m.divideScalar(b - a + 1); }
+    cu = new THREE.CatmullRomCurve3(S, false, 'centripetal'); }
+  const L = cu.getLength(); const r = Math.min(.35, L / SPEED); FLY = { cu, t: 0, L, r, D: L / SPEED + r }; }      // 처음·끝 0.35초만 부드럽게, 나머지는 같은 속도      // basement.studio처럼 빠르게: 옆방 1초 남짓, 멀어도 2.2초
+const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+function flyStep(dt) { const F = FLY; F.t += dt; const u = Math.min(1, F.t / F.D), v = SPEED, r = F.r, T = Math.min(F.t, F.D);
+  const s = T < r ? .5 * v / r * T * T : T > F.D - r ? F.L - .5 * v / r * (F.D - T) ** 2 : v * r / 2 + v * (T - r), e = Math.min(1, Math.max(0, s / F.L));      // 이동 거리 (등속)
+  pos.copy(F.cu.getPointAt(e)); const ah = F.cu.getPointAt(Math.min(1, e + 1.2 / F.L)), ty = ah.distanceTo(pos) > .05 ? Math.atan2(ah.x - pos.x, ah.z - pos.z) : yaw;      // 1.2m 앞을 바라봄 (꺾임 없이 부드럽게)
+  yaw += wrap(ty - yaw) * Math.min(1, dt * 3.5); pitch += (-0.05 - pitch) * Math.min(1, dt * 4);
+  if (u >= 1) arrive(); }
+// ---- 문 자리 (평소엔 안 보임: 마우스를 올리면 문 면이 옅게 색칠 + 테두리 + 글자)
+const hatch = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.strokeStyle = 'rgba(255,255,255,.9)'; x.lineWidth = 3;
+  for (let i = -128; i < 256; i += 16) { x.beginPath(); x.moveTo(i, 128); x.lineTo(i + 128, 0); x.stroke(); } const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; })();
+const PORT = [];
+DOORS.forEach(d => { const w = d[3] - .02, h = 2.18, m = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+  const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); p.position.set(d[0], h / 2 + .005, d[1]); if (d[2] === 'v') p.rotation.y = Math.PI / 2;      // 처음엔 평면도 크기, 집이 뜨면 실제 문틀·천장에 맞춰 늘림(fitPortals)
+  const edge = new THREE.LineSegments(new THREE.EdgesGeometry(p.geometry), new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false })); p.add(edge);
+  p.userData = { portal: 1, d, edge, a: 0 }; p.renderOrder = 5; scene.add(p); PORT.push(p); });
+function fitPortals() { if (!SHELL) return; const meshes = []; SHELL.traverse(o => { if (o.isMesh && !/유리/.test(o.material.name)) meshes.push(o); });
+  const R = new THREE.Raycaster(); let i = 0;
+  const step = () => { const t0 = performance.now(); while (i < PORT.length && performance.now() - t0 < 12) { const p = PORT[i++], d = p.userData.d, along = d[2] === 'v' ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(1, 0, 0);
+      const c = new THREE.Vector3(d[0], 1.0, d[1]), hit = (o, dir, far) => { R.set(o, dir); R.far = far; const h = R.intersectObjects(meshes, false)[0]; return h ? h.distance : null; };
+      const top = hit(c, new THREE.Vector3(0, 1, 0), 3) ?? 1.2, l = hit(c, along.clone().negate(), d[3] / 2 + .35) ?? d[3] / 2, r = hit(c, along, d[3] / 2 + .35) ?? d[3] / 2;      // 위(천장·문틀 윗변), 양옆(문틀)까지 거리
+      const H = 1.0 + top, W = l + r, mid = (r - l) / 2; p.geometry.dispose(); p.geometry = new THREE.PlaneGeometry(W, H); p.userData.edge.geometry.dispose(); p.userData.edge.geometry = new THREE.EdgesGeometry(p.geometry);
+      p.position.set(d[0] + along.x * mid, H / 2 + .002, d[1] + along.z * mid); }
+    if (i < PORT.length) setTimeout(step, 0); };
+  step(); }
+const tip = document.createElement('div'); tip.style.cssText = 'position:fixed;z-index:6;pointer-events:none;color:#fff;font:500 13px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.02em;text-shadow:0 1px 3px rgba(0,0,0,.8);opacity:0;transition:opacity .15s;white-space:nowrap';
+document.body.appendChild(tip);
+const josa = s => { const c = s.charCodeAt(s.length - 1) - 0xac00; return c >= 0 && c <= 11171 && c % 28 && c % 28 !== 8 ? '으로' : '로'; };      // 받침 있으면 '으로'
+const sideRoom = d => { const v = d[2] === 'v' ? pos.x - d[0] : pos.z - d[1]; return RM[v < 0 ? d[5] : d[4]]; };      // 문 건너편 방
+let HOV = null; const rc = new THREE.Raycaster(), ms = new THREE.Vector2();
+function hover(p, ev) { HOV = p; tip.style.opacity = p ? 1 : 0; cv.style.cursor = p ? 'pointer' : ''; if (p && ev) { tip.textContent = sideRoom(p.userData.d)[0] + josa(sideRoom(p.userData.d)[0]) + ' 가기'; tip.style.left = ev.clientX + 14 + 'px'; tip.style.top = ev.clientY + 12 + 'px'; } }
+function pickPortal(ev) { if (FLY) return null; ms.set(ev.clientX / innerWidth * 2 - 1, -ev.clientY / innerHeight * 2 + 1); rc.setFromCamera(ms, camera);
+  const h = rc.intersectObjects(PORT, false)[0]; if (!h || h.distance > 14) return null;
+  const o = camera.position.clone(), dir = rc.ray.direction.clone(); if (blocked(o, dir, h.distance - .15)) return null;      // 벽 너머 문은 안 잡음
+  return h.object; }
+cv.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && !drag) { hover(pickPortal(e), e); hoverProd(HOV ? null : pickProd(e), e); } else if (drag) hoverProd(null); });
+let downAt = null; cv.addEventListener('pointerdown', e => { downAt = [e.clientX, e.clientY, performance.now()]; });
+cv.addEventListener('pointerup', e => { if (!downAt) return; const moved = Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]), quick = performance.now() - downAt[2] < 400; downAt = null;
+  if (moved > 6 || !quick) return; const p = pickPortal(e); if (p) { walkTo(p.userData.d, sideRoom(p.userData.d)); return; }
+  const q = e.pointerType === 'mouse' ? pickProd(e, true) : null; if (q) window.open('https://www.ikea.com/kr/ko/search/?q=' + PROD[prodOf(q)].no, '_blank', 'noopener'); });      // 짧게 누르면(끌지 않고) 그 문으로
+function stepPortals(dt) { for (const p of PORT) { const want = p === HOV ? 1 : 0, u = p.userData; u.a += (want - u.a) * Math.min(1, dt * 10); const noFace = sideRoom(u.d)[0] === '주방'; p.material.opacity = noFace ? 0 : u.a * .22; u.edge.material.opacity = noFace ? 0 : u.a * .8; /* '주방으로 가기'는 면 없이 글자만 */  } }
+// ---- 미니맵 (오른쪽 아래): 집을 위에서 한 번 찍어 두고, 내 자리·보는 방향을 그 위에 그림. 방 이름·지도를 누르면 그리로 이동
+const mmc = document.getElementById('mmc'), mx = mmc.getContext('2d'); let MM = null;
+function makeMM() { if (!SHELL) return; findHigh(); const bb = new THREE.Box3(), b2 = new THREE.Box3();
+  SHELL.traverse(o => { if (!o.isMesh) return; if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); b2.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld); bb.union(b2); });
+  const x0 = bb.min.x - .3, x1 = bb.max.x + .3, z0 = bb.min.z - .3, z1 = bb.max.z + .3, dx = x1 - x0, dz = z1 - z0;
+  const RW = 1000, RH = Math.round(RW * dz / dx), rt = new THREE.WebGLRenderTarget(RW, RH); rt.texture.colorSpace = THREE.SRGBColorSpace;
+  const oc = new THREE.OrthographicCamera(-dx / 2, dx / 2, dz / 2, -dz / 2, .01, 10); oc.position.set((x0 + x1) / 2, 2.2, (z0 + z1) / 2); oc.up.set(0, 0, -1); oc.lookAt((x0 + x1) / 2, 0, (z0 + z1) / 2);
+  const bg = scene.background, vv = VIEW2 && VIEW2.visible; scene.background = null; if (VIEW2) VIEW2.visible = false; setHigh(false); PORT.forEach(p => p.visible = false); renderer.setClearColor(0x000000, 0);
+  renderer.setRenderTarget(rt); renderer.clear(); renderer.render(scene, oc); const px = new Uint8Array(RW * RH * 4); renderer.readRenderTargetPixels(rt, 0, 0, RW, RH, px); renderer.setRenderTarget(null);
+  scene.background = bg; if (VIEW2) VIEW2.visible = vv; setHigh(true); PORT.forEach(p => p.visible = true); rt.dispose();
+  const c = document.createElement('canvas'); c.width = RW; c.height = RH; const id = c.getContext('2d').createImageData(RW, RH);
+  for (let y = 0; y < RH; y++) id.data.set(px.subarray((RH - 1 - y) * RW * 4, (RH - y) * RW * 4), y * RW * 4);      // 위아래 뒤집기
+  c.getContext('2d').putImageData(id, 0, 0); MM = { c, x0, z0, dx, dz }; sizeMM(); }
+function sizeMM() { if (!MM) return; const W = innerWidth < 700 ? 180 : 300, H = Math.round(W * MM.dz / MM.dx), r = Math.min(devicePixelRatio, 2);
+  mmc.width = W * r; mmc.height = H * r; mmc.style.width = W + 'px'; mmc.style.height = H + 'px'; MM.W = W; MM.H = H; MM.r = r; }
+addEventListener('resize', sizeMM);
+const toMM = (x, z) => [(x - MM.x0) / MM.dx * MM.W, (z - MM.z0) / MM.dz * MM.H];
+const curRoom = () => roomAt(pos.x, pos.z);
+let lastRoom = -2, lastT = 0;
+function drawMM(t) { const dt = Math.min(.05, (t - lastT) / 1000); lastT = t; stepPortals(dt);
+  const cr = curRoom(); if (cr !== lastRoom) { NB.forEach((b, k) => b.classList.toggle('on', k === cr)); lastRoom = cr; }
+  if (!MM) return; const { W, H, r } = MM; mx.setTransform(r, 0, 0, r, 0, 0); mx.clearRect(0, 0, W, H);
+  mx.globalAlpha = .92; mx.drawImage(MM.c, 0, 0, W, H); mx.globalAlpha = 1;
+  mx.font = `600 ${W < 200 ? 8 : 10}px system-ui,sans-serif`; mx.textAlign = 'center'; mx.textBaseline = 'middle';
+  ROOMS.forEach(rm => { if (!rm[3]) return; const [x, y] = toMM(rm[1], rm[2]); mx.lineWidth = 3; mx.strokeStyle = 'rgba(0,0,0,.55)'; mx.strokeText(rm[0], x, y); mx.fillStyle = rm[0] === cr ? '#ffd76a' : 'rgba(255,255,255,.9)'; mx.fillText(rm[0], x, y); });
+  const [px_, py_] = toMM(pos.x, pos.z), fx = Math.sin(yaw), fy = Math.cos(yaw), L = W < 200 ? 22 : 34, A = .55;      // 보는 방향 부채꼴 + 내 자리
+  const g = mx.createRadialGradient(px_, py_, 0, px_, py_, L); g.addColorStop(0, 'rgba(255,215,106,.6)'); g.addColorStop(1, 'rgba(255,215,106,0)');
+  const ang = Math.atan2(fy, fx); mx.fillStyle = g; mx.beginPath(); mx.moveTo(px_, py_); mx.arc(px_, py_, L, ang - A, ang + A); mx.closePath(); mx.fill();
+  mx.beginPath(); mx.arc(px_, py_, 5 + Math.sin(t / 300) * .8, 0, Math.PI * 2); mx.fillStyle = '#ffd76a'; mx.fill(); mx.lineWidth = 2; mx.strokeStyle = '#1b1f2a'; mx.stroke(); }
+mmc.addEventListener('pointerdown', e => { e.stopPropagation(); if (!MM) return; const rc_ = mmc.getBoundingClientRect(), cx = e.clientX - rc_.left, cy = e.clientY - rc_.top;
+  let hit = null; ROOMS.forEach(rm => { if (!rm[3]) return; const [x, y] = toMM(rm[1], rm[2]); if (Math.abs(x - cx) < 26 && Math.abs(y - cy) < 9) hit = rm; });
+  if (hit) flyTo(hit[1], hit[2]); else flyTo(MM.x0 + cx / MM.W * MM.dx, MM.z0 + cy / MM.H * MM.dz); cv.focus(); });
+
+// ---- 이동할 때 네이버 거리뷰처럼 화면 전체가 앞으로 밀려 들어가듯 살짝 흐려짐 (가운데일수록 선명). 멈춰 있을 땐 그냥 그림 (추가 부담 없음)
+const BL = { rt: null, s: 0, q: null, cam: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), sc: new THREE.Scene() };
+BL.q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: { t: { value: null }, s: { value: 0 } }, depthTest: false, depthWrite: false,
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+  fragmentShader: `uniform sampler2D t; uniform float s; varying vec2 vUv;
+    void main(){ vec2 d = vUv - 0.5; float m = smoothstep(0.0, 0.45, length(d * vec2(1.0, 0.8))); vec4 c = vec4(0.0);
+      for (int i = 0; i < 14; i++) { float k = float(i) / 13.0; c += texture2D(t, vUv - d * s * m * k); }
+      gl_FragColor = c / 14.0;
+      #include <colorspace_fragment>
+    }` }));
+BL.q.frustumCulled = false; BL.sc.add(BL.q);
+function blurRender() { const want = FLY ? Math.sin(Math.PI * ease(Math.min(1, FLY.t / FLY.D))) * .03 : 0; BL.s += (want - BL.s) * .35;
+  if (BL.s < .002) { renderer.render(scene, camera); return; }
+  const w = renderer.domElement.width, h = renderer.domElement.height;
+  if (!BL.rt || BL.rt.width !== w || BL.rt.height !== h) { if (BL.rt) BL.rt.dispose(); BL.rt = new THREE.WebGLRenderTarget(w, h, { samples: 4 }); BL.rt.texture.colorSpace = THREE.SRGBColorSpace; }
+  renderer.setRenderTarget(BL.rt); renderer.render(scene, camera); renderer.setRenderTarget(null);
+  BL.q.material.uniforms.t.value = BL.rt.texture; BL.q.material.uniforms.s.value = BL.s; renderer.render(BL.sc, BL.cam); }
+// ---- 제품: 커서를 올리면 흰 테두리 + 이름표, 짧게 누르면 이케아에서 그 제품 검색 (새 탭)
+let PROD = {}, PH = null, pickAt = 0; fetch('./room46-products.json').then(r => r.json()).then(j => { PROD = j; }).catch(() => {});
+const prodOf = o => { const m = /^방_IK_(D\d{3})/.exec(o.name); return m && PROD[m[1]] ? m[1] : null; };
+const card = document.createElement('div'); card.className = 'pcard'; document.body.appendChild(card);
+function pickProd(ev, force) { if (FLY) return null; const now = performance.now(); if (!force && now - pickAt < 70) return PH; pickAt = now;      // 너무 자주 검사하지 않게
+  ms.set(ev.clientX / innerWidth * 2 - 1, -ev.clientY / innerHeight * 2 + 1); rc.setFromCamera(ms, camera);
+  for (const h of rc.intersectObjects(scene.children, true)) { const o = h.object; if (!o.isMesh || !o.visible || o.material.transparent || PORT.includes(o)) continue; return h.distance < 7 && prodOf(o) ? o : null; } return null; }
+function hoverProd(o, ev) { PH = o; if (o) OL.obj = o; card.style.opacity = o ? 1 : 0; if (!HOV) cv.style.cursor = o ? 'pointer' : '';
+  if (o && ev) { const p = PROD[prodOf(o)], i = p.t.search(/[가-힣]/), nm = i > 0 ? p.t.slice(0, i).trim() : p.t, ds = i > 0 ? p.t.slice(i) : '';
+    card.innerHTML = '<b></b><span></span><small></small>'; card.children[0].textContent = nm; card.children[1].textContent = ds; card.children[2].textContent = '제품 번호 ' + p.no.replace(/(\d{3})(\d{3})(\d{2})/, '$1.$2.$3') + ' · 누르면 제품 보기';
+    card.style.left = Math.min(innerWidth - 250, ev.clientX + 16) + 'px'; card.style.top = Math.min(innerHeight - 90, ev.clientY + 14) + 'px'; } }
+const OL = { rt: null, obj: null, a: 0, sc: new THREE.Scene(), cam: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), white: new THREE.MeshBasicMaterial({ color: 0xffffff }) };
+OL.q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, uniforms: { t: { value: null }, px: { value: new THREE.Vector2() }, a: { value: 0 } },
+  vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = vec4(position.xy, 0., 1.); }',
+  fragmentShader: 'uniform sampler2D t; uniform vec2 px; uniform float a; varying vec2 u; void main(){ float c = texture2D(t, u).r, m = 0.; for (int i = 0; i < 12; i++) { float g = float(i) * .5236; m = max(m, texture2D(t, u + vec2(cos(g), sin(g)) * px * 1.6).r); } gl_FragColor = vec4(1., 1., 1., (clamp(m - c, 0., 1.) + c * .07) * a); }' }));
+OL.q.frustumCulled = false; OL.sc.add(OL.q);
+function outlineDraw(dt) { OL.a += ((PH ? 1 : 0) - OL.a) * Math.min(1, dt * 12); const o = OL.obj; if (!o || OL.a < .01) return;      // 잡힌 제품만 따로 그려 그 윤곽에 흰 선
+  const w = renderer.domElement.width >> 1, h = renderer.domElement.height >> 1; if (!OL.rt || OL.rt.width !== w || OL.rt.height !== h) { if (OL.rt) OL.rt.dispose(); OL.rt = new THREE.WebGLRenderTarget(w, h); }
+  const m0 = o.material, bg = scene.background; o.material = OL.white; o.layers.set(1); camera.layers.set(1); scene.background = null;
+  renderer.setRenderTarget(OL.rt); renderer.setClearColor(0x000000, 1); renderer.clear(); renderer.render(scene, camera); renderer.setRenderTarget(null);
+  o.material = m0; o.layers.set(0); camera.layers.set(0); scene.background = bg;
+  OL.q.material.uniforms.t.value = OL.rt.texture; OL.q.material.uniforms.px.value.set(1 / w, 1 / h); OL.q.material.uniforms.a.value = OL.a;
+  const ac = renderer.autoClear; renderer.autoClear = false; renderer.render(OL.sc, OL.cam); renderer.autoClear = ac; }
+// ---- 반사: 거울·대리석 바닥. 그래픽카드가 넉넉한 컴퓨터에서만 켜고, 그래도 느리면 바닥 → 거울 순으로 끔 (주소 ?fx=1 켜기, ?fx=0 끄기)
+const FX = (() => { const q = new URLSearchParams(location.search).get('fx'); return q === '1' ? true : q === '0' ? false : HQ; })();
+const FXS = +new URLSearchParams(location.search).get('fxs') || 0;      // 확인용: 반사 그림 크기를 줄여서 켜기
+const FXM = new URLSearchParams(location.search).get('fxm');      // 확인용: 거울 하나만 켜기
+const MIRR = { D139: {}, D140: { round: .97, n: [-1, 0, 0] }, D154: { round: .95 }, D167: { iw: .86, ih: .94, n: [-1, 0, 0] }, D226: { round: .9, n: [0, 0, -1] } }, REFL = []; let FLOORFX = null;      // n: 거울이 바라보는 쪽을 정해 둔 것(틀 때문에 자동으로 못 찾는 거울)
+function mirrorBox(o, cf) { const bb = new THREE.Box3().setFromObject(o), c = bb.getCenter(new THREE.Vector3()), sz = bb.getSize(new THREE.Vector3()), N = new THREE.Vector3(...cf.n), ax = N.x ? 'x' : 'z', ot = N.x ? 'z' : 'x';
+  c[ax] = (N[ax] > 0 ? bb.max[ax] : bb.min[ax]) + N[ax] * .003; const geo = cf.round ? new THREE.CircleGeometry(Math.max(sz[ot], sz.y) / 2 * cf.round, 56) : new THREE.PlaneGeometry(sz[ot] * (cf.iw || .98), sz.y * (cf.ih || .98));
+  const r = new Reflector(geo, { textureWidth: FXS || 768, textureHeight: FXS || 768, color: 0x858888, multisample: FXS ? 0 : 4 }); r.position.copy(c); r.lookAt(c.clone().add(N)); r.raycast = () => {}; r.name = '거울반사'; scene.add(r); REFL.push(r); }
+function mirrorOf(o, cf) { if (cf.n) return mirrorBox(o, cf); const P = o.geometry.attributes.position, I = o.geometry.index, n = I ? I.count : P.count, a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), nn = new THREE.Vector3(), bins = new Map(), tris = [];
+  for (let t = 0; t < n; t += 3) { a.fromBufferAttribute(P, I ? I.getX(t) : t).applyMatrix4(o.matrixWorld); b.fromBufferAttribute(P, I ? I.getX(t + 1) : t + 1).applyMatrix4(o.matrixWorld); c.fromBufferAttribute(P, I ? I.getX(t + 2) : t + 2).applyMatrix4(o.matrixWorld);
+    nn.subVectors(b, a).cross(new THREE.Vector3().subVectors(c, a)); const ar = nn.length() / 2; if (ar < 1e-9) continue; nn.normalize(); const k = Math.round(nn.x * 5) + ',' + Math.round(nn.y * 5) + ',' + Math.round(nn.z * 5);
+    const bn = bins.get(k) || { ar: 0, n: new THREE.Vector3() }; bn.ar += ar; bn.n.addScaledVector(nn, ar); bins.set(k, bn); tris.push([a.clone(), b.clone(), c.clone(), nn.clone()]); }
+  let best = null; for (const bn of bins.values()) if (!best || bn.ar > best.ar) best = bn; if (!best) return; const N = best.n.clone().normalize(); if (Math.abs(N.y) > .8) return;
+  const ctr = new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3()); if (blocked(ctr.clone().addScaledVector(N, .12), N, .7) && !blocked(ctr.clone().addScaledVector(N, -.12), N.clone().negate(), .7)) N.negate();      // 벽 쪽이 아니라 방 쪽 면
+  let d = -1e9; const face = tris.filter(t => t[3].dot(N) > .95); for (const t of face) for (let i = 0; i < 3; i++) d = Math.max(d, t[i].dot(N));
+  const U = new THREE.Vector3(0, 1, 0).cross(N).normalize(), W = N.clone().cross(U); let u0 = 1e9, u1 = -1e9, w0 = 1e9, w1 = -1e9;
+  for (const t of face) { if ((t[0].dot(N) + t[1].dot(N) + t[2].dot(N)) / 3 < d - .012) continue; for (let i = 0; i < 3; i++) { const u = t[i].dot(U), w = t[i].dot(W); u0 = Math.min(u0, u); u1 = Math.max(u1, u); w0 = Math.min(w0, w); w1 = Math.max(w1, w); } }
+  if (u1 - u0 < .1 || w1 - w0 < .1) return; const wd = u1 - u0, ht = w1 - w0, geo = cf.round ? new THREE.CircleGeometry(Math.min(wd, ht) / 2 * cf.round, 56) : new THREE.PlaneGeometry(wd * (cf.iw || .98), ht * (cf.ih || .98));
+  const r = new Reflector(geo, { textureWidth: FXS || 768, textureHeight: FXS || 768, color: 0x858888, multisample: FXS ? 0 : 4 }); r.position.copy(U.clone().multiplyScalar((u0 + u1) / 2).addScaledVector(W, (w0 + w1) / 2).addScaledVector(N, d + .003)); r.lookAt(r.position.clone().add(N)); r.raycast = () => {}; r.name = '거울반사'; scene.add(r); REFL.push(r); }
+function setupFX() { if (!FX) return; scene.updateMatrixWorld(true);
+  scene.traverse(o => { const m = o.isMesh && /^방_IK_(D\d{3})$/.exec(o.name); if (m && MIRR[m[1]] && (!FXM || FXM === m[1])) { try { mirrorOf(o, MIRR[m[1]]); } catch (e) { console.warn('거울', o.name, e); } } });
+  const fl = FXM ? null : scene.getObjectByName('방_FLOORVAR'); if (fl && fl.geometry) { const P = fl.geometry.attributes.position, I = fl.geometry.index, n = I ? I.count : P.count, arr = new Float32Array(n * 3), v = new THREE.Vector3();      // 바닥 모양 그대로 얇은 반사 막을 덧씌움
+    for (let i = 0; i < n; i++) { v.fromBufferAttribute(P, I ? I.getX(i) : i).applyMatrix4(fl.matrixWorld); arr[i * 3] = v.x; arr[i * 3 + 1] = -v.z; }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(arr, 3)); const r = new Reflector(g, { textureWidth: FXS || 1024, textureHeight: FXS || 1024, clipBias: .003, multisample: FXS ? 0 : 4 });
+    r.rotation.x = -Math.PI / 2; r.position.y = .013; r.material.transparent = true; r.material.depthWrite = false; r.material.fragmentShader = r.material.fragmentShader.replace('gl_FragColor = vec4( blendOverlay( base.rgb, color ), 1.0 );', 'gl_FragColor = vec4( base.rgb, 0.17 );');
+    r.raycast = () => {}; r.frustumCulled = false; r.name = '바닥반사'; scene.add(r); FLOORFX = r; } }
+function stepFX(dt) { if (!FX || (!FLOORFX && !REFL.length)) return; for (const r of REFL) r.visible = r.position.distanceToSquared(pos) < 100;      // 멀리 있는 거울은 쉬게 함
+  if (new URLSearchParams(location.search).get('fx') === '1') return;      // 주소로 강제로 켠 경우는 끄지 않음
+  slow = dt > .034 ? slow + dt : Math.max(0, slow - dt * 2); if (slow > 4) { slow = 0; if (FLOORFX) { scene.remove(FLOORFX); FLOORFX.dispose(); FLOORFX = null; } else { for (const r of REFL) { scene.remove(r); r.dispose(); } REFL.length = 0; } } }
 // ---- 조작: 끌어서 둘러보기, WASD·방향키 걷기, Shift 빠르게. 휴대폰: 한 손가락 끌기 = 둘러보기, 두 손가락 대고 있기 = 앞으로
 const keys = {}; addEventListener('keydown', e => { if (/INPUT|TEXTAREA/.test((e.target && e.target.tagName) || '')) return; keys[e.code] = true;
   if (e.code === 'KeyV' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) window.open('https://claude.ai/artifact/3LAwSu65yZAg2o2MtjXCke', '_blank'); });      // V: 편집 모드 (새 탭)
 addEventListener('keyup', e => { keys[e.code] = false; }); addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
-let drag = null, fingers = 0;
-cv.addEventListener('pointerdown', e => { fingers++; drag = [e.clientX, e.clientY, yaw, pitch]; cv.setPointerCapture(e.pointerId); cv.focus(); });
-cv.addEventListener('pointermove', e => { if (!drag || fingers > 1) return; yaw = drag[2] - (e.clientX - drag[0]) * .005; pitch = Math.max(-0.9, Math.min(0.9, drag[3] - (e.clientY - drag[1]) * .005)); });
-const up = () => { fingers = Math.max(0, fingers - 1); if (!fingers) drag = null; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+let drag = null, fingers = 0, yawV = 0, slow = 0;
+cv.addEventListener('pointerdown', e => { yawV = 0; if (FLY) return; fingers++; drag = [e.clientX, e.clientY, yaw, pitch]; cv.setPointerCapture(e.pointerId); cv.focus(); });
+cv.addEventListener('pointermove', e => { if (!drag || fingers > 1) return; const y0 = yaw, now = performance.now(); yaw = drag[2] - (e.clientX - drag[0]) * .005; const dtm = Math.max(8, now - (drag.t || now - 16)); yawV = yawV * .6 + (yaw - y0) / dtm * 1000 * .4; drag.t = now; pitch = Math.max(-0.9, Math.min(0.9, drag[3] - (e.clientY - drag[1]) * .005)); });
+const up = () => { fingers = Math.max(0, fingers - 1); if (!fingers) { if (drag && performance.now() - (drag.t || 0) > 80) yawV = 0; drag = null; } }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+window.__dbg = { scene, camera, THREE };      // 확인용 (콘솔에서 장면 살펴보기)
 let last = performance.now(); cv.focus();
 renderer.setAnimationLoop(t => {
-  const dt = Math.min(.05, (t - last) / 1000); last = t; const sp = (keys.ShiftLeft || keys.ShiftRight ? 4.5 : 2.0) * dt;
+  const dt = Math.min(.05, (t - last) / 1000); last = t; const sp = (keys.ShiftLeft || keys.ShiftRight ? SPEED * 2.2 : SPEED) * dt;      // 걷기도 방 이동과 같은 속도 (Shift = 빠르게)
   const f = new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)), r = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw)), fw = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw)), mv = new THREE.Vector3();
+  if (FLY) { flyStep(dt); } else {
   if (keys.KeyW || keys.ArrowUp || fingers > 1) mv.addScaledVector(fw, sp); if (keys.KeyS || keys.ArrowDown) mv.addScaledVector(fw, -sp);
   if (keys.KeyD || keys.ArrowRight) mv.addScaledVector(r, -sp); if (keys.KeyA || keys.ArrowLeft) mv.addScaledVector(r, sp);
-  const tryMove = d => { const L = d.length(); if (L < 1e-6) return true; const dir = d.clone().normalize(); for (const h of [0.35, 0.9, 1.4]) if (blocked(new THREE.Vector3(pos.x, h, pos.z), dir, L + 0.25)) return false; pos.add(d); return true; };
+  const tryMove = d => { const L = d.length(); if (L < 1e-6) return true; if (ghost) { pos.add(d); if (free(pos)) ghost = false; return true; } const dir = d.clone().normalize(); for (const h of [0.35, 0.9, 1.4]) if (blocked(new THREE.Vector3(pos.x, h, pos.z), dir, L + 0.25)) return false; pos.add(d); return true; };
   if (!tryMove(mv)) { tryMove(new THREE.Vector3(mv.x, 0, 0)); tryMove(new THREE.Vector3(0, 0, mv.z)); }      // 벽을 따라 미끄러지듯
+  if (!drag && Math.abs(yawV) > .01) { yaw += yawV * dt; yawV *= Math.exp(-dt * 3.5); } }      // 끌다 놓으면 살짝 이어서 돎 (360도 직접 둘러보기)
   if (mixer) mixer.update(dt);
-  camera.position.copy(pos); camera.lookAt(pos.clone().add(f)); renderer.render(scene, camera);
+  stepFX(dt);
+  camera.position.copy(pos); camera.lookAt(pos.clone().add(f)); blurRender(); outlineDraw(dt); drawMM(t);
 });
 </script></body></html>
