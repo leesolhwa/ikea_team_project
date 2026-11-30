@@ -48,7 +48,7 @@ function paintScene(cam){
     if(n>.002){heading[0]+=(dx/n-heading[0])*.25;heading[1]+=(dz/n-heading[1])*.25;const m=Math.hypot(...heading)||1;heading[0]/=m;heading[1]/=m;}}
   lastEye={x:cam.x,z:cam.z};
   if(MODE===5){const vg=document.getElementById('vig');if(vg)vg.style.opacity=(revealLevel*.7).toFixed(3);}
-  render(cam,lightLevel(performance.now()),selected,revealLevel,heading,neonLevel(performance.now()));
+  render(cam,lightLevel(performance.now()),selected,revealLevel,heading,neonLevel(performance.now()),neon2Level(performance.now()));
 }
 // 네온 HEJ!: About에 처음 도착하면 깜빡깜빡하며 불이 들어오고, 그 뒤엔 켜진 채로 가끔 한 번씩 살짝 깜빡임
 let neonOnAt=0,neonNextBlink=0;
@@ -67,6 +67,19 @@ function neonLevel(now){
   if(t<1){schedule();return t<0?0:neonCurve(NEON_ON,t)}
   if(now>=neonNextBlink){const b=(now-neonNextBlink)/1000;if(b<.24){schedule();return neonCurve(NEON_BLINK,b)}neonNextBlink=now+6000+Math.random()*6000}
   clearTimeout(neonLevel.timer);neonLevel.timer=setTimeout(schedule,Math.max(16,neonNextBlink-now));
+  return 1;
+}
+// 출구 네온 HEJ DÅ!: 출구 문을 나서 도착할 때마다 깜빡깜빡하며 켜지고, 켜진 뒤엔 About보다 자주(3~6초마다) 짧게 깜빡임
+let neon2OnAt=0,neon2NextBlink=0;
+function neon2Level(now){
+  if(!NEON2_ID)return 0;
+  if(index!==rooms.length||approach){neon2OnAt=0;return 0}   // 출구가 아니면 꺼 둠 → 다시 오면 또 켜지는 연출
+  if(!neon2OnAt){neon2OnAt=now+350;neon2NextBlink=neon2OnAt+3000+Math.random()*3000;schedule();return 0}
+  if(reduced.matches)return 1;
+  const t=(now-neon2OnAt)/1000;
+  if(t<1){schedule();return t<0?0:neonCurve(NEON_ON,t)}
+  if(now>=neon2NextBlink){const b=(now-neon2NextBlink)/1000;if(b<.24){schedule();return neonCurve(NEON_BLINK,b)}neon2NextBlink=now+3000+Math.random()*3000}
+  clearTimeout(neon2Level.timer);neon2Level.timer=setTimeout(schedule,Math.max(16,neon2NextBlink-now));
   return 1;
 }
 function project(x,y,z,c){
