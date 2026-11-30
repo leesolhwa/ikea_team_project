@@ -3,6 +3,7 @@ const mapWalls=[];
 const faces=[], edges=[], obstacles=[], walls=[], footprints=[];
 let stroke=1, objectId=0, objectCount=0;
 let NEON_ID=0;   // 네온처럼 빛나는 입구 HEJ! 조형물의 물체 번호 (render.js 가 이 선만 노랗게·번지게 그림)
+let NEON2_ID=0;  // 출구 HEJ DÅ! 네온 (입구와 같은 흰 네온, 깜빡임은 따로)
 const silEdges=[]; // 곡면 윤곽선 후보: [a,b,c1,tip1,c2,tip2,tone,objectId]. 매 프레임 보이는 윤곽만 그립니다.
 function silPts(si){const r=[];for(const e of silEdges.slice(si))for(let k=0;k<6;k++)r.push(e[k]);return r;}
 function place(model,...args){
@@ -1146,7 +1147,8 @@ place(table,21.66,2.53,2.68,1.17,.77);
   if(MOCK==='hejS'){place(()=>hejSculpture(5.9,3.6,8.3,0,1.1,.14,'HEJ!',false));NEON_ID=objectCount;   // 입구 HEJ!: 네온사인(글자만)
     {const {width}=hejStrokes('HEJ!'),H=1.1;pose(5.9,8.3,0,()=>{for(const u of [-width/2*H+.1,width/2*H-.1])line([u,3.6+H,0],[u,CEIL-.86,0],.5);});}}   // 매다는 줄은 네온이 아니라 보통 선
   // 출구: 들어올 때 HEJ!(안녕)와 똑같은 천장 와이어 조형물로, 마지막에 출구 문을 열고 나서면 바로 앞에 HEJ DÅ!(안녕히 가세요)
-  hejSculpture(34.6,1.75,5.55,-Math.PI/2,.72,.14,'HEJ DÅ!');
+  // 출구 HEJ DÅ!: About 첫 장면의 HEJ!와 같은 흰 네온사인(글자만). 문을 나서면 깜빡이며 켜짐. 더 잘 보이게 조금 크게, 눈높이 가까이
+  place(()=>hejSculpture(34.4,1.5,5.55,-Math.PI/2,.84,.14,'HEJ DÅ!',false));NEON2_ID=objectCount;
   if(MOCK==='hejW'){hejSign(.1,3.55,12.2,Math.PI/2,1.5,.2);}
   if(MOCK==='hejA'){hejSign(9.0,2.35,16.0,-.32,.82,.15);for(const u of [-1.0,1.0]){const c=Math.cos(-.32),sn=Math.sin(-.32);line([9.0+u*c,3.17,16.0-u*sn],[9.0+u*c,CEIL-.86,16.0-u*sn],.5);}}
 }
