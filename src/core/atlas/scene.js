@@ -87,13 +87,13 @@ function lamp(x,z,h=1.65){
 }
 // 전구: 소켓 + 서양배 모양 유리(위가 좁고 가운데가 둥근). y는 소켓 윗면
 // 갓 안에 넣을 때는 bulbIn(갓 아래 테두리 높이): 전구 대부분은 갓 속에 박히고 유리 아래쪽만 살짝 보이게 (실제 전등처럼)
-function bulbIn(x,rimY,z,R){bulb(x,rimY+.045+2.08*R*.5,z,R);}
+function bulbIn(x,rimY,z,R){bulb(x,rimY+.055+2.08*R,z,R);}   // 전구 전체를 갓 속에 넣음(아래 끝이 갓 테두리보다 1cm 위)
 function bulb(x,y,z,R){
-  cylinder(x,y-.045,z,R*.36,R*.36,.045,10);   // 소켓
-  // 유리: 가로 링 몇 개 + 세로 윤곽 4줄(갈비뼈처럼 촘촘하지 않게)
+  // 전구는 선을 최소로: 소켓 + 유리 가장 넓은 둘레 한 줄 + 세로 윤곽 두 줄(십자). 예전엔 링 3개·세로 4줄이라 지저분했음
+  cylinder(x,y-.045,z,R*.36,R*.36,.045,8);   // 소켓
   const P=[[0,.42],[.35,.5],[.75,.84],[1.15,1],[1.55,.92],[1.85,.62],[2.02,.28],[2.08,0]],y0=y-.045,N=16;
-  for(const [h,r] of [P[0],P[3],P[5]]){const ring=[];for(let i=0;i<N;i++){const t=i/N*2*Math.PI;ring.push([x+r*R*Math.cos(t),y0-h*R,z+r*R*Math.sin(t)]);}loop(ring);}
-  for(let k=0;k<4;k++){const t=k/4*2*Math.PI+.4,c=Math.cos(t),sn=Math.sin(t);for(let i=0;i+1<P.length;i++)line([x+P[i][1]*R*c,y0-P[i][0]*R,z+P[i][1]*R*sn],[x+P[i+1][1]*R*c,y0-P[i+1][0]*R,z+P[i+1][1]*R*sn]);}
+  {const r=P[3][1],h=P[3][0],ring=[];for(let i=0;i<N;i++){const t=i/N*2*Math.PI;ring.push([x+r*R*Math.cos(t),y0-h*R,z+r*R*Math.sin(t)]);}loop(ring,.5);}
+  for(let k=0;k<4;k++){const t=k/4*2*Math.PI,c=Math.cos(t),sn=Math.sin(t);for(let i=0;i+1<P.length;i++)line([x+P[i][1]*R*c,y0-P[i][0]*R,z+P[i][1]*R*sn],[x+P[i+1][1]*R*c,y0-P[i+1][0]*R,z+P[i+1][1]*R*sn],.5);}
 }
 function art(x,z,w,h,y){
   box(x,y,z,w,h,.05);loop([[x-w*.43,y+.06,z+.03],[x+w*.43,y+.06,z+.03],[x+w*.43,y+h-.06,z+.03],[x-w*.43,y+h-.06,z+.03]],0);
@@ -861,20 +861,21 @@ const HEJ_AT={hejA:[9.0,16.0,5.5],hejB:[5.7,9.5,7.5],hejF:[5.7,9.5,7.5],hejW:[0,
 
 // 쇼룸 채우기: 원래 평면도(미니맵) 안의 빈 곳을 부스로 채웁니다.
 function collectionFrame(){
-  // 컬렉션 방 위 오픈 천장: 3.4m 높이에 철골 보를 걸어 시야에 들어오게 (원래 천장 8.2m는 벽이 가까워 안 보임)
-  {const Y=3.4,X0=5.15,X1=10.55,Z0=-1.1,Z1=5.1;
-   for(const z of [Z0+.1,1.0,3.05,Z1-.1])box((X0+X1)/2,Y,z,X1-X0,.24,.14);          // 큰 보(가로)
-   for(let x=X0+.6;x<X1;x+=1.2)box(x,Y+.24,(Z0+Z1)/2,.08,.14,Z1-Z0);                 // 작은 보(세로)
-   for(let x=X0+.6;x<X1;x+=2.4)line([x,Y+.38,(Z0+Z1)/2],[x,CEIL-.86,(Z0+Z1)/2],.5);   // 위 천장에 매단 줄
+  // IKEA Collection 방: 바깥벽을 3m로 낮추고, 벽 위와 방 위를 철골 트러스로 열어 둠(벽 너머 천장 구조까지 보이게)
+  // 트러스: 아래·위 현재(가로 보) + 칸마다 세로재 + 대각재(지그재그). 칸 폭은 약 1.2m
+  function truss(a,b,y0,y1){
+    const L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(2,Math.round(L/1.2)),P=(u,y)=>[a[0]+(b[0]-a[0])*u/L,y,a[1]+(b[1]-a[1])*u/L];
+    const along=Math.abs(b[0]-a[0])>Math.abs(b[1]-a[1]),W=along?L:.12,D=along?.12:L,cx=(a[0]+b[0])/2,cz=(a[1]+b[1])/2;
+    box(cx,y0,cz,W,.12,D);box(cx,y1-.14,cz,W,.14,D);
+    for(let i=0;i<=n;i++){const [x,,z]=P(i*L/n,0);box(x,y0+.12,z,.07,y1-y0-.26,.07);}
+    for(let i=0;i<n;i++){const u0=i*L/n,u1=(i+1)*L/n;i%2?line(P(u0,y1-.14),P(u1,y0+.12)):line(P(u0,y0+.12),P(u1,y1-.14));}
   }
-  // 컬렉션 방 높은 바깥벽 안쪽에 철골(기둥·가로보·가새)을 드러냄. 기둥은 모서리에만, 가새는 2.4m 간격
-  const segs=[[[1.4,0],[1.4,2.4],[-1,0]],[[1.4,2.4],[5.15,2.4],[0,1]],[[5.15,2.4],[5.15,-1.1],[1,0]],[[5.15,-1.1],[10.55,-1.1],[0,1]]];
-  for(const [a,b,[nx0,nz0]] of segs){const dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz),ux=dx/L,uz=dz/L,nx=nx0*.092,nz=nz0*.092;   // 벽면(두께 16cm의 반)에서 1.2cm 앞
-    const P=(u,y)=>[a[0]+ux*u+nx,y,a[1]+uz*u+nz];const n=Math.max(1,Math.round(L/2.4)),cw=L/n;
-    for(const u of [0,L])box(a[0]+ux*u+nx*1.75,0,a[1]+uz*u+nz*1.75,.22,CEIL-.55,.22);   // 기둥은 모서리에만: 가운데 기둥은 선반·벤치를 뚫음
-    for(const y of [.02,3.0,5.6])line(P(0,y),P(L,y),1);   // 바닥선 · 가로보 두 줄
-    for(let i=0;i<n;i++){line(P(i*cw,3.0),P((i+1)*cw,5.6),.5);line(P((i+1)*cw,3.0),P(i*cw,5.6),.5);}
-  }
+  const H=3.0,TOP=5.6;
+  const wallsC=[[[1.4,0],[1.4,2.4]],[[1.4,2.4],[5.15,2.4]],[[5.15,2.4],[5.15,-1.1]],[[5.15,-1.1],[10.55,-1.1]]];
+  for(const [a,b] of wallsC)truss(a,b,H,TOP);                                    // 낮춘 벽 바로 위
+  for(const z of [.9,3.05])truss([5.15,z],[10.55,z],TOP-.9,TOP+.4);               // 방 위를 가로지르는 지붕 트러스
+  truss([7.85,-1.1],[7.85,5.1],TOP+.4,TOP+1.1);                                    // 가운데 등뼈 보
+  for(const [x,z] of [[1.4,0],[1.4,2.4],[5.15,2.4],[5.15,-1.1],[10.55,-1.1]])box(x,0,z,.22,CEIL-.55,.22);   // 모서리 기둥: 바닥~지붕
 }
 function furnish(){
   shell();
@@ -1095,7 +1096,7 @@ function build(){
   // Orthogonal approximation traced from the upper wall rims in map.png.
   function chain(points){for(let i=1;i<points.length;i++)wall(...points[i-1],...points[i]);}
   height=CEIL;
-  chain([[0,18],[0,0],[1.4,0],[1.4,2.4],[5.15,2.4],[5.15,-1.1],[10.55,-1.1]]);
+  chain([[0,18],[0,0],[1.4,0]]);height=3.0;chain([[1.4,0],[1.4,2.4],[5.15,2.4],[5.15,-1.1],[10.55,-1.1]]);height=CEIL;   // IKEA Collection 방 벽은 3m(위는 철골)
   collectionFrame();   // 컬렉션 방은 높은 바깥벽을 바로 마주봐서 벽이 허공처럼 보임 → 철골을 드러내 벽으로 읽히게
   chain([[10.55,-1.1],[10.55,-7.4],[14.85,-7.4],[14.85,-5.6],[17,-5.6],[17,-4.65],[22.55,-4.65],[22.55,-2.25],[26.9,-2.25],[26.9,4.85]]); chain([[26.9,6.25],[26.9,7.05],[27.45,7.05],[27.45,16.9],[21.4,16.9],[21.4,18.15],[12.45,18.15]]);
   wall(0,18,10.05,18);
