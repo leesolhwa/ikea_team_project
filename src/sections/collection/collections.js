@@ -23,6 +23,7 @@ const badge=find(overlay,'top_right');function move(){const sx=innerWidth/1920,s
   nav.style.transform = "scaleY(" + parentScaleY / sy + ")";
   nav.style.setProperty("--text-scale-x", navFontScale / sx);
   nav.style.setProperty("--text-scale-y", navFontScale / parentScaleY);
+  if (detail) updateYellowLines();
   let covered=detail?Math.max(0,pos+1920-(width()-617)):0;document.body.classList.toggle('ending',covered>0);overlay.style.setProperty('--covered',covered+'px');badge.style.visibility=detail?'hidden':'visible'}const entrySpeed = 0.6;
 function enterEffect(el, keyframes, duration, easing) {
   if (!el || reduced || detail) return;
@@ -32,60 +33,164 @@ function animate(el, from) {
   enterEffect(el, [{transform: from}, {transform: "none"}], 650, "cubic-bezier(.2,.8,.2,1)");
 }
 let transitioning = false;
-async function openDetail(n) {
-  if (reduced) { displayFrame(n, true, true); return; }
+function transitionSnapshot() {
+  const snapshot = document.createElement('div');
+  snapshot.className = 'photo-transition-snapshot';
+  snapshot.setAttribute('aria-hidden', 'true');
+  snapshot.inert = true;
+  const style = getComputedStyle(document.documentElement);
+  for (const axis of ['x', 'y']) {
+    const key = '--text-scale-' + axis;
+    snapshot.style.setProperty(key, style.getPropertyValue(key));
+  }
+  for (const layer of [gridLayer, stage, overlay]) {
+    const copy = layer.cloneNode(true);
+    if (layer === overlay) copy.style.clipPath = getComputedStyle(layer).clipPath;
+    snapshot.append(copy);
+  }
+  return snapshot;
+}
+async function transitionDetail(n, opening) {
+  if (reduced) { displayFrame(n, opening, true); return; }
   transitioning = true;
   stopOpeningCards();
+  const viewport = document.getElementById('viewport');
+  const snapshot = transitionSnapshot();
+  if (opening) snapshot.querySelectorAll('.photo-mask').forEach(mask => mask.style.visibility = 'hidden');
+  else {
+    snapshot.style.zIndex = '5';
+    displayFrame(n, false, true);
+  }
   const masks = [...frames[current].querySelectorAll('.photo-mask')];
   const collapsedClips = {
     left: 'polygon(576px 151.55px, 576px 75.20px, 576px 453.84px, 576px 530.19px)',
     right: 'polygon(576px 75.20px, 576px 151.55px, 576px 530.19px, 576px 453.84px)',
     center: 'polygon(576px 2.02px, 576px 2.02px, 576px 538.38px, 576px 538.38px)'
   };
-  const animations = masks.map(mask => mask.animate([
-    { clipPath: getComputedStyle(mask).clipPath },
-    { clipPath: collapsedClips[mask.dataset.card] }
-  ], { duration: 750, easing: 'cubic-bezier(.65,0,.35,1)', fill: 'forwards' }));
   const line = document.createElement('div');
   line.className = 'photo-transition-line';
-  document.getElementById('viewport').append(line);
-  await Promise.all(animations.map(animation => animation.finished));
-  line.style.opacity = '1';
-  masks.forEach(mask => { mask.style.visibility = 'hidden'; });
-  const stretch = line.animate([{height: '55vh'}, {height: '100vh'}],
-    {duration: 600, easing: 'cubic-bezier(.65,0,.35,1)', fill: 'forwards'});
-  await stretch.finished;
-  const scale = Math.min(innerWidth / 1920, innerHeight / 1080);
-  const imageWidth = 960 * scale, imageHeight = 1080 * scale;
-  const topX = imageWidth * .4, bottomX = imageWidth;
-  const targetX = (topX + bottomX) / 2;
-  const targetLength = Math.hypot(bottomX - topX, imageHeight);
-  const angle = -180 - Math.atan2(bottomX - topX, imageHeight) * 180 / Math.PI;
-  const slide = line.animate([
-    {left: '50%'}, {left: targetX + 'px'}
-  ], {duration: 700, easing: 'cubic-bezier(.65,0,.35,1)', fill: 'forwards'});
-  await slide.finished;
-  const spin = line.animate([
-    {height: '100vh', transform: 'translate(-50%,-50%) rotate(0deg)'},
-    {height: targetLength + 'px', transform: `translate(-50%,-50%) rotate(${angle}deg)`}
-  ], {duration: 1000, easing: 'cubic-bezier(.65,0,.35,1)', fill: 'forwards'});
-  await spin.finished;
-  displayFrame(n, true, true);
-  await line.animate([{opacity: 1}, {opacity: 0}], {duration: 250, fill: 'forwards'}).finished;
-  line.remove();
-  animations.forEach(animation => animation.cancel());
-  masks.forEach(mask => { mask.style.visibility = ''; });
-  transitioning = false;
+  const secondLine = line.cloneNode();
+  const effects = [];
+  function play(element, keys, duration) {
+    const effect = element.animate(keys, {duration, easing: 'cubic-bezier(.65,0,.35,1)',
+      direction: opening ? 'normal' : 'reverse', fill: 'both'});
+    effects.push(effect);
+    return effect;
+  }
+  function foldCards() {
+    return Promise.all(masks.map(mask => play(mask, [
+      {clipPath: getComputedStyle(mask).clipPath}, {clipPath: collapsedClips[mask.dataset.card]}
+    ], 750).finished));
+  }
+  function stretchLine() {
+    return play(line, [{height: '55vh'}, {height: '100vh'}], 600).finished;
+  }
+  async function splitLines() {
+    line.classList.add('is-split');
+    secondLine.classList.add('is-split');
+    viewport.append(secondLine);
+    const panels = opening ? [stage, overlay] : [snapshot];
+    const sliding = panels.map(panel => {
+      const extra = panel === stage ? panel.offsetWidth - 1920 : 0;
+      const clips = panel === stage
+        ? [`inset(0 ${extra + 960}px 0 960px)`, `inset(0 ${extra}px 0 0)`]
+        : ['inset(0 50% 0 50%)', 'inset(0)'];
+      return play(panel, clips.map(clipPath => ({clipPath})), 1100);
+    });
+    for (const [edge, target] of [[line, '0%'], [secondLine, '100%']]) {
+      sliding.push(play(edge, [{left: '50%'}, {left: target}], 1100));
+    }
+    await Promise.all(sliding.map(effect => effect.finished));
+    secondLine.remove();
+    line.classList.remove('is-split');
+  }
+  detailScrollHint.style.visibility = 'hidden';
+  viewport.append(line);
+  try {
+    if (opening) {
+      await foldCards();
+      line.style.opacity = '1';
+      await stretchLine();
+      viewport.append(snapshot);
+      displayFrame(n, true, true);
+      stage.style.zIndex = '3';
+      overlay.style.zIndex = '4';
+      await splitLines();
+    } else {
+      viewport.append(snapshot);
+      masks.forEach(mask => mask.style.visibility = 'hidden');
+      line.style.opacity = '1';
+      await splitLines();
+      snapshot.remove();
+      await stretchLine();
+      line.style.opacity = '0';
+      masks.forEach(mask => mask.style.visibility = '');
+      await foldCards();
+    }
+  } finally {
+    for (const effect of effects) effect.cancel();
+    masks.forEach(mask => mask.style.visibility = '');
+    snapshot.remove();
+    line.remove();
+    secondLine.remove();
+    stage.style.zIndex = overlay.style.zIndex = '';
+    detailScrollHint.style.visibility = '';
+    transitioning = false;
+  }
 }
 function show(n, d) {
   if (transitioning) return;
   if (detail && d && n === current) return;
   const changingMode = detail !== d;
   if (changingMode) hidePhotoCursor();
-  if (!detail && d) { void openDetail(n); return; }
+  if (changingMode) { void transitionDetail(n, d); return; }
   displayFrame(n, d, changingMode);
 }let scrollTarget = 0, previousTick = 0, wheelDistance = 0;
-function displayFrame(n,d,opening=false){stopOpeningCards();scrollTarget = 0; previousTick = 0; wheelDistance = 0;const previousFrame = detail ? null : frames[current];cancelAnimationFrame(raf);current=(n+5)%5;detail=d;pos=0;gate=false;frames.forEach((f,i)=>f.hidden=i!==current+(d?5:0));let f=frames[current+(d?5:0)];const titleRow = !d && find(f, "name");
+const detailScrollHint = document.getElementById('detail-scroll-hint');
+const introCurves = {
+  xbox_contents: 'M 1050 1230 C 1260 940, 1530 650, 1860 700 C 1990 710, 2100 777, 2183 831',
+  Konstrunda_contents: 'M 1160 1220 C 1260 970, 1550 840, 1740 800 C 1850 780, 1950 778, 2022 756',
+  Alptall_contents: 'M 1240 -100 C 1280 140, 1540 300, 1710 352 C 1800 380, 1870 397, 1923 385'
+};
+for (const frame of frames.slice(5)) {
+  const contents = frame.querySelector('.v117');
+  const curve = introCurves[contents?.dataset.name];
+  if (curve) {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 2300 1080');
+    svg.setAttribute('class', 'detail-intro-curve');
+    svg.setAttribute('aria-hidden', 'true');
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', curve);
+    svg.append(path);
+    contents.prepend(svg);
+  }
+  const line = contents?.querySelector('[data-name="front"] [data-name="가로선"]');
+  if (line) contents.prepend(line);
+}
+const yellowLines = frames.slice(5).map(frame => {
+  const paths = [...frame.querySelectorAll('.detail-intro-curve path, .detail-yellow-line path')];
+  return paths.map(path => {
+    const length = path.getTotalLength();
+    path.setAttribute('pathLength', '1');
+    path.style.strokeDasharray = '1';
+    path.style.strokeDashoffset = '1';
+    return { path, length };
+  });
+});
+function updateYellowLines() {
+  const paths = yellowLines[current];
+  if (!paths?.length) return;
+  const total = paths.reduce((sum, item) => sum + item.length, 0);
+  const progress = Math.max(0, Math.min(1, pos / (width() - 1920 - 617)));
+  let drawn = progress * total;
+  for (const item of paths) {
+    const portion = Math.max(0, Math.min(1, drawn / item.length));
+    item.path.style.strokeDashoffset = String(1 - portion);
+    drawn -= item.length;
+  }
+}
+function displayFrame(n,d,opening=false){stopOpeningCards();scrollTarget = 0; previousTick = 0; wheelDistance = 0;const previousFrame = detail ? null : frames[current];cancelAnimationFrame(raf);current=(n+5)%5;detail=d;pos=0;gate=false;detailScrollHint.classList.toggle('is-visible', d);frames.forEach((f,i)=>f.hidden=i!==current+(d?5:0));let f=frames[current+(d?5:0)];const titleRow = !d && find(f, "name");
   if (titleRow) {
     if (!titleRow.dataset.loop) {
       const titles = [...titleRow.children];
@@ -160,6 +265,7 @@ function step(delta, fresh) {
     }
     return;
   }
+  if (delta > 0) detailScrollHint.classList.remove('is-visible');
   const end = width() - 1920;
   const stop = end - 617;
   if (gate && delta > 0 && !fresh) return;
@@ -186,7 +292,7 @@ window.addEventListener("wheel", event => {
   const units = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? innerWidth : 1;
   step(delta * units * 1920 / innerWidth, !last || now - last > 130);
   last = now;
-}, { passive: false });let x;onpointerdown=e=>x=e.clientX;onpointerup=e=>{if(Math.abs(x-e.clientX)>32)step((x-e.clientX)*1920/innerWidth,true)};onkeydown=e=>{if(e.key==='Escape')show(current,false);if(e.key==='Enter'){if(document.activeElement.matches('[role=button]'))document.activeElement.click();else show(current,true)}if(['ArrowLeft','ArrowRight'].includes(e.key))step(e.key==='ArrowRight'?420:-420,true)};overlay.onclick=e=>{let p=e.target.closest('p');if(p){let n=['alptall','xbox','ps','christmas','konstrunda'].findIndex(k=>p.textContent.toLowerCase().includes(k));show(n<0?3:n,false)}else show(current,false)};stage.addEventListener('click',e=>{if(!detail&&e.target.closest('[data-name=name]')){let label=e.target.textContent.toLowerCase(),n=['ps','xbox','konstrunda','alptall','christmas'].findIndex(k=>label.includes(k));if(n>=0)show(n,n===current)}});// Apply the uniform image scale to the crop box, keeping its focal crop intact.
+}, { passive: false });let x;onpointerdown=e=>x=e.clientX;onpointerup=e=>{if(Math.abs(x-e.clientX)>32)step((x-e.clientX)*1920/innerWidth,true)};onkeydown=e=>{if(e.key==='Escape')show(current,false);if(e.key==='Enter' && !e.target.closest('a[href]')){if(document.activeElement.matches('[role=button]'))document.activeElement.click();else show(current,true)}if(['ArrowLeft','ArrowRight'].includes(e.key))step(e.key==='ArrowRight'?420:-420,true)};overlay.onclick=e=>{let p=e.target.closest('p');if(p){let n=['alptall','xbox','ps','christmas','konstrunda'].findIndex(k=>p.textContent.toLowerCase().includes(k));show(n<0?3:n,false)}else show(current,false)};stage.addEventListener('click',e=>{if(!detail&&e.target.closest('[data-name=name]')){let label=e.target.textContent.toLowerCase(),n=['ps','xbox','konstrunda','alptall','christmas'].findIndex(k=>label.includes(k));if(n>=0)show(n,n===current)}});// Apply the uniform image scale to the crop box, keeping its focal crop intact.
 for (const frame of frames.slice(5)) {
   for (const image of frame.querySelectorAll('img[src$=".webp"]')) {
     image.closest("[data-node-id]").classList.add("detail-image-slot");
@@ -290,6 +396,7 @@ addEventListener("click", e => {
   if (!e.target.closest(exitIcons + ", .fp-tab-exit")) return;   // 공통 섹션 탭바의 나가기도 같은 규칙
   e.preventDefault();
   e.stopPropagation();
+  if (transitioning) return;
   if (detail) show(current, false);
   else exitToMain();
 }, true);
@@ -299,7 +406,7 @@ function hidePhotoCursor() {
   document.body.classList.remove("photo-hover");
 }
 function updatePhotoCursor(event) {
-  if (event.pointerType !== "mouse" || detail || !event.target.closest(".photo-mask")) {
+  if (event.pointerType !== "mouse" || transitioning || detail || !event.target.closest(".photo-mask")) {
     hidePhotoCursor();
     return;
   }
