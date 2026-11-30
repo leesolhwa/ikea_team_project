@@ -8,7 +8,7 @@
 //   <link rel="stylesheet" href="../../../src/styles/tabbar.css">
 //   - data-active : about | collection | rooms | stores | food
 //   - 색: data-theme="light" = 흰 글자(남색 배경 위), 없으면 남색 글자. data-auto-theme 을 주면 아래 배경을 보고 알아서 바꿈
-//   - 메인(index.html)은 data-mode="main": 나가기 버튼 없이, 메뉴를 누르면 그 방으로 걸어감 ('fp:tab' 이벤트)
+//   - 메인(index.html)은 data-mode="main": 나가기 버튼 없이, 메뉴를 누르면 그 방 상세페이지로 바로 들어감 ('fp:tab' 이벤트, 로고는 About 방으로 걸어감)
 //
 // window.FPTabbar.setActive(id) · setProgress(0~1, 지금 섹션 안에서의 진행) · onExit(fn: true 를 돌려주면 기본 나가기 막음)
 (function () {
@@ -19,7 +19,7 @@
   var TABS = [
     { id: 'about', label: 'About', page: 'src/sections/about/about-ikea.html', room: 'about', x: 16.705 },
     { id: 'collection', label: 'Collection', page: 'src/sections/collection/collection.html', room: 'ikea-ps', x: 33.447 },
-    { id: 'rooms', label: '3D Room', page: 'src/sections/rooms/room3d.html', room: '3d-room', x: 50.073 },
+    { id: 'rooms', label: '3D Room', page: 'src/sections/rooms/room46.html', room: '3d-room', x: 50.073 },
     { id: 'stores', label: 'L&F_store', page: 'src/sections/stores/store-family.html', room: 'store-family', x: 66.78 },
     { id: 'food', label: 'Restaurant', page: 'src/sections/food/restaurant.html', room: 'restaurant', x: 83.39 }
   ];
@@ -44,6 +44,8 @@
     html += '<a href="' + href + '" data-tab="' + t.id + '" data-room="' + t.room + '" style="--x:' + t.x + '%"' + (cur === t ? ' aria-current="page"' : '') + '>' + t.label.replace('&', '&amp;') + '</a>';
   });
   html += '</nav>';
+  // 호환용(화면에 안 보임): About·Restaurant 페이지 코드가 예전 진행선(.progress)을 찾아 움직이므로 요소만 남겨 둠
+  html += '<i class="progress fp-tab-progress" aria-hidden="true" hidden></i>';
   if (!main) html += '<a class="exit fp-tab-exit" href="' + root + 'index.html?room=' + (cur ? cur.room : 'about') + '" aria-label="쇼룸으로 나가기" title="쇼룸으로 나가기">' + ICON + '<span>나가기</span></a>';
   host.innerHTML = html;
   host.classList.add('fp-tabbar');
@@ -67,9 +69,9 @@
       else leave(a.href);
       return;
     }
-    if (main && a.dataset.room) {   // 메인: 페이지를 다시 열지 않고 그 방으로 걸어감
+    if (main && a.dataset.room) {   // 메인: 그 방 상세페이지로 바로 (원 전환은 메인이 처리, 클릭 위치를 같이 넘김)
       e.preventDefault();
-      document.dispatchEvent(new CustomEvent('fp:tab', { detail: { room: a.dataset.room, tab: a.dataset.tab } }));
+      document.dispatchEvent(new CustomEvent('fp:tab', { detail: { room: a.dataset.room, tab: a.dataset.tab, event: e, open: true } }));
     }
   }, true);
 

@@ -311,7 +311,8 @@ function schedule(){if(!frame)frame=requestAnimationFrame(draw)}
 // 상단 탭바(main 모드)를 누르면 미니맵을 누른 것처럼 그 방으로
 const mainCue=document.getElementById('maincue');let cueDone=false;
 addEventListener('wheel',()=>{if(!caption.hidden)cueDone=true},{passive:true});
-document.addEventListener('fp:tab',e=>{const i=rooms.findIndex(r=>r.id===e.detail.room);if(i<0)return;if(dialog.open)return;if(i===index){schedule();return}goTo(i)});
+// 헤더 메뉴: 그 방 상세페이지로 바로 들어감(원 전환). 방 둘러보기는 미니맵이 맡음. 로고(open 없음)는 그 방으로 걸어감
+document.addEventListener('fp:tab',e=>{const i=rooms.findIndex(r=>r.id===e.detail.room);if(i<0)return;if(dialog.open)return;if(e.detail.open&&e.detail.event&&rooms[i].page){enter(e.detail.event,i);return}if(i===index){schedule();return}goTo(i)});
 const tourFooter=$('sitefooter');
 function draw(){
   frame=0;if(dialog.open)return;
