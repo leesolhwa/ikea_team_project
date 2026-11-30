@@ -646,5 +646,21 @@
     });
     labels.forEach(l => gsap.set(l, { autoAlpha: 1 }));
   });
-  addEventListener('load', () => ScrollTrigger.refresh());
+    addEventListener('load', () => ScrollTrigger.refresh());
+
+  /* ---------- 메인 푸터 링크: 주소 끝이 #democratic-design / #sustainability 면 그 장면으로 바로 ---------- */
+  const HASH_AT = {
+    '#democratic-design': () => storyTop,      // 4. DEMOCRATIC DESIGN 시작
+    '#sustainability': () => iTop - vh,        // 6. 통로 끝(Sustainability 화면)에 도착한 자리
+  };
+  addEventListener('load', () => {
+    const at = HASH_AT[location.hash];
+    if (!at) return;
+    requestAnimationFrame(() => {
+      cache();
+      const y = Math.max(0, at());
+      if (lenis) lenis.scrollTo(y, { immediate: true }); else scrollTo(0, y);
+      ScrollTrigger.update();
+    });
+  });
 })();

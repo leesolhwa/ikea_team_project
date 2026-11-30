@@ -375,7 +375,9 @@ function playOpeningCards() {
   }
 }
 onresize = move;
-displayFrame(0, false, true);
+// 메인 푸터 링크: 주소 끝의 #컬렉션 이름으로 들어오면 그 컬렉션부터 (순서: PS 2026, YXSTABY, KONSTRUNDA, ALPTALL, CHRISTMAS)
+const HASH_FRAME = { '#ps-2026': 0, '#yxstaby': 1, '#konstrunda': 2, '#alptall': 3, '#christmas': 4 };
+displayFrame(HASH_FRAME[location.hash] ?? 0, false, true);
 async function startOpening() {
   await document.fonts.ready;
   move();

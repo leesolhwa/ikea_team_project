@@ -33,6 +33,10 @@ stage.setActive(section);
 section._enter();
 window.storeFamily = { section, scroll }; // 콘솔 확인용: storeFamily.scroll.scrollTo(0.56)
 
+// 메인 푸터 링크: 주소 끝이 #store / #family-service 면 해당 메뉴 위치에서 시작 (stores.js 의 GO 값과 같음)
+const HASH_GO = { '#store': 0.18, '#family-service': 0.72 };
+if (location.hash in HASH_GO) scroll.scrollTo(HASH_GO[location.hash], { immediate: true });
+
 addEventListener('resize', () => {
   stage.resize();
   section._resize(innerWidth, innerHeight);

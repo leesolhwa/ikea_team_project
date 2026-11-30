@@ -104,6 +104,12 @@
       sw.addEventListener('scroll', sync, { passive: true }); sync();
     });
   }
+  // 메인 푸터 링크용: #swedish-restaurant / -bistro / -cafe / -food-market → 메뉴 번호
+  const HASH_ACT = { '#swedish-restaurant': 0, '#swedish-bistro': 1, '#swedish-cafe': 2, '#swedish-food-market': 3 };
+  if (flat && HASH_ACT[location.hash] != null) {
+    const act = $$('.act')[HASH_ACT[location.hash]];
+    if (act) addEventListener('load', () => act.scrollIntoView({ block: 'start' }));
+  }
 
   /* ---------- 영수증: 7, 8번 위치 ---------- */
   const tail = $('.tail'), tailReceipt = $('.tail > .receipt');
@@ -422,6 +428,14 @@
   ScrollTrigger.addEventListener('refreshInit', () => { measure(); pinLayout(); });
   render();
   dials.forEach((b, a) => b.addEventListener('click', () => goTo(pinTop + firstOf[a] * STEP_SCROLL)));
+
+  /* 메인 푸터 링크: 주소 끝의 #swedish-… 로 들어오면 그 메뉴(접시)부터 */
+  const hashAct = HASH_ACT[location.hash];
+  if (hashAct != null) addEventListener('load', () => requestAnimationFrame(() => {
+    ScrollTrigger.refresh();
+    const y = pinTop + firstOf[hashAct] * STEP_SCROLL;
+    if (lenis) lenis.scrollTo(y, { immediate: true }); else scrollTo(0, y);
+  }));
 
   /* 스크롤이 멈췄을 때만 가까운 접시가 천천히 중앙에 자리 잡는다 */
   let snapTimer = 0, held = false;
