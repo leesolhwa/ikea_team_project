@@ -32,8 +32,10 @@ h1, h2, h3 { font-weight: inherit; }
 .stage-a .lines .diag, .stage-a .lines .h574 { will-change: transform; }
 .hero-top { left: 50%; top: 0; width: 1920px; height: 300px; margin-left: -960px; transform-origin: 50% 0; transform: scale(var(--s)); position: absolute; pointer-events: none; }
 .hero span { position: absolute; top: -48px; font: 300px/1 Alexandria, sans-serif; letter-spacing: -18px; white-space: nowrap; will-change: transform; }
-.hero .t-about { left: 128px; font-weight: 100; color: var(--g40); }
-.hero .t-ikea { left: 1158px; font-weight: 800; color: var(--navy); }
+/* 처음엔 ABOUT이 두껍고 IKEA가 얇다가, 스크롤하면 굵기·색이 맞바뀐다(가변 굵기).
+   ABOUT은 오른쪽 끝(시안의 얇은 ABOUT 끝 = 1117)을 기준으로 두어 굵어져도 IKEA와 간격이 유지된다 */
+.hero .t-about { right: 803px; font-weight: 800; color: var(--navy); }
+.hero .t-ikea { left: 1158px; font-weight: 100; color: var(--g40); }
 .layer { left: 0; top: 0; width: 1920px; height: 1080px; }
 .layer > * { position: absolute; }
 .layer.new { clip-path: inset(50%); }
@@ -106,13 +108,15 @@ h1, h2, h3 { font-weight: inherit; }
 .word .ch { position: relative; display: inline-block; cursor: ew-resize; touch-action: none; }
 .word .ch.held { cursor: grabbing; z-index: 2; }
 .word .glyph { display: inline-block; }
+.word .idot { position: absolute; border-radius: 50%; background: var(--navy); pointer-events: none; will-change: transform; }
 .word .tk { position: absolute; top: -34.92px; width: 1px; height: 34.92px; background: var(--g30); transform-origin: 50% 100%; pointer-events: none; }
 .word .num { position: absolute; top: -34.92px; margin-left: 8px; font: 400 10px/1.4 Alexandria, sans-serif; letter-spacing: -.025em; pointer-events: none; }
 .ko-sus { left: 1120.6px; top: 506.5px; font-size: 16px; line-height: 1.4; letter-spacing: -.025em; white-space: nowrap; }
 .hint { left: 182px; top: 616px; font: 300 14px/1 Alexandria, sans-serif; color: var(--g40); letter-spacing: 0; }
 
 /* 7 */
-.stage-i { background: var(--paper); }
+/* 마지막 세 항목: 페이지 전체 색상 반전(남색 배경, 밝은 글자) */
+.stage-i { background: var(--paper); } /* Climate 칸에서만 JS가 남색으로 바꾼다 */
 .shots { left: 668px; top: 574px; width: 752px; height: 447px; overflow: hidden; }
 .shots img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; will-change: clip-path, transform; }
 .titles h3 { position: absolute; left: 0; bottom: calc(1080px - 438px); font: 300 48px/1 Alexandria, sans-serif; white-space: nowrap; color: var(--g30); will-change: transform; }
