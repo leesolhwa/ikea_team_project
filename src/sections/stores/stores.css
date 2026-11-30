@@ -19,6 +19,15 @@
 }
 .sec-stores .sf-layer { position: absolute; inset: 0; pointer-events: none; }
 
+.sec-stores .sf-scroll-cue { position: absolute; left: 50%; bottom: clamp(22px, 4vh, 44px); transform: translateX(-50%); z-index: 5; display: flex; flex-direction: column; align-items: center; gap: 10px; opacity: 0; pointer-events: none; color: #0a1a4a; }
+.sec-stores .sf-scroll-cue span { font: 500 11px/1 Alexandria, sans-serif; letter-spacing: .28em; }
+.sec-stores .sf-scroll-cue i { position: relative; width: 1px; height: 46px; overflow: hidden; background: rgba(10, 26, 74, .18); }
+.sec-stores .sf-scroll-cue i::after { content: ""; position: absolute; left: 0; top: 0; width: 1px; height: 46px; background: currentColor; transform: translateY(-100%); animation: sf-scroll-line 1.8s cubic-bezier(.65, 0, .35, 1) infinite; }
+@keyframes sf-scroll-line { 0% { transform: translateY(-100%); } 60%, 100% { transform: translateY(100%); } }
+@media (prefers-reduced-motion: reduce) {
+  .sec-stores .sf-scroll-cue i::after { animation: none; transform: none; }
+}
+
 /* ---------- 가는 격자선 ---------- */
 .sec-stores .sf-grid { z-index: 0; }
 /* 격자선 층: JS 가 3D 캔버스 바로 아래로 옮김 → 지구본·지도·사진·글자 모두 선 위에 그려짐 */

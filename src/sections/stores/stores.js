@@ -138,6 +138,8 @@ export class StoresSection extends BaseSection {
         <ul class="sf-list">${list}</ul>
       </section>
 
+      <div class="sf-scroll-cue" aria-hidden="true"><span>SCROLL</span><i></i></div>
+
       <div class="sf-layer sf-titles" aria-hidden="true">
         <p class="sf-word sf-w1">Store</p>
         <p class="sf-word sf-w2"><span class="cur">Worldwide</span><span class="alt">Korea</span></p>
@@ -169,6 +171,7 @@ export class StoresSection extends BaseSection {
 
   init() {
     this.dom = {
+      scrollCue: this.$('.sf-scroll-cue'),
       w1: this.$('.sf-w1'), w2: this.$('.sf-w2'), cur: this.$('.sf-w2 .cur'), alt: this.$('.sf-w2 .alt'),
       v1: this.$('.sf-vl.v1'), v2: this.$('.sf-vl.v2'), v3: this.$('.sf-vl.v3'), mid: this.$('.sf-h.mid'),
       bar: this.$('.sf-bar'), nav: this.$('.sf-nav'), grid: this.$('.sf-grid'), navBtns: this.$$('.sf-nav button'),
@@ -589,9 +592,11 @@ export class StoresSection extends BaseSection {
     d.v3.style.transform = `translateX(${px(v3)})`;
 
     const sz = kf(pin, [[T.wire[1], 1], [T.grow[1], 0.5]]);
-    const x1 = kf(pin, [[T.wire[0], 590], [T.wire[1], 490], [T.grow[1], 319], [T.reveal[0], 319], [T.reveal[1], 115]]);
+    const x1 = kf(pin, [[T.wire[0], 920], [T.wire[1], 490], [T.grow[1], 319], [T.reveal[0], 319], [T.reveal[1], 115]]);
     const x2 = kf(pin, [[T.wire[0], 1000], [T.wire[1], 1100], [T.grow[1], 1462], [T.reveal[0], 1462], [T.reveal[1], 1522]]);
-    d.w1.style.transform = `translate(${px(x1)}, -50%) scale(${sz})`;
+    // 첫 화면에서 Store의 오른쪽 끝과 Worldwide의 왼쪽 끝을 중앙선에서 같은 거리로 맞춘다.
+    d.w1.style.transform = `translate(calc(${x1} * var(--u) - ${100 * (1 - wire)}%), -50%) scale(${sz})`;
+    d.scrollCue.style.opacity = 1 - Math.min(1, pin / T.wire[0]);
     d.w2.style.transform = `translate(${px(x2)}, -50%) scale(${sz})`;
     const swap = ease.inOut(seg(pin, T.reveal[0], T.reveal[1] - 0.02));
     d.cur.style.opacity = 1 - swap;
