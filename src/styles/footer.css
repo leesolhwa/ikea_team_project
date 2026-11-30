@@ -1,0 +1,61 @@
+/* 메인 푸터 + 조캐
+   - 출구에서 앞으로 한 번 내릴 때마다 1/3씩 올라오고, 3번째에 다 열림 (app.js 의 exitPushes)
+   - 3번을 못 채우고 멈추면 다시 내려감
+   - 다 열리면 조캐가 오른쪽에서 튀어나와 인사 → 뛰어내려 커서를 따라 걸음 (core/footer-jocae.js) */
+:root{--fh:clamp(400px,38vh,520px);--footer-p:0}
+
+#sitefooter{position:fixed;left:0;right:0;bottom:0;z-index:4;height:var(--fh);box-sizing:border-box;
+  background:#0058a3;color:#fff;font-family:"Pretendard","Helvetica Neue",Arial,"Malgun Gothic",sans-serif;
+  visibility:hidden;transform:translate3d(0,calc((1 - var(--footer-p)) * 100%),0);
+  transition:transform calc(var(--footer-duration,1s) * .75) cubic-bezier(.3,1.22,.5,1),visibility 0s calc(var(--footer-duration,1s) * .75)}
+/* 살짝 튕길 때 아래쪽 빈틈이 보이지 않도록 */
+#sitefooter::after{content:"";position:absolute;left:0;right:0;top:100%;height:80px;background:#0058a3}
+body.footer-peek #sitefooter{visibility:visible;transition-delay:0s}
+#sitefooter *{box-sizing:border-box}
+
+#sitefooter .ft-clip{position:absolute;inset:0;overflow:hidden}
+#sitefooter .ft-inner{height:100%;display:grid;grid-template-columns:minmax(240px,34%) minmax(0,1fr);padding:clamp(36px,6vh,68px) 0 0 5%}
+#sitefooter .ft-brand{position:relative;padding-right:6%}
+#sitefooter .ft-logo{display:block;width:min(100%,580px);height:auto;margin-left:-1.5%}
+#sitefooter .ft-copy{position:absolute;left:0;bottom:clamp(28px,5vh,48px);margin:0;font-size:16px;color:#003c74}
+
+#sitefooter .ft-main{display:flex;flex-direction:column;min-height:0}
+/* --push: 조캐가 튀어나오면 메뉴가 왼쪽 위로 밀리며 간격이 좁아짐 (footer-jocae.js 가 0→1) */
+#sitefooter .ft-cols{--push:0;display:grid;grid-template-columns:repeat(5,auto);justify-content:space-between;gap:24px;
+  padding-right:calc(7% + var(--push) * 12%);transform:translateY(calc(var(--push) * -10px))}
+#sitefooter .ft-col h2{font-size:20px;font-weight:700;margin:0 0 22px;letter-spacing:-.01em}
+#sitefooter .ft-col h2 a{font-size:inherit}
+#sitefooter .ft-col ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+#sitefooter .ft-col a{color:#fff;text-decoration:none;font-size:15px}
+#sitefooter .ft-col a:hover{text-decoration:underline;text-underline-offset:3px}
+#sitefooter .ft-col a:focus-visible{outline:2px solid #ffd800;outline-offset:3px;border-radius:2px}
+
+/* 조캐가 걷는 영역 (보이지 않음, 오른쪽·아래는 화면 끝까지) */
+#sitefooter .ft-stage{position:relative;flex:1 1 auto;min-height:130px;margin-top:16px}
+
+#sitefooter .jocae{position:absolute;left:0;top:0;pointer-events:none;will-change:transform;opacity:0}
+#sitefooter .jocae-flip,#sitefooter .jocae-body{position:absolute;inset:0;transform-origin:50% 93%}
+#sitefooter .jocae img{position:absolute;inset:0;width:100%;height:100%;opacity:0;user-select:none;-webkit-user-drag:none}
+#sitefooter .jocae img.on{opacity:1}
+
+/* 푸터가 올라오는 만큼 미니맵도 같이 올라감 */
+body.footer-peek #minimap{bottom:calc(var(--footer-p) * var(--fh) + clamp(20px,4vh,52px));transition-duration:calc(var(--footer-duration,1s) * .75)}
+body.footer-peek .fp-tabbar--main{opacity:0;pointer-events:none}
+
+@media(max-width:1100px){
+  #sitefooter .ft-cols{grid-template-columns:repeat(3,auto);row-gap:18px;padding-right:calc(6% + var(--push) * 8%)}
+  #sitefooter .ft-col h2{margin-bottom:12px;font-size:18px}
+  #sitefooter .ft-col ul{gap:4px}
+}
+@media(max-width:760px){
+  :root{--fh:min(600px,94svh)}
+  #sitefooter .ft-inner{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);padding:22px 0 0 20px}
+  #sitefooter .ft-logo{width:150px}
+  #sitefooter .ft-copy{position:static;margin:10px 0 14px;font-size:13px}
+  #sitefooter .ft-cols{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;padding-right:20px;transform:none}
+  #sitefooter .ft-col h2{font-size:15px;margin-bottom:6px}
+  #sitefooter .ft-col a{font-size:13px}
+  #sitefooter .ft-col ul{gap:2px}
+  #sitefooter .ft-stage{min-height:110px}
+  body.footer-peek #minimap{opacity:0;pointer-events:none}
+}
