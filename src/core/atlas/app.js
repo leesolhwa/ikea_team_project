@@ -48,7 +48,26 @@ function paintScene(cam){
     if(n>.002){heading[0]+=(dx/n-heading[0])*.25;heading[1]+=(dz/n-heading[1])*.25;const m=Math.hypot(...heading)||1;heading[0]/=m;heading[1]/=m;}}
   lastEye={x:cam.x,z:cam.z};
   if(MODE===5){const vg=document.getElementById('vig');if(vg)vg.style.opacity=(revealLevel*.7).toFixed(3);}
-  render(cam,lightLevel(performance.now()),selected,revealLevel,heading);
+  render(cam,lightLevel(performance.now()),selected,revealLevel,heading,neonLevel(performance.now()));
+}
+// 네온 HEJ!: About에 처음 도착하면 깜빡깜빡하며 불이 들어오고, 그 뒤엔 켜진 채로 가끔 한 번씩 살짝 깜빡임
+let neonOnAt=0,neonNextBlink=0;
+const NEON_ON=[[0,0],[.06,1],[.12,.05],[.32,.85],[.38,.1],[.46,.95],[.52,.25],[.62,1],[.78,.7],[.9,1]];   // [초, 밝기] 켜질 때 깜빡임
+const NEON_BLINK=[[0,1],[.05,.15],[.1,.9],[.16,.3],[.24,1]];   // 가끔 하는 짧은 깜빡임
+function neonCurve(K,t){if(t>=K.at(-1)[0])return K.at(-1)[1];for(let i=1;i<K.length;i++)if(t<K[i][0])return K[i-1][1];return 0}
+function neonLevel(now){
+  if(!NEON_ID)return 0;
+  if(!neonOnAt){
+    if(index!==0)return 0;   // About이 아닐 땐 기다리기만 (다시 그리기 요청 안 함)
+    const covered=approach||waitingSplash||!window.__atlasReady||document.documentElement.matches('.intro-active,.splash-active');
+    if(covered){clearTimeout(neonLevel.wait);neonLevel.wait=setTimeout(schedule,250);return 0}   // 인트로·스플래시가 덮고 있으면 잠시 뒤 다시 확인
+    neonOnAt=now+450;neonNextBlink=neonOnAt+6000+Math.random()*5000;schedule();return 0}
+  if(reduced.matches)return 1;
+  const t=(now-neonOnAt)/1000;
+  if(t<1){schedule();return t<0?0:neonCurve(NEON_ON,t)}
+  if(now>=neonNextBlink){const b=(now-neonNextBlink)/1000;if(b<.24){schedule();return neonCurve(NEON_BLINK,b)}neonNextBlink=now+6000+Math.random()*6000}
+  clearTimeout(neonLevel.timer);neonLevel.timer=setTimeout(schedule,Math.max(16,neonNextBlink-now));
+  return 1;
 }
 function project(x,y,z,c){
   const dx=x-c.x,dz=z-c.z,depth=dx*Math.sin(c.yaw)-dz*Math.cos(c.yaw),up=y-EYE;
