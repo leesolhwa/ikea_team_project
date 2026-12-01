@@ -204,9 +204,9 @@ function pickPortal(ev) { if (FLY) return null; ms.set(ev.clientX / innerWidth *
 cv.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && !drag) { const c = e; hover(pickPortal(c), c); hoverProd(HOV ? null : pickProd(c), c); } else if (drag) hoverProd(null); });
 let downAt = null; cv.addEventListener('pointerdown', e => { downAt = [e.clientX, e.clientY, performance.now()]; });
 cv.addEventListener('pointerup', e => { if (!downAt) return; const moved = Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]), quick = performance.now() - downAt[2] < 400; downAt = null;
-  if (moved > 6 || !quick) return; const c = e; const p = pickPortal(c); if (p) { walkTo(p.userData.d, sideRoom(p.userData.d)); return; }
-  const q = e.pointerType === 'mouse' ? pickProd(c, true) : null; if (q === EGGO) { openEgg(); return; }      // 조케: 이스터에그 화면으로
-  if (q) { const P = infoOf(q); window.open(P.url || 'https://www.ikea.com/kr/ko/search/?q=' + encodeURIComponent(P.no || P.name), '_blank', 'noopener'); } });      // 제품 페이지로 바로      // 짧게 누르면(끌지 않고) 그 문으로
+  if (moved > 6 || !quick) return; const p = pickPortal(e); if (p) { walkTo(p.userData.d, sideRoom(p.userData.d)); return; }
+  const q = e.pointerType === 'mouse' ? pickProd(e, true) : null; if (q === EGGO) { openEgg(); return; }      // 조케: 서연님 이스터에그 화면을 방 위에 바로 띄움
+  if (q) { const P = infoOf(q), u = P.url || (/^\d{8}$/.test(P.no || '') ? 'https://www.ikea.com/kr/ko/search/?q=' + P.no : ''); if (u) window.open(u, '_blank', 'noopener'); } });      // 이케아 제품이 아닌 것(자체제작 TV)은 열지 않음      // 제품 페이지로 바로      // 짧게 누르면(끌지 않고) 그 문으로
 function stepPortals(dt) { for (const p of PORT) { const want = p === HOV ? 1 : 0, u = p.userData; u.a += (want - u.a) * Math.min(1, dt * 10); const noFace = sideRoom(u.d)[0] === '주방'; p.material.opacity = noFace ? 0 : u.a * .22; u.edge.material.opacity = noFace ? 0 : u.a * .8; /* '주방으로 가기'는 면 없이 글자만 */  } }
 // ---- 미니맵 (오른쪽 아래): 집을 위에서 한 번 찍어 두고, 내 자리·보는 방향을 그 위에 그림. 방 이름·지도를 누르면 그리로 이동
 const mmc = document.getElementById('mmc'), mx = mmc.getContext('2d'); let MM = null;
