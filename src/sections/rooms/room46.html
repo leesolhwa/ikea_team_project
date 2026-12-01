@@ -27,6 +27,7 @@ canvas{display:block;outline:none;cursor:grab} canvas:active{cursor:grabbing}
 <div id="nav"></div>
 <div id="mm"><canvas id="mmc"></canvas></div>
 <a class="exit" href="../../../index.html?room=3d-room" aria-label="3D 룸 방으로 나가기" title="방으로 나가기"><svg width="26" height="26" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" stroke-linejoin="round" aria-hidden="true"><path d="M17.5007 4.66797H5.83398V21.0013C5.83398 21.6201 6.07982 22.2136 6.5174 22.6512C6.95499 23.0888 7.54848 23.3346 8.16732 23.3346H17.5007M18.6673 10.5013L22.1673 14.0013L18.6673 17.5013M22.1673 14.0013H10.5007"/></svg></a>
+<style>#keys{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:25;display:flex;align-items:flex-end;gap:26px;pointer-events:none}#keys img{display:block;height:64px;width:auto}</style><div id="keys" aria-hidden="true"><img src="../../../assets/images/rooms/guide-wasd.png" alt=""><img src="../../../assets/images/rooms/guide-mouse.png" alt=""></div>
 <nav id="size" aria-label="평수 선택"><a href="./room15.html" onclick="event.preventDefault();location.replace(this.href)">16평</a><span class="on" aria-current="page">46평</span></nav>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
@@ -250,16 +251,16 @@ function blurRender() { const want = FLY ? Math.sin(Math.PI * ease(Math.min(1, F
 let PROD = {}, PH = null, pickAt = 0; fetch('./room46-products.json').then(r => r.json()).then(j => { PROD = j; }).catch(() => {});
 const prodOf = o => { const m = /^방_IK_(D\d{3})/.exec(o.name); return m && PROD[m[1]] ? m[1] : null; };
 const tipCss = document.createElement('style'); tipCss.textContent = `
-  #ptip { position:fixed; z-index:20; pointer-events:none; box-sizing:border-box; width:478px; height:192px; display:flex; background:#fff; color:#111; border-radius:20px; overflow:hidden; box-shadow:0 14px 40px rgba(0,0,0,.14), 0 2px 8px rgba(0,0,0,.07); font-family:'Pretendard', 'Noto Sans KR', system-ui, sans-serif; font-size:15.5px; opacity:0; transform:translateY(8px) scale(.97); transition:opacity .16s ease, transform .2s cubic-bezier(.2,.9,.3,1.2); visibility:hidden; }
+  #ptip { position:fixed; z-index:20; pointer-events:none; box-sizing:border-box; width:max-content; min-width:478px; max-width:calc(100vw - 16px); height:192px; display:flex; background:#fff; color:#111; border-radius:20px; overflow:hidden; box-shadow:0 14px 40px rgba(0,0,0,.14), 0 2px 8px rgba(0,0,0,.07); font-family:'Pretendard', 'Noto Sans KR', system-ui, sans-serif; font-size:15.5px; opacity:0; transform:translateY(8px) scale(.97); transition:opacity .16s ease, transform .2s cubic-bezier(.2,.9,.3,1.2); visibility:hidden; }
   #ptip.on { opacity:1; transform:none; visibility:visible; }
   #ptip * { box-sizing:border-box; margin:0; }
   #ptip .pic { width:161px; flex:none; background:#f3f2ee; display:grid; place-items:center; } #ptip .pic svg { width:150px; height:128px; display:block; } #ptip .pic img { width:146px; height:146px; display:block; object-fit:contain; mix-blend-mode:multiply; }
-  #ptip .inf { flex:1; min-width:0; padding:13px 22px 0 16px; }
+  #ptip .inf { flex:1 0 auto; min-width:0; padding:13px 22px 0 16px; }
   #ptip .bar { display:flex; align-items:center; justify-content:space-between; height:22px; }
   #ptip .logo { display:block; height:22px; line-height:22px; background:#0058a3; color:#ffdb00; font-weight:900; font-size:15px; letter-spacing:.02em; padding:0 10px; border-radius:99px; }
   #ptip .no { color:#6b6b6b; font-size:15px; line-height:22px; font-weight:400; letter-spacing:.03em; }
-  #ptip .nm { height:32px; line-height:32px; margin-top:9.5px; font-size:26px; font-weight:800; letter-spacing:-.005em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  #ptip .kd { height:22px; line-height:22px; margin-top:1.5px; font-size:15.5px; color:#6b6b6b; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #ptip .nm { height:32px; line-height:32px; margin-top:9.5px; font-size:26px; font-weight:800; letter-spacing:-.005em; white-space:nowrap; }
+  #ptip .kd { height:22px; line-height:22px; margin-top:1.5px; font-size:15.5px; color:#6b6b6b; white-space:nowrap; }
   #ptip .dm { height:22px; line-height:22px; margin-top:1px; font-size:15.5px; color:#6b6b6b; white-space:nowrap; }
   #ptip .bot { display:flex; align-items:center; justify-content:space-between; height:44px; margin-top:5.5px; }
   #ptip .pr { font-weight:800; line-height:44px; font-size:35px; letter-spacing:-.005em; white-space:nowrap; } #ptip .pr span { font-size:15.5px; font-weight:700; color:#484848; }
@@ -284,7 +285,7 @@ function pickProd(ev, force) { if (FLY) return null; const now = performance.now
   return best.object; }
 const infoOf = o => o === EGGO ? EGGP : PROD[prodOf(o)];
 function hoverProd(o, ev) { if (o !== PH) { if (o) card.innerHTML = tipHTML(infoOf(o)); card.classList.toggle('on', !!o); } PH = o; if (o) OL.objs = o === EGGO ? EGG.objs : [o]; if (!HOV) cv.style.cursor = o ? 'pointer' : '';
-  if (o && ev) { card.style.left = Math.max(8, Math.min(innerWidth - 494, ev.clientX + 20)) + 'px'; card.style.top = Math.max(8, Math.min(innerHeight - 202, ev.clientY + 18)) + 'px'; } }
+  if (o && ev) { card.style.left = Math.max(8, Math.min(innerWidth - (card.offsetWidth || 478) - 16, ev.clientX + 20)) + 'px'; card.style.top = Math.max(8, Math.min(innerHeight - 202, ev.clientY + 18)) + 'px'; } }
 const OL = { rt: null, objs: null, a: 0, sc: new THREE.Scene(), cam: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), white: new THREE.MeshBasicMaterial({ color: 0xffffff }) };
 OL.q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, uniforms: { t: { value: null }, px: { value: new THREE.Vector2() }, a: { value: 0 } },
   vertexShader: 'varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 0., 1.); }',
@@ -354,6 +355,21 @@ let drag = null, fingers = 0, yawV = 0, slow = 0;
 cv.addEventListener('pointerdown', e => { yawV = 0; if (FLY) return; fingers++; drag = [e.clientX, e.clientY, yaw, pitch]; cv.setPointerCapture(e.pointerId); cv.focus(); });
 cv.addEventListener('pointermove', e => { if (!drag || fingers > 1) return; const y0 = yaw, now = performance.now(); yaw = drag[2] - (e.clientX - drag[0]) * .005; const dtm = Math.max(8, now - (drag.t || now - 16)); yawV = yawV * .6 + (yaw - y0) / dtm * 1000 * .4; drag.t = now; pitch = Math.max(-0.9, Math.min(0.9, drag[3] - (e.clientY - drag[1]) * .005)); });
 const up = () => { fingers = Math.max(0, fingers - 1); if (!fingers) { if (drag && performance.now() - (drag.t || 0) > 80) yawV = 0; drag = null; } }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+// ---- 게임처럼 둘러보기: W A S D를 누르거나 화면을 끌면, 그 뒤로는 마우스만 움직여도 시점이 돎 (Esc로 커서 되찾기). 가구·문은 화면 가운데 점으로 가리킴
+{ const LK = () => document.pointerLockElement === cv, mid = () => ({ clientX: innerWidth / 2, clientY: innerHeight / 2 });
+  const _spc = cv.setPointerCapture.bind(cv); cv.setPointerCapture = id => { try { _spc(id); } catch (e) {} };
+  const st = document.createElement('style'); st.textContent = '#aim{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#fff;box-shadow:0 0 0 1.5px rgba(0,0,0,.45);z-index:100001;pointer-events:none;display:none}#lookTip{position:fixed;left:50%;bottom:104px;transform:translateX(-50%);z-index:100001;pointer-events:none;display:none;color:#fff;white-space:nowrap;font:500 13px/1 Pretendard,system-ui,sans-serif;text-shadow:0 1px 3px rgba(0,0,0,.6)}body.look #aim,body.look #lookTip{display:block !important}'; document.head.appendChild(st);
+  const aim = document.createElement('div'); aim.id = 'aim'; document.body.appendChild(aim); const tip = document.createElement('div'); tip.id = 'lookTip'; tip.textContent = 'Esc 키를 누르면 마우스 커서가 다시 보입니다'; document.body.appendChild(tip);
+  const OK = () => !FLY, TURN = (dx, dy) => { yawV = 0; yaw -= dx * .0022; pitch = Math.max(-.9, Math.min(.9, pitch - dy * .0022)); };
+  let lastTry = 0; const req = () => { if (LK() || !OK() || performance.now() - lastTry < 400) return; lastTry = performance.now(); try { const p = cv.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) {} };
+  const fake = (type, e) => cv.dispatchEvent(new PointerEvent(type, Object.assign({ bubbles: true, cancelable: true, pointerType: 'mouse', pointerId: (e && e.pointerId) || 1, button: e ? e.button : -1, buttons: e ? e.buttons : 0, isPrimary: true }, mid())));
+  document.addEventListener('pointerlockchange', () => { document.body.classList.toggle('look', LK()); if (!LK()) cv.dispatchEvent(new PointerEvent('pointerleave', { pointerType: 'mouse' })); });
+  addEventListener('keydown', e => { if (/^Key[WASD]$|^Arrow/.test(e.code) && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) req(); });
+  let dn = null;
+  for (const ty of ['pointermove', 'pointerdown', 'pointerup']) cv.addEventListener(ty, e => { if (!e.isTrusted || e.pointerType !== 'mouse') return;
+    if (!LK()) { if (ty === 'pointerdown') dn = [e.clientX, e.clientY]; else if (ty === 'pointerup') dn = null; else if (dn && e.buttons && Math.hypot(e.clientX - dn[0], e.clientY - dn[1]) > 8) { dn = null; req(); } return; }
+    e.stopImmediatePropagation(); if (ty === 'pointermove') TURN(e.movementX || 0, e.movementY || 0); fake(ty, e); }, true);
+  setInterval(() => { if (!LK()) return; if (!OK()) { document.exitPointerLock(); return; } fake('pointermove'); }, 160); }
 window.__dbg = { scene, camera, THREE };      // 확인용 (콘솔에서 장면 살펴보기)
 let last = performance.now(); cv.focus();
 renderer.setAnimationLoop(t => {
