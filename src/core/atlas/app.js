@@ -356,7 +356,16 @@ exitLink.innerHTML='<circle fill="transparent" cx="'+end[0]+'" cy="'+end[1]+'" r
 svg.append(exitLink);activate(exitLink,rooms.length,'출구로 이동');
 function schedule(){if(!frame)frame=requestAnimationFrame(draw)}
 // 상단 탭바(main 모드)를 누르면 미니맵을 누른 것처럼 그 방으로
-const mainCue=document.getElementById('maincue');let cueDone=false;
+const mainCue=document.getElementById('maincue');let cueDone=false,cueSince=0;
+// 스크롤 안내(마우스 아이콘): 첫 화면(About)은 첫 스크롤 전까지 바로 보이고, 다른 방은 도착 후 5초 동안 아무것도 안 하면(막혔을 때만) 다시 살짝 보임
+const CUE_IDLE=5000;
+function updateCue(){
+  const now=performance.now(),still=!caption.hidden&&!approach&&index<rooms.length&&!dialog.open;
+  if(!still){cueSince=0;mainCue.classList.remove('on');return}
+  if(!cueSince)cueSince=now;
+  mainCue.classList.toggle('on',(!cueDone&&index===0)||now-cueSince>CUE_IDLE);
+}
+setInterval(updateCue,400);
 addEventListener('wheel',()=>{if(!caption.hidden)cueDone=true},{passive:true});
 // 헤더 메뉴: 그 방 상세페이지로 바로 들어감(원 전환). 방 둘러보기는 미니맵이 맡음. 로고(open 없음)는 그 방으로 걸어감
 document.addEventListener('fp:tab',e=>{const i=rooms.findIndex(r=>r.id===e.detail.room);if(i<0)return;if(dialog.open)return;if(e.detail.open&&e.detail.event&&rooms[i].page){enter(e.detail.event,i);return}if(i===index){schedule();return}goTo(i)});
@@ -383,8 +392,16 @@ function draw(){
   world.setAttribute('aria-disabled',String(!ready));
   world.setAttribute('aria-label',ready?rooms[index].name+' 상세페이지 열기':'공간 탐색');
   if(window.FPTabbar)FPTabbar.setActive(index<rooms.length?rooms[index].id:null);   // 상단 탭바: 지금 방
-  mainCue.classList.toggle('on',!cueDone&&!caption.hidden&&!approach&&index===0);   // 첫 화면 스크롤 안내 (출구에서는 안내 없이 푸터만)
-  if(!caption.hidden){const title=rooms[index].id==='ikea-ps'?'IKEA Collection':rooms[index].name;$('enter').textContent=title;$('enter').href=rooms[index].page||'#'+rooms[index].id;$('enter').setAttribute('aria-label',title+' 상세페이지');$('enter-desc').textContent=ROOM_DESC[rooms[index].id]||''}
+  updateCue();   // 스크롤 안내 (출구에서는 안내 없이 푸터만)
+  if(!caption.hidden){const title=rooms[index].id==='ikea-ps'?'IKEA Collection':rooms[index].name;setTitle(title);$('enter').href=rooms[index].page||'#'+rooms[index].id;$('enter').setAttribute('aria-label',title+' 상세페이지');$('enter-desc').textContent=ROOM_DESC[rooms[index].id]||''}
+}
+// 방 제목: 두 단어 이상 긴 제목은 정해진 자리에서 두 줄로 (앞 단어가 먼저 읽히게, 화면 폭에 따라 아무 데서나 꺾이지 않게)
+const TITLE_LINES={'IKEA Collection':['IKEA','Collection'],'Location & Family':['Location &','Family']};
+function setTitle(title){
+  const a=$('enter');if(a.dataset.title===title)return;a.dataset.title=title;
+  const lines=TITLE_LINES[title]||[title],box=document.createElement('span');box.className='cap-lines';
+  lines.forEach((t,i)=>{if(i)box.append(document.createElement('br'));box.append(t)});
+  a.replaceChildren(box);
 }
 let touchY=null;
 world.addEventListener('touchstart',e=>{touchY=e.touches.length===1?e.touches[0].clientY:null},{passive:true});
