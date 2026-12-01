@@ -406,7 +406,7 @@ function setTitle(title){
 let touchY=null;
 world.addEventListener('touchstart',e=>{touchY=e.touches.length===1?e.touches[0].clientY:null},{passive:true});
 world.addEventListener('touchend',e=>{
-  if(touchY!==null&&Math.abs(touchY-e.changedTouches[0].clientY)>42)step(Math.sign(touchY-e.changedTouches[0].clientY));
+  if(touchY!==null&&Math.abs(touchY-e.changedTouches[0].clientY)>42){if(!caption.hidden)cueDone=true;step(Math.sign(touchY-e.changedTouches[0].clientY))}   // 밀어서 넘기면 첫 화면 안내도 사라짐
   touchY=null;
 },{passive:true});
 world.addEventListener('touchcancel',()=>{touchY=null});
