@@ -24,7 +24,7 @@
      걸어 다니는 구간이 없어서 벽·가구를 지나갈 일이 없음. 자리만 가구와 겹치지 않게 잡으면 됨 */
   var ROOMS = {
     'about':        { l1: 'Hej! 우리 집에 온 걸 환영해요',      pose: '11-welcome',       at: [6.45, 0, 12.7],   side: -1 },   // 소파 앞 러그
-    'ikea-ps':      { l1: '여기는 쇼룸이에요, 천천히 둘러봐요', pose: '09-present-right', at: [7.42, .38, 2.76], side: 1 },    // 의자 좌판 위
+    'ikea-ps':      { l1: '여기는 쇼룸이에요, 천천히 둘러봐요', pose: '09-present-right', at: [8.25, 0, 1.75], side: 1 },     // 의자 오른쪽 바닥 (제목 글자에 안 가리게 조금 안쪽)
     '3d-room':      { l1: '여기는 제 침실이에요',               pose: '13-point-up',      at: [16.25, .82, 3.05], side: 1 },   // 침대 위
     'store-family': { l1: '여기는 패밀리 라운지예요',           pose: '01-marine',        at: [24.4, 0, 10.75], side: 1 },     // 잡지꽂이 옆, 소파 앞
     'restaurant':   { l1: '배고프죠? 여기는 키친이에요',        pose: '09-present-right', at: [21.3, 0, 3.8],    side: 1 }     // 식탁 앞, 제목 옆
@@ -253,7 +253,7 @@
   function prep(img) {
     var c = document.createElement('canvas'); c.width = TW; c.height = TH;
     var x = c.getContext('2d'); x.drawImage(img, (TW - 468) / 2, 0, 468, 512);
-    var d = x.getImageData(0, 0, TW, TH), a = d.data, n = TW * TH, i, k, R = 7;
+    var d = x.getImageData(0, 0, TW, TH), a = d.data, n = TW * TH, i, k, R = 14;   // R: 외곽선 틈을 막는 두께(px). 09-present-right 는 손 쪽 틈이 커서 넉넉히
     var line = new Uint8Array(n); for (k = 0; k < n; k++) line[k] = a[k * 4 + 3] >= 128 ? 1 : 0;
     // 거리 제한 BFS: from 집합에서 through 를 따라 R칸까지 퍼짐
     function grow(from, through, r) {
