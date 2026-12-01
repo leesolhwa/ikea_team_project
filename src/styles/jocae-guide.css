@@ -4,13 +4,13 @@
    자막 글꼴: 영문 Alexandria, 한글 Pretendard (Pretendard 파일은 collection 폴더의 것을 함께 씀)
    ========================================================= */
 @font-face{font-family:'Pretendard';src:url('../../assets/images/collection/PretendardVariable.woff2') format('woff2');font-weight:100 900;font-display:swap}
-#jocae{--jc-bg:#030817;--jc-ink:#f2f3f7;position:fixed;inset:0;pointer-events:none;z-index:6;display:none}
+#jocae{--jc-bg:#030817;--jc-ink:#f2f3f7;position:fixed;inset:0;pointer-events:none;z-index:4;display:none}   /* 원형 전환(#wipe, 5) 아래 → 상세페이지로 갈 때 덮임 */
 html[data-theme=light] #jocae{--jc-bg:#ffffff;--jc-ink:#101e40}
 #jocae.on{display:block}
 html.jocae-ready .cap-desc{display:none}                   /* 설명글은 조캐 자막이 대신 말함 */
-/* 방 제목 글자 밑선(베이스라인)을 미니맵 아래 테두리와 같은 높이에. 0.15em = 제목 줄 상자에서 베이스라인 아래 남는 여백 */
-html.jocae-ready .caption{bottom:calc(clamp(20px,4vh,52px) - clamp(54px,7.6vw,126px)*.15)}
-/* 자막: 글자 뒤에 장면 바탕색 그림자를 두껍게 깔아 선 그림 위에서도 또렷하게 */
+/* 방 제목 글자 윗부분(대문자 꼭대기)을 미니맵 위쪽 테두리와 같은 높이에.
+   미니맵 위 = 아래 여백 + 너비×0.9533(미니맵 가로세로 비), 글자 윗부분 = 제목 상자 아래에서 약 0.846em(실측) */
+html.jocae-ready .caption{bottom:calc(clamp(20px,4vh,52px) + clamp(162px,19vw,292px)*.9533 - clamp(54px,7.6vw,126px)*.846)}
 #jocae .jc-sub{position:absolute;opacity:0;color:var(--jc-ink);font:500 15px/1.55 Alexandria,Pretendard,sans-serif;letter-spacing:-.01em;white-space:nowrap;
   text-shadow:0 0 1px var(--jc-bg),1px 1px 0 var(--jc-bg),-1px -1px 0 var(--jc-bg),1px -1px 0 var(--jc-bg),-1px 1px 0 var(--jc-bg),
     2px 0 1px var(--jc-bg),-2px 0 1px var(--jc-bg),0 2px 1px var(--jc-bg),0 -2px 1px var(--jc-bg),0 0 6px var(--jc-bg),0 0 10px var(--jc-bg),0 0 16px var(--jc-bg)}
