@@ -310,7 +310,7 @@ function splitByBox(o, bx) { const g = o.geometry, P = g.attributes.position, I 
   if (!out.length) return null; const g2 = g.clone(); g2.setIndex(out); g.setIndex(keep); const m = new THREE.Mesh(g2, o.material); m.matrixAutoUpdate = false; m.matrix.copy(o.matrixWorld); m.name = o.name + '_조각'; scene.add(m); m.updateMatrixWorld(true); return m; }
 const B3 = (x0, y0, z0, x1, y1, z1) => new THREE.Box3(new THREE.Vector3(x0, y0, z0), new THREE.Vector3(x1, y1, z1));
 const GLASS = [];
-const SHEEN = [{ ax: 'x', at: [4.77, 4.92], a0: 3.18, a1: 5.72, y0: .03, y1: 2.87, alpha: .2 }];      // 중문 유리: 구운 모양은 그대로 두고 양쪽 면에 옅게 비치게만 함      // 유리로 바꿀 자리 목록 (중문·샤워부스: 자리 확인 뒤 채움)
+const SHEEN = [{ ax: 'x', at: [4.77, 4.92], a0: 3.18, a1: 5.72, y0: .03, y1: 2.87, alpha: .38 }];      // 중문 유리: 구운 모양은 그대로 두고 양쪽 면에 옅게 비치게만 함      // 유리로 바꿀 자리 목록 (중문·샤워부스: 자리 확인 뒤 채움)
 function setupExtras() { scene.updateMatrixWorld(true);
   { const m = new THREE.Mesh(new THREE.BoxGeometry(.64, .09, 1.28), [0xd9d5cc, 0xd9d5cc, 0xeeebe4, 0xcfcac0, 0xdcd8cf, 0xdcd8cf].map(c => new THREE.MeshBasicMaterial({ color: c }))); m.position.set(2.935, .285, 10.855); m.name = '아기침대_매트리스'; m.raycast = () => {}; scene.add(m); }      // 아기 침대 매트리스: 구운 모델에 빠져 있어서 웹에서 얹음
   const tm = scene.getObjectByName('방_IK_D139'); if (tm && !FX) tm.material = new THREE.MeshBasicMaterial({ color: 0xc9d2d4 });      // 중문 옆 긴 거울: 반사를 안 쓸 때는 고른 거울색으로
@@ -348,7 +348,7 @@ function mirrorOf(o, cf) {      // 거울 유리 면을 실제 모델에서 찾�
     geo = new THREE.CircleGeometry(rr * .995, 64); pos = C.clone().addScaledVector(Nf, d0 - C.dot(Nf)); }
   else { geo = new THREE.PlaneGeometry((u1 - u0) * .995, (w1 - w0) * .995); pos = U.clone().multiplyScalar((u0 + u1) / 2).addScaledVector(W, (w0 + w1) / 2).addScaledVector(Nf, d0); }
   pos.addScaledVector(Nf, .0015); const r = new Reflector(geo, { textureWidth: FXS || 512, textureHeight: FXS || 512, color: 0x858888, multisample: FXS ? 0 : 4 }); r.position.copy(pos); r.up.copy(W); r.lookAt(pos.clone().add(Nf)); r.raycast = () => {}; r.name = '거울반사'; r.userData.src = o.name; halfRate(r, REFL.length + 1); scene.add(r); REFL.push(r); }
-let fxFrame = 0; const halfRate = (r, k) => { const f0 = r.onBeforeRender; r.onBeforeRender = function (...a) { if ((fxFrame + k) % 2) return; f0.apply(this, a); }; r.camera.layers.set(0); };      // 반사 그림은 두 프레임에 한 번만 새로 그림 + 작은 소품은 반사에서 뺌
+let fxFrame = 0; const halfRate = (r, k) => { r.camera.layers.set(0); };      // 반사 그림에는 작은 소품을 빼서 가볍게 (매 프레임 새로 그림: 건너뛰면 움직일 때 깜빡임)      // 반사 그림은 두 프레임에 한 번만 새로 그림 + 작은 소품은 반사에서 뺌
 function setupFX() { if (!FX) return; scene.updateMatrixWorld(true);
   scene.traverse(o => { if (o.isMesh && /^방_IK_/.test(o.name)) { if (_b3.setFromObject(o).getSize(_pv).length() < .7) o.layers.set(2); } }); camera.layers.enable(2); rc.layers.enable(2);      // 작은 소품(70cm 미만)은 2번 층: 화면에는 보이고 반사에는 안 그림
   scene.traverse(o => { const m = o.isMesh && /^방_IK_(D\d{3})$/.exec(o.name); if (m && MIRR[m[1]] && (!FXM || FXM === m[1])) { try { mirrorOf(o, MIRR[m[1]]); } catch (e) { console.warn('거울', o.name, e); } } });
