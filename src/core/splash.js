@@ -152,7 +152,7 @@ function startTimes(K0){const t0=TL.lineEnd;return{u3:t0,up:t0+TL.cascade,g3:t0+
 /* ---------- solid floors: occlusion + IKEA facade ---------- */
 let SIL={};
 function silPath(k,dy){const p=new Path2D();S.sil[k].forEach(([x,y],i)=>i?p.lineTo(x,y+dy):p.moveTo(x,y+dy));p.closePath();return p}
-const OCC_MAX=.32;   // 2층이 1층을 가리는 정도: 0이면 완전히 비침. 구조가 다 보이도록 살짝만 가림
+const OCC_MAX=0;   // 2층이 1층을 배경색으로 가리는 정도. 0 = 안 가림(두 층 구조가 그대로 다 보임)
 function paintFloor(k,A,occA,ik){
   if(occA<=0&&ik<=0)return;
   const P=SIL[k];setT(ctx,A);
@@ -178,52 +178,6 @@ function drawLayer(c,k,A,U,alpha,wpx,tint){
       if(f>=1)c.stroke(q.p);
       else if(f>0){c.globalAlpha=alpha*Math.min(1,(U-q.s)/DRAW.soft);c.setLineDash(q.rev?[0,q.L*(1-f),q.L*f,q.L]:[q.L*f,q.L*2]);c.stroke(q.p);c.setLineDash([]);c.globalAlpha=alpha}}
   }
-}
-/* merge light: the seam where 2F sits on 1F lights up as one yellow neon tube, traced out from the middle, then dims */
-let SEAM=null;
-function buildSeam(){const P=S.sil.u3,n=P.length;let area=0;for(let i=0;i<n;i++){const a=P[i],b=P[(i+1)%n];area+=a[0]*b[1]-b[0]*a[1]}
-  const sg=area>0?1:-1,keep=[];
-  for(let i=0;i<n;i++){const a=P[i],b=P[(i+1)%n],dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy);if(L<.5){keep.push(false);continue}
-    const ny=-sg*dx/L;keep.push(ny>.25)}            // edges facing down = the base line of 2F
-  let s=keep.findIndex((k,i)=>k&&!keep[(i-1+n)%n]);if(s<0)s=0;
-  const chains=[];let cur=null;
-  for(let j=0;j<n;j++){const i=(s+j)%n;if(keep[i]){if(!cur){cur=[P[i]];chains.push(cur)}cur.push(P[(i+1)%n])}else cur=null}
-  const ch=chains.sort((a,b)=>len(b)-len(a))[0];
-  function len(c){let l=0;for(let i=1;i<c.length;i++)l+=Math.hypot(c[i][0]-c[i-1][0],c[i][1]-c[i-1][1]);return l}
-  const L=len(ch);let acc=0,mid=0;for(let i=1;i<ch.length;i++){acc+=Math.hypot(ch[i][0]-ch[i-1][0],ch[i][1]-ch[i-1][1]);if(acc>=L/2){mid=i;break}}
-  const half=pts=>{const p=new Path2D();pts.forEach(([x,y],i)=>i?p.lineTo(x,y):p.moveTo(x,y));return{p,L:len(pts)}};
-  const m=ch[mid];SEAM=[half(ch.slice(0,mid+1).reverse()),half(ch.slice(mid))];   // two halves, both starting at the middle
-}
-const NEONY={halo:'#ffcf2e',core:'#fff7d1'};
-function drawSeam(A,fl){
-  if(!SEAM||fl<=0||fl>=1)return;
-  const tr=eo(seg(fl,[0,.3])),al=1-eio(seg(fl,[.45,1]));
-  setT(ctx,A);const sc=Math.sqrt(Math.abs(A[0]*A[4]-A[1]*A[3])),lw=LOOK.solidW*dpr/sc;
-  ctx.lineCap='round';ctx.lineJoin='round';
-  for(const h of SEAM){ctx.setLineDash([h.L*tr,h.L*2]);
-    ctx.globalAlpha=.22*al;ctx.strokeStyle=NEONY.halo;ctx.shadowColor=NEONY.halo;ctx.shadowBlur=22*dpr;ctx.lineWidth=lw*4;ctx.stroke(h.p);
-    ctx.globalAlpha=.55*al;ctx.shadowBlur=8*dpr;ctx.lineWidth=lw*1.8;ctx.stroke(h.p);
-    ctx.globalAlpha=al;ctx.strokeStyle=NEONY.core;ctx.shadowColor=NEONY.halo;ctx.shadowBlur=3*dpr;ctx.lineWidth=lw*1.1;ctx.stroke(h.p)}
-  ctx.setLineDash([]);ctx.shadowBlur=0;ctx.globalAlpha=1;
-}
-/* (unused) gradient variant */
-const GV=_q.get('gv')||'a';
-const GCOL={u3:[255,200,20],g3:[70,135,255]};const GAMP={u3:1.35,g3:1};   // IKEA facade: yellow on top (2F), blue below (1F)
-function silBox(k){let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const[x,y]of S.sil[k]){a=Math.min(a,x);b=Math.min(b,y);c=Math.max(c,x);d=Math.max(d,y)}return[a,b,c,d]}
-function drawGrad(c,k,amp){
-  const [x0,y0,x1,y1]=silBox(k),[r,g,b]=GCOL[k];amp*=GAMP[k];const col=a=>`rgba(${r},${g},${b},${a})`;
-  c.save();
-  if(GV==='a'||GV==='c'){   // light fills the floor volume, strongest at its base, fading upward
-    c.clip(SIL[k].s);c.globalCompositeOperation='lighter';c.globalAlpha=1;
-    const gr=c.createLinearGradient(0,y1,0,y0);gr.addColorStop(0,col(.32*amp));gr.addColorStop(.45,col(.1*amp));gr.addColorStop(1,col(0));
-    c.fillStyle=gr;c.fillRect(x0,y0,x1-x0,y1-y0)}
-  if(GV==='b'||GV==='c'){   // soft back-light behind the floor
-    c.restore();c.save();c.globalCompositeOperation='destination-over';
-    const cx=(x0+x1)/2,cy=k==='u3'?y0+(y1-y0)*.35:y1-(y1-y0)*.2,R=(x1-x0)*.5;
-    c.translate(cx,cy);c.scale(1,.53);
-    const gr=c.createRadialGradient(0,0,0,0,0,R);gr.addColorStop(0,col((GV==='c'?.22:.38)*amp));gr.addColorStop(.6,col((GV==='c'?.08:.14)*amp));gr.addColorStop(1,col(0));
-    c.fillStyle=gr;c.beginPath();c.arc(0,0,R,0,7);c.fill()}
-  c.restore();
 }
 /* upper plan while shrinking: lines fade out by size as the plan gets smaller (details first, outer walls last) */
 function drawUpTop(c,A,m,dk,wpx){   // the long traced lines hand over to the minimap walls (m); the interior stays until the shrink (dk) and fades small → large
@@ -478,7 +432,7 @@ try{
   {const NB=14;LY.tp.sizeB=Array.from({length:NB},()=>new Path2D());   // 탑뷰 선을 크기별로 묶음 (작은 선 → 큰 선)
    for(const q of LY.tp.paths)LY.tp.sizeB[Math.min(NB-1,Math.floor(q.rk*NB))].addPath(q.p)}
   for(const k of['u3','g3']){const H=IKEA.wallH[k];SIL[k]={s:silPath(k,0),roof:silPath(k,-H),band:silPath(k,-(H-IKEA.band))}}
-  buildSeam();
+
   zoneImg={dark:makeZone(DARK.zone),light:makeZone(LIGHT.zone)};
   ctx=cv.getContext('2d');resize();
   window.__splashReady=true;document.dispatchEvent(new Event('splash:ready'));   // 도면 준비 끝 → 인트로가 기다리는 신호
