@@ -49,6 +49,14 @@
     '- 러그의 주름을 펴는 중...',
     '- 열심히 집을 꾸미는 중...'
   ];
+  var SCRIPT_SRC = document.currentScript && document.currentScript.src;
+
+  // 1순위: 따로 도는 일꾼(Web Worker, room-loading-worker.js)이 그림판에 그림 → 3D 를 준비하느라 페이지가 멈춰도 로딩 화면은 안 끊김
+  // 일꾼을 못 쓰는 브라우저(또는 주소에 ?loading=dom)면 아래 기존 방식(startDom)으로 그림. 겉모습·움직임은 둘이 같음
+  if (!tryWorker()) startDom();
+
+  /* ================= 기존 방식: 페이지에서 직접 그림 (일꾼을 못 쓸 때) ================= */
+  function startDom() {
   var MSG_MS = 1800, MIN_MS = 2500, DRAW_SEC = 3.2, DONE_HOLD = 1000, FADE_MS = 750;
   var pctEl = root.querySelector('.ld-p'), box = root.querySelector('.ld-msg'), sr = root.querySelector('.ld-sr');
   var t0 = performance.now(), shown = 0, goal = 0, lastP = -1, finished = false, completed = false, failed = false, raf = 0, last = t0;
@@ -290,4 +298,88 @@
     finish: function () { var w = slowMs - (performance.now() - t0); if (w > 0) setTimeout(function () { finished = true; }, w); else finished = true; },
     fail: function (msg) { failed = true; clearInterval(msgTimer); root.classList.add('fail'); pctEl.textContent = ''; swap(msg); sr.textContent = msg; jocae.pose('02-thinking'); }
   };
+  }   // startDom 끝
+
+  /* ================= 일꾼 방식: 그림판(canvas)을 일꾼에게 넘기고, 여기서는 진행 신호·커서만 전달 ================= */
+  function tryWorker() {
+    if (/[?&]loading=dom\b/.test(location.search)) return false;   // 확인용: ?loading=dom 이면 기존 방식
+    if (!window.Worker || !window.OffscreenCanvas || !window.createImageBitmap || !HTMLCanvasElement.prototype.transferControlToOffscreen) return false;
+    var worker;
+    try { worker = new Worker(new URL('room-loading-worker.js', SCRIPT_SRC || location.href).href); } catch (e) { return false; }
+    var ld = root.querySelector('.ld'), sr = root.querySelector('.ld-sr'), svg = root.querySelector('.ld-logo'), NS = 'http://www.w3.org/2000/svg';
+    var hold = /[?&]loading=hold\b/.test(location.search), hp = /[?&]p=(\d+)/.exec(location.search);
+    var slowMs = /[?&]loading=slow\b/.test(location.search) ? 12000 : 0, t0 = performance.now();
+
+    // 로고 선 정보: 일꾼은 SVG 를 못 재므로, 선마다 길이와 펜 끝 위치(일정 간격 점)를 여기서 재서 넘김
+    function geo(d, from, to) {
+      var p = document.createElementNS(NS, 'path'); p.setAttribute('d', d); svg.appendChild(p);
+      var len = p.getTotalLength(), n = Math.max(8, Math.min(400, Math.ceil(len / 8))), pts = [];
+      for (var i = 0; i <= n; i++) { var q = p.getPointAtLength(len * i / n); pts.push(Math.round(q.x * 10) / 10, Math.round(q.y * 10) / 10); }
+      var b = p.getBBox(); p.remove();
+      return { d: d, len: len, pts: pts, from: from, to: to, x: b.x, a: b.width * b.height };
+    }
+    // 바깥 타원(0~40%) → 안쪽 타원(12~55%) → 글자(35~100%, 왼쪽 글자부터 획 길이만큼) — 기존 방식과 같은 순서
+    var lines = [geo('M1153 233A572 222 0 1 1 9 233A572 222 0 1 1 1153 233', 0, .4), geo(document.getElementById('ldE').getAttribute('d'), .12, .55)];
+    var REG = 'M1040.2 141.7A20.3 20.3 0 1 1 1040.2 182.3A20.3 20.3 0 1 1 1040.2 141.7' +   // ® 원 하나
+              'M1033.7 175.2V150.5H1041.7C1045.6 150.5 1048.3 153.3 1048.3 157.2C1048.3 161.1 1045.6 163.8 1041.7 163.8H1033.7M1043.3 163.8L1049.1 175.2';   // R 한 획
+    var parts = document.getElementById('ldT').getAttribute('d').split(/(?=M)/)
+      .filter(function (d) { var xy = d.slice(1).trim().split(/[\s,]+/).map(parseFloat); return !(xy[0] > 1010 && xy[1] < 200); })   /* 원본 ® 획은 빼고 */
+      .concat(REG.split(/(?=M)/)).map(function (d) { return geo(d.trim(), 0, 0); });
+    parts.sort(function (a, b) { return Math.abs(a.x - b.x) < 8 ? b.a - a.a : a.x - b.x; });
+    var total = parts.reduce(function (s, q) { return s + q.len; }, 0), acc = 0;
+    parts.forEach(function (q) { q.from = .35 + .65 * acc / total; acc += q.len; q.to = .35 + .65 * acc / total; });
+    lines = lines.concat(parts).map(function (l) { return { d: l.d, len: l.len, pts: l.pts, from: l.from, to: l.to }; });
+
+    var canvas = document.createElement('canvas'); canvas.className = 'rl-cv'; canvas.setAttribute('aria-hidden', 'true');
+    ld.style.display = 'none'; root.appendChild(sr); root.appendChild(canvas);
+    var off = canvas.transferControlToOffscreen();
+    var ready = false, fell = false, lastK, finishedF = false, failMsg = null;
+    function fallback() {   // 일꾼 파일을 못 불러오면 기존 방식으로 이어서
+      if (fell || ready) return; fell = true;
+      try { worker.terminate(); } catch (e) {}
+      canvas.remove(); ld.style.display = ''; startDom();
+      if (lastK !== undefined) RoomLoader.set(lastK);
+      if (failMsg) RoomLoader.fail(failMsg); else if (finishedF) RoomLoader.finish();
+    }
+    worker.onerror = function (e) { if (!ready) { if (e.preventDefault) e.preventDefault(); fallback(); } };
+    worker.onmessage = function (e) {
+      var m = e.data;
+      if (m.type === 'ready') ready = true;
+      else if (m.type === 'pct') root.setAttribute('aria-valuenow', m.p);
+      else if (m.type === 'complete') sr.textContent = '3D 룸 준비 완료';
+      else if (m.type === 'done') { root.classList.add('done'); setTimeout(function () { worker.terminate(); root.remove(); }, 750); }
+      else if (m.type === 'stats') window.__rlStats = m.gaps;
+    };
+    function dims() { return { w: root.clientWidth || innerWidth, h: root.clientHeight || innerHeight, dpr: Math.min(window.devicePixelRatio || 1, 2) }; }
+    var d0 = dims();
+    worker.postMessage({ type: 'init', canvas: off, w: d0.w, h: d0.h, dpr: d0.dpr, lines: lines, msgs: MSGS, reduce: reduce, hold: hold, holdP: Math.min(99, hp ? +hp[1] : 45) / 100 }, [off]);
+    addEventListener('resize', function () { if (!fell) { var d = dims(); worker.postMessage({ type: 'size', w: d.w, h: d.h, dpr: d.dpr }); } });
+    root.addEventListener('pointermove', function (e) { if (e.pointerType !== 'touch' && !fell) worker.postMessage({ type: 'ptr', x: e.clientX }); });
+    window.RoomLoaderStats = function () { worker.postMessage({ type: 'stats' }); };   // 확인용: 일꾼 프레임이 길게 끊긴 순간 → window.__rlStats
+
+    // 조캐 그림: 선만 #0C3494 로 바꿔 한 장씩 그림으로 만든 뒤 일꾼에게 넘김 (원본 SVG 는 푸터용이라 그대로)
+    var JSRC = '../../../assets/images/common/jocae/';
+    var POSES = ['05-hands-on-hips', '11-welcome', '10-celebrate', '02-thinking', 'walk-1', 'walk-2', 'walk-3', 'walk-4', 'walk-5', 'walk-6', 'walk-7', 'walk-8', '09-present-right', '13-point-up', '07-bow'];
+    Promise.all(POSES.map(function (p) {
+      return fetch(JSRC + p + '.svg').then(function (r) { return r.text(); }).then(function (s) {
+        s = s.replace(/<path[^>]*fill="#0058A3"[^>]*\/>/gi, '').replace(/#FFFFFF/gi, '#0C3494');
+        return new Promise(function (res, rej) {
+          var im = new Image();
+          im.onload = function () { var c = document.createElement('canvas'); c.width = 512; c.height = 560; c.getContext('2d').drawImage(im, 0, 0, 512, 560); createImageBitmap(c).then(function (b) { res([p, b]); }, rej); };
+          im.onerror = rej; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s);
+        });
+      });
+    })).then(function (arr) {
+      if (fell) return;
+      var o = {}, tr = []; arr.forEach(function (x) { o[x[0]] = x[1]; tr.push(x[1]); });
+      worker.postMessage({ type: 'jocae', bitmaps: o }, tr);
+    }).catch(function () {});
+
+    window.RoomLoader = hold ? { set: function () {}, finish: function () {}, fail: function () {} } : {
+      set: function (k) { lastK = k; if (!fell) worker.postMessage({ type: 'set', k: k }); },
+      finish: function () { var go = function () { finishedF = true; if (!fell) worker.postMessage({ type: 'finish' }); }; var w = slowMs - (performance.now() - t0); if (w > 0) setTimeout(go, w); else go(); },
+      fail: function (msg) { failMsg = msg; root.classList.add('fail'); sr.textContent = msg; if (!fell) worker.postMessage({ type: 'fail', msg: msg }); }
+    };
+    return true;
+  }
 }());
