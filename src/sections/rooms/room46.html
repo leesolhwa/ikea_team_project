@@ -45,6 +45,8 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { SVGLoader } from 'three/addons/loaders/SVGLoader.js';
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 const MODEL_DIR = '../../../assets/models/rooms/46/', SKY = '../../../assets/images/rooms/46/sky.jpg';
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75)); renderer.setSize(innerWidth, innerHeight); renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -329,8 +331,21 @@ function outlineDraw(dt) { OL.a += ((PH ? 1 : 0) - OL.a) * Math.min(1, dt * 12);
   OL.q.material.uniforms.t.value = OL.rt.texture; const pr = renderer.getPixelRatio(); OL.q.material.uniforms.px.value.set(pr / w, pr / h); OL.q.material.uniforms.a.value = OL.a;
   const ac = renderer.autoClear; renderer.autoClear = false; renderer.render(OL.sc, OL.cam); renderer.autoClear = ac; }
 // ---- 모델을 받은 뒤 손보는 것: 유리(중문·샤워부스), 기차 세트 묶음
+function jocae3d(H) {      // 메인 화면 조캐 윤곽(SVG)을 그대로 두께만 줘서 세움: 앞면은 평평, 가장자리만 둥글게. 눈·입·다리 선은 얕게 판 홈 + 옅은 회색
+  const D = 'M 636 500 C 590 500, 520 476, 482 452 C 476 520, 470 620, 470 705 L 510 760 C 516 770, 512 776, 500 776 L 268 776 C 258 776, 256 770, 258 760 L 278 548 L 248 546 C 236 546, 232 528, 248 518 C 190 488, 150 445, 162 400 C 175 350, 250 315, 318 292 C 300 250, 292 200, 305 160 C 318 112, 360 92, 392 96 C 425 100, 445 125, 452 150 L 470 178 C 472 186, 462 190, 448 190 L 436 192 C 428 205, 428 222, 432 236 C 446 300, 520 395, 600 410 L 645 414 Z';
+  const shapes = SVGLoader.createShapes(new SVGLoader().parse('<svg xmlns="http://www.w3.org/2000/svg"><path d="' + D + '"/></svg>').paths[0]);
+  let g = new THREE.ExtrudeGeometry(shapes, { depth: 36, bevelEnabled: true, bevelThickness: 24, bevelSize: 13, bevelOffset: -13, bevelSegments: 10, curveSegments: 32 });
+  g.deleteAttribute('normal'); g = mergeVertices(g, .01); g.translate(-390, -776, -18); g.scale(1, -1, 1);
+  const ix = g.index.array; for (let i = 0; i < ix.length; i += 3) { const t = ix[i]; ix[i] = ix[i + 1]; ix[i + 1] = t; } g.computeVertexNormals();      /* 위아래를 뒤집어서 면 방향도 맞춤 */
+  const s = H / 680; g.scale(s, s, s);
+  const ld = n => { const t = new THREE.TextureLoader().load('../../../assets/images/rooms/46/jocae3d_' + n + '.png'); t.flipY = false; t.repeat.set(1 / 768, 1 / 840); return t; }, ink = ld('ink'); ink.colorSpace = THREE.SRGBColorSpace;
+  const rim = m => { m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>', 'float fr = 1.0 - abs(dot(normalize(normal), normalize(vViewPosition))); gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(.62), smoothstep(.5, .78, fr));\n#include <dithering_fragment>'); }; return m; };      /* 옆으로 꺾이는 테두리에 옅은 회색 음영 */
+  const cap = rim(new THREE.MeshStandardMaterial({ color: 0xffffff, map: ink, bumpMap: ld('bump'), bumpScale: 4, roughness: .6 })), side = rim(new THREE.MeshStandardMaterial({ color: 0xfbfaf6, roughness: .6 }));
+  const m = new THREE.Mesh(g, [cap, side]); m.rotation.y = .35; m.raycast = THREE.Mesh.prototype.raycast;
+  const L = new THREE.Group(); L.add(new THREE.HemisphereLight(0xfff8ee, 0x9a8a70, 1.5)); const d = new THREE.DirectionalLight(0xffffff, 1.7); d.position.set(-.8, 1.6, 1.4); L.add(d); scene.add(L);      // 조캐만 비추는 빛 (방은 구운 재질이라 영향 없음)
+  return m; }
 const EGG_URL = '../../../public/train-easter-egg/index.html';      // ★ 이스터에그 화면 주소 (그 화면이 저장소에 올라와 있을 때만 열림)
-const EGGO = new THREE.Object3D(), EGGP = { t: '조케', no: '', name: '조케', kind: '' }, EGGPOS = [+(new URLSearchParams(location.search).get('ex') || 1.15), +(new URLSearchParams(location.search).get('ez') || 9.72)], EGGH = .32, EGGLOOK = new URLSearchParams(location.search).get('jv') === '3' ? 'yellow' : 'glow'; let EGG = null;
+const EGGO = new THREE.Object3D(), EGGP = { t: '조케', no: '', name: '조케', kind: '' }, EGGPOS = [+(new URLSearchParams(location.search).get('ex') || 1.15), +(new URLSearchParams(location.search).get('ez') || 9.72)], EGGH = .26, EGGLOOK = '3d'; let EGG = null;      // 조캐: 메인 그림 그대로 두께만 생긴 흰 피규어(3D). 선·테두리는 옅은 회색 그림자로
 function splitByBox(o, bx) { const g = o.geometry, P = g.attributes.position, I = g.index; if (!I) return null; const keep = [], out = [], a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();      // 한 덩어리 메시에서 상자 안의 면만 떼어 따로 만듦
   for (let t = 0; t < I.count; t += 3) { const i0 = I.getX(t), i1 = I.getX(t + 1), i2 = I.getX(t + 2); a.fromBufferAttribute(P, i0).applyMatrix4(o.matrixWorld); b.fromBufferAttribute(P, i1).applyMatrix4(o.matrixWorld); c.fromBufferAttribute(P, i2).applyMatrix4(o.matrixWorld); a.add(b).add(c).multiplyScalar(1 / 3); (bx.containsPoint(a) ? out : keep).push(i0, i1, i2); }
   if (!out.length) return null; const g2 = g.clone(); g2.setIndex(out); g.setIndex(keep); const m = new THREE.Mesh(g2, o.material); m.matrixAutoUpdate = false; m.matrix.copy(o.matrixWorld); m.name = o.name + '_조각'; scene.add(m); m.updateMatrixWorld(true); return m; }
@@ -385,10 +400,9 @@ function setupExtras() { scene.updateMatrixWorld(true);
     if (bb.isEmpty()) continue; const fx = bb.max.x - .006, w = fx - wallX, h = bb.max.y - bb.min.y, d = bb.max.z - bb.min.z; if (w < .03) continue;
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), [0xe6e1d8, 0xe6e1d8, 0xefebe3, 0xcbc5ba, 0xdcd7cd, 0xdcd7cd].map(col => new THREE.MeshBasicMaterial({ color: col }))); m.position.set(wallX + w / 2, (bb.min.y + bb.max.y) / 2, (bb.min.z + bb.max.z) / 2); m.name = '상부장_몸통'; m.raycast = () => {}; scene.add(m); }
   { const H = EGGH, Hp = H * 1120 / 925, Wp = Hp * 1024 / 1120, g = new THREE.Group(), fig = new THREE.Group(); g.position.set(EGGPOS[0], 0, EGGPOS[1]); g.name = '조케'; g.visible = false;      // 조캐: 기차 레일 안쪽 바닥에 서 있음. 누르면 이스터에그 화면
-    const glow = EGGLOOK === 'glow', tx = new THREE.TextureLoader().load('../../../assets/images/rooms/46/jocae_' + EGGLOOK + '.png'); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8;
-    const body = new THREE.Mesh(new THREE.PlaneGeometry(Wp, Hp), new THREE.MeshBasicMaterial({ map: tx, transparent: true, depthWrite: false, side: THREE.DoubleSide })); body.geometry.translate(0, Hp / 2 - Hp * 75 / 1120, 0); body.position.y = .004; body.renderOrder = 4; body.raycast = () => {}; fig.add(body);      /* 그림 속 발끝이 바닥에 닿게 */
+    const glow = false, body = jocae3d(H); fig.add(body);      /* 3D 조캐: 발끝이 바닥에 닿게, 살짝 비스듬히 서서 두께가 보이게 */
     const sc = document.createElement('canvas'); sc.width = sc.height = 128; { const q = sc.getContext('2d'), gr = q.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.45, 'rgba(255,255,255,.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); q.fillStyle = gr; q.fillRect(0, 0, 128, 128); }
-    const fs = glow ? [.5, .5] : [.25, .1], fo = glow ? .4 : .5, floor = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sc), color: glow ? 0xffdf9a : 0x000000, transparent: true, opacity: 0, depthWrite: false, blending: glow ? THREE.AdditiveBlending : THREE.NormalBlending })); floor.rotation.x = -Math.PI / 2; floor.position.y = .006; floor.renderOrder = 3; floor.raycast = () => {};      /* 발밑: 노란 조캐는 그림자, 빛나는 조캐는 바닥에 번지는 빛 */
+    const fs = glow ? [.5, .5] : [.17, .07], fo = glow ? .4 : .5, floor = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sc), color: glow ? 0xffdf9a : 0x000000, transparent: true, opacity: 0, depthWrite: false, blending: glow ? THREE.AdditiveBlending : THREE.NormalBlending })); floor.rotation.x = -Math.PI / 2; floor.position.y = .006; floor.renderOrder = 3; floor.raycast = () => {};      /* 발밑: 노란 조캐는 그림자, 빛나는 조캐는 바닥에 번지는 빛 */
     const TXT = '조케를 클릭해보세요', c = document.createElement('canvas'); c.width = 1024; c.height = 160; const x = c.getContext('2d'); x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillStyle = '#fff'; x.shadowColor = 'rgba(3,8,23,.6)'; x.shadowBlur = 12; x.shadowOffsetY = 2;
     const ct = new THREE.CanvasTexture(c); ct.colorSpace = THREE.SRGBColorSpace; ct.anisotropy = 8;
     const draw = (n, caret) => { x.clearRect(0, 0, 1024, 160); x.font = '500 92px Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif'; const x0 = (1024 - x.measureText(TXT).width) / 2, part = TXT.slice(0, n); x.fillText(part, x0, 82); if (caret) x.fillRect(x0 + x.measureText(part).width + 8, 38, 5, 88); ct.needsUpdate = true; };      /* 메인 화면 조케 자막처럼 타자 치듯 한 글자씩 */
