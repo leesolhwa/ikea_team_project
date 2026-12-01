@@ -348,8 +348,7 @@ function stepFX(dt) { if (!FX || (!FLOORFX && !REFL.length)) return; fxFrame++; 
   if (new URLSearchParams(location.search).get('fx') === '1') return;      // 주소로 강제로 켠 경우는 끄지 않음
   slow = dt > .024 ? slow + dt : Math.max(0, slow - dt); if (slow > 1.5) {   /* 40프레임 아래로 1.5초쯤 이어지면 바로 줄임 */ slow = 0; if (FLOORFX) { scene.remove(FLOORFX); FLOORFX.dispose(); FLOORFX = null; } else { for (const r of REFL) { scene.remove(r); r.dispose(); } REFL.length = 0; } } }
 // ---- 조작: 끌어서 둘러보기, WASD·방향키 걷기, Shift 빠르게. 휴대폰: 한 손가락 끌기 = 둘러보기, 두 손가락 대고 있기 = 앞으로
-const keys = {}; addEventListener('keydown', e => { if (/INPUT|TEXTAREA/.test((e.target && e.target.tagName) || '')) return; keys[e.code] = true;
-  if (e.code === 'KeyV' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) window.open('https://claude.ai/artifact/3LAwSu65yZAg2o2MtjXCke', '_blank'); });      // V: 편집 모드 (새 탭)
+const keys = {}; addEventListener('keydown', e => { if (/INPUT|TEXTAREA/.test((e.target && e.target.tagName) || '')) return; keys[e.code] = true; });
 addEventListener('keyup', e => { keys[e.code] = false; }); addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 let drag = null, fingers = 0, yawV = 0, slow = 0;
 cv.addEventListener('pointerdown', e => { yawV = 0; if (FLY) return; fingers++; drag = [e.clientX, e.clientY, yaw, pitch]; cv.setPointerCapture(e.pointerId); cv.focus(); });
