@@ -152,6 +152,7 @@ function startTimes(K0){const t0=TL.lineEnd;return{u3:t0,up:t0+TL.cascade,g3:t0+
 /* ---------- solid floors: occlusion + IKEA facade ---------- */
 let SIL={};
 function silPath(k,dy){const p=new Path2D();S.sil[k].forEach(([x,y],i)=>i?p.lineTo(x,y+dy):p.moveTo(x,y+dy));p.closePath();return p}
+const OCC_MAX=.32;   // 2층이 1층을 가리는 정도: 0이면 완전히 비침. 구조가 다 보이도록 살짝만 가림
 function paintFloor(k,A,occA,ik){
   if(occA<=0&&ik<=0)return;
   const P=SIL[k];setT(ctx,A);
@@ -326,11 +327,10 @@ function render(t,p){
   const e1=ess(seg(p,SP.elevate)),e2=ess(seg(p,SP.spin)),V=viewM(e1,e2);
   const cam=camera(p,o,V),C=cam.C,K0=cam.K0,Cm=mul(tr(0,offY),camM(C)),CV=mul(Cm,V),st=startTimes(K0);
   const fadeA=seg(p,SP.mergeA),oth=eio(seg(p,SP.others));
-  const g3left=1-eio(seg(p,[.30,.37]));   // 2층이 1층 위에 딱 앉은 뒤, 2층 밖으로 삐져나온 1층 바닥선(입구 캐노피 등)은 자연스럽게 지움
-  const op={u3:1-oth,g3:(1-oth)*g3left,gp:LOOK.planA*(1-oth)*g3left,up:lerp(LOOK.planA,1,oth)};
+  const op={u3:1-oth,g3:1-oth,gp:LOOK.planA*(1-oth),up:lerp(LOOK.planA,1,oth)};
   const ik=IKEA_COLORS?eio(seg(p,[SP.ikea[0],SP.ikea[1]]))*(1-eio(seg(p,[SP.ikea[2],SP.ikea[3]]))):0;
   ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,VW,VH);ctx.lineCap='round';ctx.lineJoin='round';
-  const occ=eio(seg(p,[SP.mergeA[1]-.04,SP.mergeB[0]+.02]))*(1-oth);
+  const occ=eio(seg(p,[SP.mergeA[1]-.04,SP.mergeB[0]+.02]))*(1-oth)*OCC_MAX;
   const fl=flashStart==null?(freeze?seg(p,SP.flash):0):clamp((t-flashStart)/FLASH_SEC);
     const amp=fl>0&&fl<1?Math.sin(Math.PI*fl):0;
   const mmA=seg(p,SP.mm);
