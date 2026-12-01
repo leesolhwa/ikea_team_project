@@ -9,14 +9,14 @@
 html,body{margin:0;height:100%;overflow:hidden;background:#1d2538;touch-action:none;font-family:Pretendard,"Noto Sans KR",system-ui,sans-serif}
 canvas{display:block;outline:none;cursor:grab} canvas:active{cursor:grabbing}
 #fade{position:fixed;inset:0;background:#1d2538;transition:opacity .6s;pointer-events:none}
-.exit,#size{background:rgba(34,40,58,.20);-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);border:1px solid rgba(255,255,255,.78);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -1px 0 rgba(255,255,255,.12),0 4px 18px rgba(0,12,68,.16);color:#fff;text-shadow:0 1px 3px rgba(0,12,68,.35)}   /* 유리 느낌: 칠 없이 흰 선 테두리 */
+.exit,#size{background:transparent;border:1.5px solid rgba(255,255,255,.95);color:#fff}   /* 칠·그림자 없이 흰 선 테두리만 */
 .exit{position:fixed;left:14px;top:14px;z-index:30;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;text-decoration:none;transition:background .2s}
-.exit:hover{background:rgba(34,40,58,.36)}
-.exit svg{display:block;transform:rotate(180deg);filter:drop-shadow(0 1px 2px rgba(0,12,68,.35))}   /* 다른 상세페이지와 같은 문 모양 나가기 아이콘 */
-#size{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:30;display:flex;gap:2px;padding:3px;border-radius:999px;font:600 14px/1 Pretendard,sans-serif}   /* 16평·46평 토글 */
-#size a,#size span{display:block;border-radius:999px;padding:9px 18px;color:#fff;text-decoration:none;border:1px solid transparent;transition:border-color .2s,background .2s}
-#size a{opacity:.82} #size a:hover{opacity:1;border-color:rgba(255,255,255,.6)}
-#size .on{border-color:#fff;background:rgba(255,255,255,.16)}   /* 고른 쪽: 칠 대신 흰 선 */
+.exit:hover{background:rgba(255,255,255,.22)}
+.exit svg{display:block;transform:rotate(180deg)}   /* 다른 상세페이지와 같은 문 모양 나가기 아이콘 */
+#size{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:30;display:flex;padding:0;border-radius:999px;font:500 15px/1 Pretendard,sans-serif}   /* 16평·46평 토글 */
+#size a,#size span{display:block;border-radius:999px;padding:12px 26px;margin:-1.5px;color:#fff;text-decoration:none;border:1.5px solid transparent;transition:background .2s}
+#size a:hover{background:rgba(255,255,255,.2)}
+#size .on{background:rgba(240,238,233,.86);border-color:#fff;color:#161616;font-weight:700}   /* 고른 쪽: 밝게 채우고 굵은 글씨 */
 #nav{display:none !important;position:fixed;top:64px;left:50%;transform:translateX(-50%);gap:4px;padding:4px;border-radius:999px;background:rgba(14,18,28,.55);backdrop-filter:blur(8px);font:500 12px/1 Pretendard,system-ui,sans-serif;z-index:5;max-width:calc(100vw - 24px);overflow-x:auto;scrollbar-width:none}
 #nav button{all:unset;cursor:pointer;color:rgba(255,255,255,.72);padding:7px 11px;border-radius:999px;white-space:nowrap;transition:background .2s,color .2s}
 #nav button:hover{color:#fff;background:rgba(255,255,255,.1)} #nav button.on{color:#111;background:#fff}
@@ -312,6 +312,7 @@ const B3 = (x0, y0, z0, x1, y1, z1) => new THREE.Box3(new THREE.Vector3(x0, y0, 
 const GLASS = [];
 const SHEEN = [{ ax: 'x', at: [4.77, 4.92], a0: 3.18, a1: 5.72, y0: .03, y1: 2.87, alpha: .38 }];      // 중문 유리: 구운 모양은 그대로 두고 양쪽 면에 옅게 비치게만 함      // 유리로 바꿀 자리 목록 (중문·샤워부스: 자리 확인 뒤 채움)
 function setupExtras() { scene.updateMatrixWorld(true);
+  { const gl = []; scene.traverse(o => { if (o.isMesh && o.material && o.material.name === '웹_유리' && o.geometry.index) gl.push(o); }); for (const o of gl) for (const bx of [B3(13.15, 1.0, 3.05, 13.6, 2.1, 4.35), B3(0.0, 1.0, 3.8, 0.45, 2.1, 5.1)]) { const m = splitByBox(o, bx); if (m) m.visible = false; } }      // 욕실 세면대 상부장을 감싼 유리 상자는 없앰 (나무 문만 남김)
   { const m = new THREE.Mesh(new THREE.BoxGeometry(.64, .09, 1.28), [0xd9d5cc, 0xd9d5cc, 0xeeebe4, 0xcfcac0, 0xdcd8cf, 0xdcd8cf].map(c => new THREE.MeshBasicMaterial({ color: c }))); m.position.set(2.935, .285, 10.855); m.name = '아기침대_매트리스'; m.raycast = () => {}; scene.add(m); }      // 아기 침대 매트리스: 구운 모델에 빠져 있어서 웹에서 얹음
   const tm = scene.getObjectByName('방_IK_D139'); if (tm && !FX) tm.material = new THREE.MeshBasicMaterial({ color: 0xc9d2d4 });      // 중문 옆 긴 거울: 반사를 안 쓸 때는 고른 거울색으로
   for (const gl of GLASS) { const o = scene.getObjectByName(gl.mesh); if (!o) continue; const m = splitByBox(o, gl.box); if (!m) continue; m.material = new THREE.MeshBasicMaterial({ color: gl.color, transparent: true, opacity: gl.opacity, depthWrite: false, side: THREE.DoubleSide }); m.material.name = '웹_유리'; m.renderOrder = 2; m.raycast = () => {};
@@ -328,7 +329,7 @@ function setupExtras() { scene.updateMatrixWorld(true);
 const FX = (() => { const q = new URLSearchParams(location.search).get('fx'); return q === '1' ? true : q === '0' ? false : GOODGPU; })();
 const FXS = +new URLSearchParams(location.search).get('fxs') || 0;      // 확인용: 반사 그림 크기를 줄여서 켜기
 const FXM = new URLSearchParams(location.search).get('fxm');      // 확인용: 거울 하나만 켜기
-const MIRR = { D139: { n: [1, 0, 0] }, D140: { round: 1, n: [-1, 0, 0] }, D154: { round: 1 }, D167: { n: [-1, 0, 0] }, D226: { round: 1, n: [0, 0, -1] } }, REFL = []; let FLOORFX = null;      // n: 거울이 바라보는 쪽을 정해 둔 것(틀 때문에 자동으로 못 찾는 거울)
+const MIRR = { D139: { n: [1, 0, 0] }, D140: { round: 1, n: [-1, 0, 0], off: .008 }, D154: { round: 1 }, D167: { n: [-1, 0, 0] }, D226: { round: 1, n: [0, 0, -1], off: .008, front: 1 } }, REFL = []; let FLOORFX = null;      // n: 거울이 바라보는 쪽을 정해 둔 것(틀 때문에 자동으로 못 찾는 거울)
 function mirrorOf(o, cf) {      // 거울 유리 면을 실제 모델에서 찾아 그 면에 딱 붙임: 같은 쪽을 보는 면들 가운데 한 평면에 가장 넓게 모인 것이 유리
   const P = o.geometry.attributes.position, I = o.geometry.index, n = I ? I.count : P.count, a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), tris = [], dirs = new Map();
   for (let t = 0; t < n; t += 3) { a.fromBufferAttribute(P, I ? I.getX(t) : t).applyMatrix4(o.matrixWorld); b.fromBufferAttribute(P, I ? I.getX(t + 1) : t + 1).applyMatrix4(o.matrixWorld); c.fromBufferAttribute(P, I ? I.getX(t + 2) : t + 2).applyMatrix4(o.matrixWorld);
@@ -336,18 +337,19 @@ function mirrorOf(o, cf) {      // 거울 유리 면을 실제 모델에서 찾�
     const k = Math.round(nn.x * 6) + ',' + Math.round(nn.y * 6) + ',' + Math.round(nn.z * 6), d = dirs.get(k) || { ar: 0, n: new THREE.Vector3() }; d.ar += ar; d.n.addScaledVector(nn, ar); dirs.set(k, d); }
   const hint = cf.n ? new THREE.Vector3(...cf.n) : null, ctr = new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3()); let N = null, bestAr = 0;
   for (const d of dirs.values()) { const nd = d.n.clone().normalize(); if (Math.abs(nd.y) > .6) continue; if (hint ? nd.dot(hint) < .7 : blocked(ctr.clone().addScaledVector(nd, .12), nd, .7)) continue; if (d.ar > bestAr) { bestAr = d.ar; N = nd; } }
-  if (!N) return; const planes = new Map(); for (const T of tris) { if (T.n.dot(N) < .985) continue; const k = Math.round(T.cen.dot(N) / .004), p = planes.get(k) || { ar: 0, list: [] }; p.ar += T.ar; p.list.push(T); planes.set(k, p); }
+  if (!N) return; const planes = new Map(), tol = cf.front ? .9 : .985, step = cf.front ? .01 : .004; for (const T of tris) { if (T.n.dot(N) < tol) continue; const k = Math.round(T.cen.dot(N) / step), p = planes.get(k) || { ar: 0, list: [] }; p.ar += T.ar; p.list.push(T); planes.set(k, p); }
   let pk = null, pa = 0; for (const [k, p] of planes) { const tot = p.ar + ((planes.get(k - 1) || {}).ar || 0) + ((planes.get(k + 1) || {}).ar || 0); if (tot > pa) { pa = tot; pk = k; } } if (pk === null) return;
+  if (cf.front) { let fk = pk; for (const [k, p] of planes) { const tot = p.ar + ((planes.get(k - 1) || {}).ar || 0) + ((planes.get(k + 1) || {}).ar || 0); if (tot >= pa * .6 && k > fk) fk = k; } pk = fk; }      // 틀이 두꺼운 거울: 넓은 면 가운데 가장 앞쪽 것이 유리 (뒤판이 더 넓어도 유리를 고르게)
   const face = [...(planes.get(pk - 1) || { list: [] }).list, ...planes.get(pk).list, ...(planes.get(pk + 1) || { list: [] }).list], Nf = new THREE.Vector3(), C = new THREE.Vector3(); let A = 0, d0 = 0;
-  for (const T of face) { Nf.addScaledVector(T.n, T.ar); C.addScaledVector(T.cen, T.ar); A += T.ar; } Nf.normalize(); C.multiplyScalar(1 / A); for (const T of face) d0 += T.cen.dot(Nf) * T.ar; d0 /= A;
+  for (const T of face) { Nf.addScaledVector(T.n, T.ar); C.addScaledVector(T.cen, T.ar); A += T.ar; } Nf.normalize(); C.multiplyScalar(1 / A); d0 = -1e9; for (const T of face) for (const v of T.v) d0 = Math.max(d0, v.dot(Nf));      // 유리 면들 가운데 가장 앞쪽 깊이 (평균에 두면 몇 mm 뒤로 들어가 모델에 가려짐)
   const U = new THREE.Vector3(0, 1, 0).cross(Nf).normalize(), W = Nf.clone().cross(U); let u0 = 1e9, u1 = -1e9, w0 = 1e9, w1 = -1e9; for (const T of face) for (const v of T.v) { const u = v.dot(U), w = v.dot(W); u0 = Math.min(u0, u); u1 = Math.max(u1, u); w0 = Math.min(w0, w); w1 = Math.max(w1, w); }
   if (u1 - u0 < .1 || w1 - w0 < .1) return; let geo, pos;
   if (cf.round) { const bb = new THREE.Box3().setFromObject(o), sz = bb.getSize(new THREE.Vector3()), rb = Math.max(Math.abs(U.x) > .5 ? sz.x : sz.z, sz.y) / 2; let rr = Math.sqrt(A / Math.PI);
     if (rr < rb * .6) { let best = -1e9, bw = 0; const hist = new Map(); for (const T of tris) { if (T.n.dot(N) < .9) continue; const k = Math.round(T.cen.dot(N) / .01); hist.set(k, (hist.get(k) || 0) + T.ar); } for (const [k, w] of hist) if (w > bw) { bw = w; best = k; }      // 유리가 여러 조각이면: 그쪽을 보는 면이 가장 많이 모인 깊이에, 모델 크기만 한 원으로
-      Nf.copy(N); d0 = best * .01; C.copy(bb.getCenter(new THREE.Vector3())); rr = rb * .93; }
+      Nf.copy(N); d0 = -1e9; for (const T of tris) { if (T.n.dot(N) < .9 || Math.abs(Math.round(T.cen.dot(N) / .01) - best) > 1) continue; for (const v of T.v) d0 = Math.max(d0, v.dot(N)); } C.copy(bb.getCenter(new THREE.Vector3())); rr = rb * .93; }
     geo = new THREE.CircleGeometry(rr * .995, 64); pos = C.clone().addScaledVector(Nf, d0 - C.dot(Nf)); }
   else { geo = new THREE.PlaneGeometry((u1 - u0) * .995, (w1 - w0) * .995); pos = U.clone().multiplyScalar((u0 + u1) / 2).addScaledVector(W, (w0 + w1) / 2).addScaledVector(Nf, d0); }
-  pos.addScaledVector(Nf, .0015); const r = new Reflector(geo, { textureWidth: FXS || 512, textureHeight: FXS || 512, color: 0x858888, multisample: FXS ? 0 : 4 }); r.position.copy(pos); r.up.copy(W); r.lookAt(pos.clone().add(Nf)); r.raycast = () => {}; r.name = '거울반사'; r.userData.src = o.name; halfRate(r, REFL.length + 1); scene.add(r); REFL.push(r); }
+  pos.addScaledVector(Nf, cf.off || .003); const r = new Reflector(geo, { textureWidth: FXS || 512, textureHeight: FXS || 512, color: 0x858888, multisample: FXS ? 0 : 4 }); r.position.copy(pos); r.up.copy(W); r.lookAt(pos.clone().add(Nf)); r.raycast = () => {}; r.name = '거울반사'; r.userData.src = o.name; halfRate(r, REFL.length + 1); scene.add(r); REFL.push(r); }
 let fxFrame = 0; const halfRate = (r, k) => { r.camera.layers.set(0); };      // 반사 그림에는 작은 소품을 빼서 가볍게 (매 프레임 새로 그림: 건너뛰면 움직일 때 깜빡임)      // 반사 그림은 두 프레임에 한 번만 새로 그림 + 작은 소품은 반사에서 뺌
 function setupFX() { if (!FX) return; scene.updateMatrixWorld(true);
   scene.traverse(o => { if (o.isMesh && /^방_IK_/.test(o.name)) { if (_b3.setFromObject(o).getSize(_pv).length() < .7) o.layers.set(2); } }); camera.layers.enable(2); rc.layers.enable(2);      // 작은 소품(70cm 미만)은 2번 층: 화면에는 보이고 반사에는 안 그림
