@@ -1,15 +1,15 @@
 /* =========================================================
    조캐 가이드 (src/core/jocae-guide.js)
-   메인(Room Atlas) 방에 도착할 때마다:
-   ① 미니맵 체크포인트가 푱 → ② 조캐가 구조물 뒤에서 빼꼼 → ③ 걸어 나와 두 줄 자막(인사 + 방 설명)
-   → 아래로 스크롤하면 ④ 조캐가 다음 방 쪽으로 먼저 뛰어가고 0.75초 뒤 실제로 방 이동
+   메인(Room Atlas) 방에 도착할 때마다 (기다림 없이 1초 안에 끝남):
+   ① 미니맵 체크포인트가 푱 → ② 조캐가 그 방 자리에서 '뿅' 튀어오름 → ③ 옆에 두 줄 자막(인사 + 방 설명)
+   → 아래로 스크롤하면 ④ 조캐가 뿅 하고 쏙 들어가고 0.25초 뒤 방 이동
 
    - 조캐는 화면 위에 붙인 그림이 아니라 3D 공간 안(미터 좌표)에 세운 판입니다.
      장면과 같은 카메라·렌즈·깊이로 그리기 때문에 원근(멀면 작게)이 맞고,
-     소파·책장·벽 뒤로 가면 실제로 가려집니다(벽을 뚫고 보이지 않음). 화면 크기·비율이 달라도 자리가 어긋나지 않습니다.
+     앞에 가구가 있으면 실제로 가려집니다. 화면 크기·비율이 달라도 자리가 어긋나지 않습니다.
    - 그리는 곳: render.js 끝의 window.AtlasOverlay 호출 (장면을 다 그린 뒤 같은 깊이 버퍼 위에 덧그림)
    - 끄려면 index.html 의 jocae-guide 두 줄(CSS, JS)만 지우면 됨
-   - 방별 동선은 아래 ROOMS (좌표 단위 m, [x, 높이, z] — scene.js 와 같은 좌표계)
+   - 방별 자리는 아래 ROOMS (좌표 단위 m, [x, 높이, z] — scene.js 와 같은 좌표계)
    - 위치 맞출 때: 주소에 ?jcdebug 를 붙이면 JocaeGuide.freeze(초) 로 원하는 순간에 멈춰 볼 수 있음
    ========================================================= */
 (function () {
@@ -17,56 +17,23 @@
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   var DESC = {"about": "이케아의 브랜드/경영철학에 대한 소개입니다.", "ikea-ps": "이케아 시즌/컬렉션을 소개합니다.", "3d-room": "이케아 제품을 3D Room을 통해 실제로 둘러볼 수 있습니다.", "store-family": "이케아 매장 안내와 패밀리 멤버십에 대한 안내입니다.", "restaurant": "이케아에서 판매하는 요리를 소개합니다."};
 
-  /* 방별 동선
-     hide : 처음 숨어 있는 자리(구조물 뒤, 화면에 안 보임)
-     peek : 빼꼼 내미는 자리(몸 일부만 보임)
-     path : 걸어 나오는 길. 마지막 점이 서서 말하는 자리. 점의 높이(y)가 다르면 그 구간은 폴짝 뛰어 오름
-     exit : 스크롤하면 뛰어가는 길(다음 방 출입구 쪽). 문을 지나 벽 뒤로 사라짐
-     side : 자막을 조캐 오른쪽(1) / 왼쪽(-1)에 */
+  /* 방별 자리 (좌표 단위 m, [x, 높이, z] — scene.js 와 같은 좌표계)
+     at   : 조캐가 '뿅' 하고 튀어오르는 자리 = 서서 말하는 자리. 높이(y)가 있으면 그 가구 위(의자 좌판·침대)
+     pose : 말할 때 그림(assets/images/common/jocae/<pose>.svg)
+     side : 자막을 조캐 오른쪽(1) / 왼쪽(-1)에
+     걸어 다니는 구간이 없어서 벽·가구를 지나갈 일이 없음. 자리만 가구와 겹치지 않게 잡으면 됨 */
   var ROOMS = {
-    'about': {
-      l1: 'Hej! 우리 집에 온 걸 환영해요', pose: '11-welcome',
-      hide: [6.95, 0, 10.5], peek: [7.5, 0, 10.75],                         // 소파 등받이 뒤 → 오른쪽 팔걸이 옆으로 빼꼼
-      path: [[7.5, 0, 10.75], [7.8, 0, 11.45], [7.36, 0, 12.3], [6.45, 0, 12.7]],   // 팔걸이 옆을 돌아 소파 앞 러그로
-      exit: [[6.45, 0, 12.7], [7.3, 0, 12.35], [8.3, 0, 11.4], [9.2, 0, 10.2], [9.7, 0, 8.6]],   // 오른쪽 통로로 (낮은 스툴 피해서)
-      side: -1
-    },
-    'ikea-ps': {
-      l1: '여기는 쇼룸이에요, 천천히 둘러봐요', pose: '09-present-right',
-      hide: [6.22, 0, 2.72], peek: [6.86, 0, 2.06],                          // 의자 등받이 뒤 → 오른쪽 끝으로 빼꼼
-      path: [[6.86, 0, 2.06], [7.85, 0, 2.2], [8.02, 0, 2.58], [7.42, .38, 2.76]],   // 의자 뒤로 지나 앞쪽으로 돌아 좌판 위에 폴짝
-      exit: [[7.42, .38, 2.76], [8.15, 0, 2.5], [9.2, 0, 2.05], [10.3, 0, 1.8], [10.9, 0, 1.65]],   // 낮은 받침대를 피해 오른쪽으로
-      side: 1
-    },
-    '3d-room': {
-      l1: '여기는 제 침실이에요', pose: '13-point-up',
-      hide: [16.85, 0, .8], peek: [16.85, .64, .9], lean: .1,                       // 침대 너머(먼 쪽) 뒤에 숨어 있다가 까치발로 빼꼼
-      path: [[16.85, .64, .9], [16.75, .82, 1.5], [16.25, .82, 3.05]],        // 침대 위로 폴짝 올라와 이불 위를 걸어 앞으로
-      exit: [[16.25, .82, 3.05], [17.78, .82, 3.0], [18.0, 0, 2.95], [18.6, 0, 2.9], [19.3, 0, 3.3], [19.8, 0, 4.2]],   // 침대에서 뛰어내려 미닫이문 틈(벽 아님)으로 나감
-      side: 1
-    },
-    'store-family': {
-      l1: '여기는 패밀리 라운지예요', pose: '01-marine',
-      hide: [23.6, 0, 9.0], peek: [23.02, 0, 9.5],                          // 소파 등받이 뒤 → 왼쪽 팔걸이 옆으로 빼꼼
-      path: [[23.02, 0, 9.5], [22.95, 0, 10.15], [23.3, 0, 10.6], [24.05, 0, 10.85]],   // 잡지꽂이 옆으로
-      exit: [[24.05, 0, 10.85], [23.0, 0, 11.0], [22.1, 0, 11.3], [21.3, 0, 11.9]],
-      side: 1
-    },
-    'restaurant': {
-      l1: '배고프죠? 여기는 키친이에요', pose: '09-present-right',
-      hide: [24.16, 0, 1.99], peek: [23.2, 0, 2.13],                          // 오른쪽 기둥 뒤 → 왼쪽으로 빼꼼
-      path: [[23.2, 0, 2.13], [23.12, 0, 2.2], [23.12, 0, 3.3], [22.4, 0, 3.6], [21.3, 0, 3.8]],   // 식탁 끝과 기둥 사이로 빠져나와 제목 옆으로
-      exit: [[21.3, 0, 3.8], [20.0, 0, 3.45], [19.0, 0, 3.05], [18.4, 0, 2.95], [17.85, 0, 2.95]],   // 오른쪽은 벽으로 막혀 있어 왼쪽 미닫이문 틈으로 나감(벽 뒤로 사라짐)
-      side: 1
-    }
+    'about':        { l1: 'Hej! 우리 집에 온 걸 환영해요',      pose: '11-welcome',       at: [6.45, 0, 12.7],   side: -1 },   // 소파 앞 러그
+    'ikea-ps':      { l1: '여기는 쇼룸이에요, 천천히 둘러봐요', pose: '09-present-right', at: [7.42, .38, 2.76], side: 1 },    // 의자 좌판 위
+    '3d-room':      { l1: '여기는 제 침실이에요',               pose: '13-point-up',      at: [16.25, .82, 3.05], side: 1 },   // 침대 위
+    'store-family': { l1: '여기는 패밀리 라운지예요',           pose: '01-marine',        at: [24.4, 0, 10.75], side: 1 },     // 잡지꽂이 옆, 소파 앞
+    'restaurant':   { l1: '배고프죠? 여기는 키친이에요',        pose: '09-present-right', at: [21.3, 0, 3.8],    side: 1 }     // 식탁 앞, 제목 옆
   };
-  var SIZE = .21;                    // 조캐 키(m). 가구 사이를 구경하는 아주 작은 조캐 (소파 좌판보다 낮음)
-  var SC_EXIT = .75;                 // 스크롤 후 실제 방 이동까지 기다리는 시간(조캐가 먼저 뛰어감)
-  var DASH = 1.5, RUN = 2.6;         // 빼꼼 뒤 뛰쳐나오는 속도·스크롤 후 뛰어가는 속도(m/s). 작은 조캐라 실제 거리로는 느리게
-  var STRIDE = .3;                   // 걷기 그림 8장이 한 바퀴 도는 동안 나아가는 거리(m) → 발이 미끄러지지 않게
+  var SIZE = .42;                    // 조캐 키(m)
+  var POP = .28;                     // 뿅 튀어오르는 시간(초)
+  var SC_EXIT = .25;                 // 스크롤 후 조캐가 뿅 사라지고 방을 옮기기까지(초). 사용자를 기다리게 하지 않게 짧게
   // 그림: 푸터 조캐와 같은 원본 벡터 시안(assets/images/common/jocae). 걷기 8장 + 방별 말하는 포즈
   var SRC = './assets/images/common/jocae/';
-  var WALKS = ['walk-1', 'walk-2', 'walk-3', 'walk-4', 'walk-5', 'walk-6', 'walk-7', 'walk-8'];
   var TW = 512, TH = 512;            // 벡터를 512×512(가운데 468×512)로 그려 씀. 2의 거듭제곱 크기라 축소 단계(밉맵)를 만들어 작게 보여도 선이 깨지지 않음
   var LINE = 1.8;                    // 조캐가 화면에서 작게 보이므로 원본 선 굵기(8)를 이 배수로 굵게
   var SPR = {};                      // 이름 → {tex, top, bottom} (픽셀, 위·아래 끝)
@@ -84,34 +51,7 @@
   function seg(t, a, b) { return cl((t - a) / (b - a)); }
   function eo(x) { return 1 - Math.pow(1 - x, 3); }
   function eio(x) { return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; }
-  function L(a, b, t) { return a + (b - a) * t; }
-  function V(a, b, t) { return [L(a[0], b[0], t), L(a[1], b[1], t), L(a[2], b[2], t)]; }
-  function dist(a, b) { return Math.hypot(b[0] - a[0], b[2] - a[2]); }
-  function pathLen(P) { var s = 0; for (var i = 1; i < P.length; i++) s += dist(P[i - 1], P[i]); return s; }
-  // 길 P 위에서 거리 d만큼 간 점 + 그 구간 정보(높이가 바뀌는 구간이면 폴짝)
-  function along(P, d) {
-    for (var i = 1; i < P.length; i++) {
-      var l = dist(P[i - 1], P[i]);
-      if (d <= l || i === P.length - 1) {
-        var q = l ? cl(d / l) : 1, p = V(P[i - 1], P[i], q);
-        var dy = P[i][1] - P[i - 1][1];
-        if (Math.abs(dy) > .05) p[1] += Math.sin(q * Math.PI) * (.28 + Math.max(0, dy) * .35);   // 폴짝: 포물선
-        return { p: p, q: q, jump: Math.abs(dy) > .05, dir: [P[i][0] - P[i - 1][0], P[i][2] - P[i - 1][2]] };
-      }
-      d -= l;
-    }
-    return { p: P[P.length - 1].slice(), q: 1, jump: false, dir: [0, 0] };
-  }
-  // 속도 v로 걷되 처음·끝은 부드럽게 가속·감속: 시간 t → 이동 거리
-  function travel(t, len, v) {
-    var acc = .28, T = len / v + acc;               // 가속·감속 구간만큼 조금 더 걸림
-    if (t >= T) return len;
-    var a = Math.min(acc, T / 2), vmax = len / (T - a);
-    if (t < a) return .5 * vmax / a * t * t;
-    if (t > T - a) { var r = T - t; return len - .5 * vmax / a * r * r; }
-    return .5 * vmax * a + vmax * (t - a);
-  }
-  function walkTime(len, v) { return len / v + .28; }
+  function eob(x) { var c1 = 1.9, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); }   // 살짝 넘쳤다 돌아오는 곡선(뿅)
 
   // ── 카메라 투영 (render.js 셰이더와 같은 식) ─────────────────
   var V0 = null;   // 마지막으로 그린 카메라
@@ -155,7 +95,7 @@
     ['eye', 'rot', 'lens', 'roll', 'barrel', 'tex', 'paper', 'ink', 'alpha', 'level'].forEach(function (n) { u[n] = gl.getUniformLocation(pr, n); });
     G = { pr: pr, u: u, tex: {}, pos: gl.getAttribLocation(pr, 'pos'), uv: gl.getAttribLocation(pr, 'uv'), buf: gl.createBuffer() };
   }
-  var FIG = null;   // 이번 프레임에 그릴 조캐: {p:[x,y,z], sprite, frame, flip, tilt, alpha, h}
+  var FIG = null;   // 이번 프레임에 그릴 조캐: {p:[x,y,z], sprite, flip, tilt, alpha, h, sx}
   var lastDraw = 0, off = false;   // WebGL 없이 그리는 컴퓨터면(장면이 overlay를 안 부름) 조캐를 끄고 원래 설명글을 보여 줌
   function overlay(gl, c) {
     V0 = c; lastDraw = performance.now();
@@ -174,8 +114,8 @@
       G.tex[FIG.sprite] = t;
     }
     // 모든 그림을 같은 축척으로: 걷기 1번 그림의 머리~발 높이 = 조캐 키(FIG.h)
-    var W1 = SPR['walk-1'], mpp = FIG.h / (W1.bottom - W1.top), h = TH * mpp, w = TW * mpp;
-    var footPx = /^walk/.test(FIG.sprite) ? W1.bottom : S.bottom;   // 걷기는 공통 발 높이(발 드는 동작 유지)
+    var W1 = SPR['walk-1'], mpp = FIG.h / (W1.bottom - W1.top), h = TH * mpp, w = TW * (SIZE / (W1.bottom - W1.top)) * (FIG.sx || 1);   // 뿅 할 때 키(h)와 폭(sx)을 따로 늘이고 줄임
+    var footPx = S.bottom;
     // 화면을 정면으로 보는 세로 판(카메라 오른쪽 방향 rx,rz). 기울기(tilt)는 발 기준으로 판 안에서 회전
     var rx = Math.cos(cam.yaw), rz = Math.sin(cam.yaw), ca = Math.cos(FIG.tilt), sa = Math.sin(FIG.tilt);
     var u0 = 0, u1 = 1;
@@ -210,94 +150,42 @@
   // ── 움직임(시간 → 위치·그림) ───────────────────────────────
   var state = null;      // {id, C, t0, exitAt, plan}
   var frozen = null;     // 디버그: 멈춘 시간
-  var lastFlip = 1;
-  function plan(C) {
-    var walkLen = pathLen(C.path), exitLen = pathLen(C.exit);
-    var tPeek = .55, tLook = 1.1, tWalk = walkTime(walkLen, DASH);
-    var p = { start: .45, peekEnd: .45 + tPeek, lookEnd: .45 + tPeek + tLook, walkLen: walkLen, exitLen: exitLen };
-    p.walkEnd = p.lookEnd + tWalk;
-    return p;
-  }
-  function screenDir(p, d, c) {   // 이동 방향이 화면에서 왼쪽(-1)인지 오른쪽(1)인지
-    var a = project(p, c), b = project([p[0] + d[0] * .05, p[1], p[2] + d[1] * .05], c);
-    if (!a || !b) return 0;
-    var dx = b[0] - a[0];
-    return Math.abs(dx) < .02 ? 0 : (dx > 0 ? 1 : -1);
-  }
   function tick(now, c) {
-    var C = state.C, PL = state.plan, T = frozen != null ? frozen : (now - state.t0) / 1000;
-    if (frozen == null && state.exitAt == null && T > PL.walkEnd + 6) { /* 서서 말하는 중: 가끔 숨쉬기만 */ }
+    var C = state.C, T = frozen != null ? frozen : (now - state.t0) / 1000;
     // ① 미니맵 체크포인트 푱
-    var pin = document.querySelector('#minimap .checkpoint.active .pin'), q1 = seg(T, 0, .55);
+    var pin = document.querySelector('#minimap .checkpoint.active .pin'), q1 = seg(T, 0, .45);
     if (pin && q1 < 1 && T >= 0) {
       var pr = pin.getBoundingClientRect(), bo = Math.sin(Math.PI * Math.min(1, q1 * 1.4)) * (1 - q1 * .3);
       cp.style.left = (pr.left + pr.width / 2) + 'px'; cp.style.top = (pr.top + pr.height / 2) + 'px'; cp.style.opacity = 1;
       cp.style.setProperty('--s', 1 + bo * 1.4); cp.style.setProperty('--r', eo(q1) * 3.2); cp.style.setProperty('--ra', 1 - q1);
     } else cp.style.opacity = 0;
 
-    var p, sprite = 'walk-1', frame = 0, flip = lastFlip, tilt = 0, alpha = 1, h = SIZE, moving = false, d = null, talk = false;
+    // ② 그 자리에서 뿅: 납작했다가 위로 쭉 늘며 솟고(넘쳤다 돌아옴), 마지막에 살짝 통 튐
+    var p = C.at.slice(), h = SIZE, sx = 1, alpha = 1, k = seg(T, .05, .05 + POP);
+    if (k <= 0) { FIG = null; sub.style.opacity = 0; return; }
+    var g = eob(k);
+    h = SIZE * Math.max(.02, g); sx = 1 + .35 * (1 - k) * (1 - k) - .12 * Math.sin(k * Math.PI);
+    var bounce = seg(T, .05 + POP, .05 + POP + .22);
+    if (bounce > 0 && bounce < 1) p[1] += Math.sin(bounce * Math.PI) * SIZE * .12;
+    var tilt = Math.sin(Math.max(0, T - .6) * 1.6) * .012;   // 서서 숨쉬듯 아주 조금
     var exitT = state.exitAt == null ? null : T - state.exitAt;
-    if (T < PL.start) { FIG = null; sub.style.opacity = 0; return; }
-    if (exitT != null) {
-      // ④ 다음 방 쪽으로 뛰어감: 몸을 앞으로 숙이고 빠르게. 벽·문틀 뒤로 가면 깊이 버퍼가 가려 줌
-      var from = state.exitFrom, E = [from.p].concat(C.exit.slice(1)), el = pathLen(E);
-      var dd = travel(exitT, el, RUN), r = along(E, dd);
-      p = r.p; d = r.dir; moving = true;
-      frame = Math.floor(dd / (STRIDE * 1.25) * 8) % 8;
-      var sd = screenDir(p, d, c); if (sd) flip = sd;
-      tilt = -.12 * flip * cl(exitT / .15);
-      p[1] += Math.abs(Math.sin(dd / (STRIDE * 1.25) * Math.PI * 2)) * .02;
-      alpha = 1 - seg(exitT, SC_EXIT - .05, SC_EXIT + .15);
-      if (exitT > SC_EXIT + .2) { FIG = null; sub.style.opacity = 0; finish(); return; }
-    } else if (T < PL.peekEnd) {
-      // ② 빼꼼: 몸은 구조물 뒤에 둔 채 상체를 옆으로 기울여 얼굴부터 내밂
-      var a = eo(seg(T, PL.start, PL.peekEnd));
-      p = V(C.hide, C.peek, a); d = [C.peek[0] - C.hide[0], C.peek[2] - C.hide[2]];
-      var s0 = screenDir(p, d, c); if (s0) flip = s0;
-      tilt = -(C.lean == null ? .5 : C.lean) * a * flip;
-    } else if (T < PL.lookEnd) {
-      // 얼굴만 내민 채 두리번(고개를 까딱 두 번) → 그다음 뛰쳐나옴
-      var k = seg(T, PL.peekEnd, PL.lookEnd), ln = C.lean == null ? .5 : C.lean;
-      p = C.peek.slice();
-      tilt = -flip * (ln + .07 * Math.sin(k * Math.PI * 4) * (1 - k));
-    } else if (T < PL.walkEnd) {
-      // 이동 거리에 맞춰 걸음 그림을 넘김(발이 미끄러지지 않게)
-      var wt = T - PL.lookEnd, wd = travel(wt, PL.walkLen, DASH), w = along(C.path, wd);
-      p = w.p; d = w.dir; moving = true;
-      frame = w.jump ? 3 : Math.floor(wd / STRIDE * 8) % 8;
-      var s1 = screenDir(p, d, c); if (s1) flip = s1;
-      if (!w.jump) p[1] += Math.abs(Math.sin(wd / STRIDE * Math.PI * 2)) * .006;
-      // ③ 뛰쳐나옴: 기울였던 상체를 펴면서 앞으로 숙이고 달림 → 도착하면서 몸을 세움
-      var lean0 = C.lean == null ? .5 : C.lean, straighten = eo(seg(wt, 0, .22)), arrive = seg(T, PL.walkEnd - .3, PL.walkEnd);
-      tilt = (-lean0 * flip) * (1 - straighten) + (-.1 * flip) * straighten * (1 - arrive);
-    } else {
-      // 서서 인사 + 자막. 자막 쪽을 바라봄
-      p = C.path[C.path.length - 1].slice();
-      sprite = C.pose; talk = true;
-      flip = C.side > 0 ? 1 : -1;               // 원본 포즈는 오른쪽을 봄 → 자막 쪽을 보게
-      var ts = T - PL.walkEnd;
-      var land = Math.sin(seg(ts, 0, .22) * Math.PI);     // 멈출 때 살짝 들썩
-      h = SIZE * (1 + .035 * land);
-      tilt = Math.sin(ts * 1.6) * .012;                     // 숨쉬듯 아주 조금
+    if (exitT != null) {   // ④ 스크롤하면 살짝 뛰었다가 뿅 하고 쏙 들어감
+      var e = seg(exitT, 0, SC_EXIT);
+      p[1] += Math.sin(Math.min(1, e * 1.6) * Math.PI) * SIZE * .15;
+      h *= 1 - eio(seg(e, .35, 1)); sx *= 1 + .3 * seg(e, .35, 1);
+      if (exitT > SC_EXIT + .05) { FIG = null; sub.style.opacity = 0; finish(); return; }
     }
-    lastFlip = flip;
-    if (sprite === 'walk-1') sprite = WALKS[frame];
-    var level = 1;   // 선은 항상 또렷한 흰색
-    FIG = { p: p, sprite: sprite, frame: frame, flip: flip, tilt: tilt, alpha: alpha, h: h, level: level };
-    state.last = { p: p.slice(), flip: flip };
+    FIG = { p: p, sprite: C.pose, flip: C.side > 0 ? 1 : -1, tilt: tilt, alpha: alpha, h: h, sx: sx, level: 1 };   // 원본 포즈는 오른쪽을 봄 → 자막 쪽을 보게
 
-    // ③ 조캐 옆 두 줄 자막 (설명은 타자 치듯). 조캐 머리 옆에 붙어서 같이 움직임
-    var head = project([p[0], p[1] + h * .93, p[2]], c), foot = project([p[0], p[1], p[2]], c);
-    var showSub = talk || (exitT != null && exitT < .25);
-    var kk = talk ? eo(seg(T - PL.walkEnd, .12, .4)) : (exitT != null ? 1 - seg(exitT, 0, .2) : 0);
-    var tt = T - PL.walkEnd - .3, TX = DESC[state.id];
+    // ③ 조캐 옆 두 줄 자막 (설명은 타자 치듯, 빠르게). 조캐 머리 옆에 붙음
+    var head = project([C.at[0], C.at[1] + SIZE * .93, C.at[2]], c), foot = project(C.at, c);
+    var t2 = T - (.05 + POP), kk = exitT != null ? 1 - seg(exitT, 0, .15) : eo(seg(t2, 0, .2)), TX = DESC[state.id];
     sub.querySelector('b').textContent = C.l1;
-    var n = exitT != null ? TX.length : Math.floor(TX.length * seg(tt, 0, 1.1));
+    var n = exitT != null ? TX.length : Math.floor(TX.length * seg(t2, .1, .7));
     sub.querySelector('span').textContent = TX.slice(0, n);
-    sub.querySelector('i').style.opacity = (n < TX.length || Math.floor(tt * 2.2) % 2) && exitT == null ? 1 : 0;
-    if (head && foot && showSub) {
-      var figW = (foot[1] - head[1]) * .6;
-      var sw = sub.offsetWidth, gap = 16;
+    sub.querySelector('i').style.opacity = (n < TX.length || Math.floor(t2 * 2.2) % 2) && exitT == null ? 1 : 0;
+    if (head && foot && t2 > 0) {
+      var figW = (foot[1] - head[1]) * .6, sw = sub.offsetWidth, gap = 14;
       var left = C.side > 0 ? head[0] + figW * .55 + gap : head[0] - figW * .55 - gap - sw;
       left = Math.max(12, Math.min(innerWidth - sw - 12, left));
       sub.style.left = left + 'px'; sub.style.top = (head[1] - 2) + 'px';
@@ -319,8 +207,7 @@
   function play(id) {
     var C = ROOMS[id];
     if (!C) { stop(); return; }
-    state = { id: id, C: C, t0: performance.now(), exitAt: null, plan: plan(C) };
-    lastFlip = 1;
+    state = { id: id, C: C, t0: performance.now(), exitAt: null };
     root.classList.add('on'); document.documentElement.classList.add('jocae-on');
     live.textContent = C.l1 + '. ' + DESC[id];
     if (!raf) raf = requestAnimationFrame(loop);
@@ -340,17 +227,15 @@
     return e.key === 'ArrowDown' || e.key === 'ArrowRight';
   }
   function intercept(e) {
-    if (pending) { if (e.type === 'wheel' || wantsNext(e)) { e.preventDefault(); e.stopImmediatePropagation(); } return; }   // 뛰어가는 동안 들어온 스크롤은 흘려보냄
+    if (pending) { if (e.type === 'wheel' || wantsNext(e)) { e.preventDefault(); e.stopImmediatePropagation(); } return; }   // 사라지는 0.25초 동안 들어온 스크롤은 흘려보냄
     if (!state || state.done || !atRoom()) return;
     if (e.type === 'keydown' && e.repeat) return;
     if (!wantsNext(e)) { if ((e.type === 'wheel' && e.deltaY < 0) || e.key === 'ArrowUp' || e.key === 'ArrowLeft') stop(); return; }
     if (state.exitAt != null) return;
     e.preventDefault(); e.stopImmediatePropagation();
     var T = (performance.now() - state.t0) / 1000;
-    if (T < state.plan.start) { stop(); return; }     // 아직 안 나왔으면 바로 이동
+    if (T < .05 + POP) { stop(); try { cueDone = true; } catch (er) {} step(1); return; }   // 아직 다 안 나왔으면 기다리지 않고 바로 이동
     state.exitAt = T;
-    var at = (state.last && state.last.p) || state.C.path[state.C.path.length - 1], end = state.C.path[state.C.path.length - 1];
-    state.exitFrom = { p: [at[0], T >= state.plan.walkEnd ? end[1] : at[1], at[2]] };   // 걷던 중이면 그 자리에서 바로 출발
     try { cueDone = true; schedule(); } catch (er) {}   // 첫 화면 마우스 아이콘은 스크롤하는 순간 바로 사라지게
     pending = setTimeout(function () { pending = 0; if (typeof step === 'function') step(1); }, SC_EXIT * 1000);
   }
@@ -404,7 +289,7 @@
     world = document.getElementById('world');
     if (!world || typeof rooms === 'undefined') return;
     document.body.appendChild(root); document.body.appendChild(live);
-    var names = WALKS.slice();
+    var names = ['walk-1'];   // 걷기 1번은 크기 기준으로만 씀
     Object.keys(ROOMS).forEach(function (k) { if (names.indexOf(ROOMS[k].pose) < 0) names.push(ROOMS[k].pose); });
     names.forEach(function (k) {   // 선 굵기만 키워서 그림 (모양·색은 원본 그대로)
       fetch(SRC + k + '.svg').then(function (r) { return r.text(); }).then(function (t) {
@@ -436,52 +321,8 @@
     check();
     if (/[?&]jcdebug\b/.test(location.search)) window.JocaeGuide = {
       ROOMS: ROOMS, project: project, play: play, _spr: function (k) { return SPR[k]; },
-      // 동선이 벽·가구 면을 뚫는지 검사: 길을 2cm 간격으로 나눠 발목·허리·머리 높이에서 장면의 세로 면(faces)을 지나가는지 봄
-      check: function (only) {
-        var out = [], F = faces.map(function (f) {
-          var P = f.points; if (P.length < 3) return null;
-          var u = [P[1][0] - P[0][0], P[1][1] - P[0][1], P[1][2] - P[0][2]], v = [P[2][0] - P[0][0], P[2][1] - P[0][1], P[2][2] - P[0][2]];
-          var nx = u[1] * v[2] - u[2] * v[1], ny = u[2] * v[0] - u[0] * v[2], nz = u[0] * v[1] - u[1] * v[0], L = Math.hypot(nx, ny, nz); if (!L) return null;
-          nx /= L; ny /= L; nz /= L; if (Math.abs(ny) > .7) return null;
-          var minY = Infinity, maxY = -Infinity, minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
-          P.forEach(function (q) { minY = Math.min(minY, q[1]); maxY = Math.max(maxY, q[1]); minX = Math.min(minX, q[0]); maxX = Math.max(maxX, q[0]); minZ = Math.min(minZ, q[2]); maxZ = Math.max(maxZ, q[2]); });
-          return { P: P, n: [nx, ny, nz], d: nx * P[0][0] + ny * P[0][1] + nz * P[0][2], minY: minY, maxY: maxY, minX: minX - .01, maxX: maxX + .01, minZ: minZ - .01, maxZ: maxZ + .01, id: f.objectId };
-        }).filter(Boolean);
-        function inside(F1, q) {
-          var ax = Math.abs(F1.n[0]) > Math.abs(F1.n[2]) ? 2 : 0, P = F1.P, c = false;
-          for (var i = 0, j = P.length - 1; i < P.length; j = i++) {
-            var yi = P[i][1], yj = P[j][1], xi = P[i][ax], xj = P[j][ax];
-            if ((yi > q[1]) !== (yj > q[1]) && q[ax] < (xj - xi) * (q[1] - yi) / (yj - yi) + xi) c = !c;
-          }
-          return c;
-        }
-        Object.keys(ROOMS).forEach(function (id) {
-          if (only && id !== only) return;
-          var C = ROOMS[id], legs = { peek: [C.hide, C.peek], path: C.path, exit: C.exit };
-          Object.keys(legs).forEach(function (nm) {
-            var P = legs[nm], L = pathLen(P), prev = null, hit = {};
-            for (var dd = 0; dd <= L + 1e-6; dd += .02) {
-              var cur = along(P, Math.min(dd, L)).p;
-              if (prev) [.03, SIZE * .5, SIZE * .95].forEach(function (hy) {
-                var a = [prev[0], prev[1] + hy, prev[2]], b = [cur[0], cur[1] + hy, cur[2]];
-                F.forEach(function (F1) {
-                  if (Math.max(a[1], b[1]) < F1.minY || Math.min(a[1], b[1]) > F1.maxY) return;
-                  if (Math.max(a[0], b[0]) < F1.minX || Math.min(a[0], b[0]) > F1.maxX || Math.max(a[2], b[2]) < F1.minZ || Math.min(a[2], b[2]) > F1.maxZ) return;
-                  var da = F1.n[0] * a[0] + F1.n[1] * a[1] + F1.n[2] * a[2] - F1.d, db = F1.n[0] * b[0] + F1.n[1] * b[1] + F1.n[2] * b[2] - F1.d;
-                  if (da * db > 0 || da === db) return;
-                  var t = da / (da - db), q = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
-                  if (inside(F1, q)) { var key = F1.id + '@' + q[0].toFixed(1) + ',' + q[2].toFixed(1); if (!hit[key]) { hit[key] = 1; out.push(id + ' ' + nm + ' obj' + F1.id + ' h' + hy.toFixed(2) + ' (' + q[0].toFixed(2) + ',' + q[1].toFixed(2) + ',' + q[2].toFixed(2) + ')'); } }
-                });
-              });
-              prev = cur;
-            }
-          });
-        });
-        return out;
-      },
       freeze: function (t) { frozen = t; if (typeof schedule === 'function') schedule(); },
-      plan: function () { return state && state.plan; },
-      exit: function (t) { var e = state.C.path[state.C.path.length - 1]; state.exitAt = t; state.exitFrom = { p: e.slice() }; },
+      exit: function (t) { state.exitAt = t; },
       floor: function (sx, sy, y) {   // 화면 점 → 바닥(높이 y) 위 좌표 (뉴턴 반복)
         y = y || 0; var c = V0, cam = c.cam, x = cam.x + Math.sin(cam.yaw) * 3, z = cam.z - Math.cos(cam.yaw) * 3;
         for (var i = 0; i < 30; i++) {
