@@ -250,16 +250,16 @@ function blurRender() { const want = FLY ? Math.sin(Math.PI * ease(Math.min(1, F
 let PROD = {}, PH = null, pickAt = 0; fetch('./room46-products.json').then(r => r.json()).then(j => { PROD = j; }).catch(() => {});
 const prodOf = o => { const m = /^방_IK_(D\d{3})/.exec(o.name); return m && PROD[m[1]] ? m[1] : null; };
 const tipCss = document.createElement('style'); tipCss.textContent = `
-  #ptip { position:fixed; z-index:20; pointer-events:none; box-sizing:border-box; width:478px; height:192px; display:flex; background:#fff; color:#111; border-radius:20px; overflow:hidden; box-shadow:0 14px 40px rgba(0,0,0,.14), 0 2px 8px rgba(0,0,0,.07); font-family:'Pretendard', 'Noto Sans KR', system-ui, sans-serif; font-size:15.5px; opacity:0; transform:translateY(8px) scale(.97); transition:opacity .16s ease, transform .2s cubic-bezier(.2,.9,.3,1.2); visibility:hidden; }
+  #ptip { position:fixed; z-index:20; pointer-events:none; box-sizing:border-box; width:max-content; min-width:478px; max-width:calc(100vw - 16px); height:192px; display:flex; background:#fff; color:#111; border-radius:20px; overflow:hidden; box-shadow:0 14px 40px rgba(0,0,0,.14), 0 2px 8px rgba(0,0,0,.07); font-family:'Pretendard', 'Noto Sans KR', system-ui, sans-serif; font-size:15.5px; opacity:0; transform:translateY(8px) scale(.97); transition:opacity .16s ease, transform .2s cubic-bezier(.2,.9,.3,1.2); visibility:hidden; }
   #ptip.on { opacity:1; transform:none; visibility:visible; }
   #ptip * { box-sizing:border-box; margin:0; }
   #ptip .pic { width:161px; flex:none; background:#f3f2ee; display:grid; place-items:center; } #ptip .pic svg { width:150px; height:128px; display:block; } #ptip .pic img { width:146px; height:146px; display:block; object-fit:contain; mix-blend-mode:multiply; }
-  #ptip .inf { flex:1; min-width:0; padding:13px 22px 0 16px; }
+  #ptip .inf { flex:1 0 auto; min-width:0; padding:13px 22px 0 16px; }
   #ptip .bar { display:flex; align-items:center; justify-content:space-between; height:22px; }
   #ptip .logo { display:block; height:22px; line-height:22px; background:#0058a3; color:#ffdb00; font-weight:900; font-size:15px; letter-spacing:.02em; padding:0 10px; border-radius:99px; }
   #ptip .no { color:#6b6b6b; font-size:15px; line-height:22px; font-weight:400; letter-spacing:.03em; }
-  #ptip .nm { height:32px; line-height:32px; margin-top:9.5px; font-size:26px; font-weight:800; letter-spacing:-.005em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  #ptip .kd { height:22px; line-height:22px; margin-top:1.5px; font-size:15.5px; color:#6b6b6b; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #ptip .nm { height:32px; line-height:32px; margin-top:9.5px; font-size:26px; font-weight:800; letter-spacing:-.005em; white-space:nowrap; }
+  #ptip .kd { height:22px; line-height:22px; margin-top:1.5px; font-size:15.5px; color:#6b6b6b; white-space:nowrap; }
   #ptip .dm { height:22px; line-height:22px; margin-top:1px; font-size:15.5px; color:#6b6b6b; white-space:nowrap; }
   #ptip .bot { display:flex; align-items:center; justify-content:space-between; height:44px; margin-top:5.5px; }
   #ptip .pr { font-weight:800; line-height:44px; font-size:35px; letter-spacing:-.005em; white-space:nowrap; } #ptip .pr span { font-size:15.5px; font-weight:700; color:#484848; }
@@ -284,7 +284,7 @@ function pickProd(ev, force) { if (FLY) return null; const now = performance.now
   return best.object; }
 const infoOf = o => o === EGGO ? EGGP : PROD[prodOf(o)];
 function hoverProd(o, ev) { if (o !== PH) { if (o) card.innerHTML = tipHTML(infoOf(o)); card.classList.toggle('on', !!o); } PH = o; if (o) OL.objs = o === EGGO ? EGG.objs : [o]; if (!HOV) cv.style.cursor = o ? 'pointer' : '';
-  if (o && ev) { card.style.left = Math.max(8, Math.min(innerWidth - 494, ev.clientX + 20)) + 'px'; card.style.top = Math.max(8, Math.min(innerHeight - 202, ev.clientY + 18)) + 'px'; } }
+  if (o && ev) { card.style.left = Math.max(8, Math.min(innerWidth - (card.offsetWidth || 478) - 16, ev.clientX + 20)) + 'px'; card.style.top = Math.max(8, Math.min(innerHeight - 202, ev.clientY + 18)) + 'px'; } }
 const OL = { rt: null, objs: null, a: 0, sc: new THREE.Scene(), cam: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), white: new THREE.MeshBasicMaterial({ color: 0xffffff }) };
 OL.q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, uniforms: { t: { value: null }, px: { value: new THREE.Vector2() }, a: { value: 0 } },
   vertexShader: 'varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 0., 1.); }',
