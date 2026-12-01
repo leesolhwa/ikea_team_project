@@ -185,7 +185,7 @@
     sub.querySelector('span').textContent = TX.slice(0, n);
     sub.querySelector('i').style.opacity = (n < TX.length || Math.floor(t2 * 2.2) % 2) && exitT == null ? 1 : 0;
     if (head && foot && t2 > 0) {
-      var figW = (foot[1] - head[1]) * .6, sw = sub.offsetWidth, gap = 14;
+      var figW = (foot[1] - head[1]) * .75, sw = sub.offsetWidth, gap = 26;   // 자막(뒤 그림자 포함)이 조캐 팔·몸을 덮지 않게 넉넉히 띄움
       var left = C.side > 0 ? head[0] + figW * .55 + gap : head[0] - figW * .55 - gap - sw;
       left = Math.max(12, Math.min(innerWidth - sw - 12, left));
       sub.style.left = left + 'px'; sub.style.top = (head[1] - 2) + 'px';

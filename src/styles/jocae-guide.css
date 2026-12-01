@@ -14,8 +14,9 @@ html.jocae-ready .caption{bottom:calc(clamp(20px,4vh,52px) + clamp(162px,19vw,29
 #jocae .jc-sub{position:absolute;opacity:0;color:var(--jc-ink);font:500 15px/1.55 Alexandria,Pretendard,sans-serif;letter-spacing:-.01em;white-space:nowrap;
   text-shadow:0 0 1px var(--jc-bg),1px 1px 0 var(--jc-bg),-1px -1px 0 var(--jc-bg),1px -1px 0 var(--jc-bg),-1px 1px 0 var(--jc-bg),
     2px 0 1px var(--jc-bg),-2px 0 1px var(--jc-bg),0 2px 1px var(--jc-bg),0 -2px 1px var(--jc-bg),0 0 6px var(--jc-bg),0 0 10px var(--jc-bg),0 0 16px var(--jc-bg)}
-#jocae .jc-sub::before{content:'';position:absolute;inset:-12px -20px;z-index:-1;border-radius:40px;background:var(--jc-bg);opacity:.78;filter:blur(14px)}
-#jocae .jc-sub b{display:block;font-size:17px;font-weight:700;margin-bottom:3px}
+#jocae .jc-sub::before{content:'';position:absolute;inset:-10px -14px;z-index:-1;border-radius:40px;background:var(--jc-bg);opacity:.78;filter:blur(14px)}
+#jocae .jc-sub b{display:block;font-size:17px;font-weight:700;margin-bottom:3px;color:#ffda00}   /* 조캐 대사는 이케아 옐로(미니맵 체크포인트와 같은 색) */
+html[data-theme=light] #jocae .jc-sub b{color:#0058a3}   /* 밝은 화면에선 노랑이 안 보여 이케아 블루 */
 #jocae .jc-sub i{display:inline-block;width:1.5px;height:15px;margin-left:2px;background:var(--jc-ink);vertical-align:-2px;box-shadow:0 0 0 1px var(--jc-bg)}
 #jocae .jc-cp{position:absolute;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:#FAD917;opacity:0;transform:scale(var(--s,1));box-shadow:0 0 12px 3px rgba(255,218,0,.55)}
 #jocae .jc-cp:after{content:'';position:absolute;inset:-1px;border-radius:50%;border:1.5px solid #FAD917;transform:scale(var(--r,0));opacity:var(--ra,0)}
