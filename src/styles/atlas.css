@@ -128,11 +128,10 @@ body.show-footer .fp-tabbar--main{opacity:0;pointer-events:none}
    --mmh = 미니맵 높이(안쪽 폭 × 31/32.7 + 안쪽 여백·테두리) */
 #minimap-hint{--mmw:clamp(162px,19vw,292px);--mmp:clamp(8px,.9vw,14px);--mmh:calc((var(--mmw) - 2 * var(--mmp)) * .948 + 2 * var(--mmp) + 2px);
   position:absolute;z-index:3;right:clamp(16px,3.2vw,60px);width:var(--mmw);box-sizing:border-box;bottom:calc(clamp(20px,4vh,52px) + var(--mmh) + 6px);margin:0;
-  display:flex;align-items:center;gap:6px;
+  display:block;
   font:400 14px/1.4 Pretendard,"Malgun Gothic",Arial,sans-serif;letter-spacing:-.02em;color:var(--text);text-align:left;pointer-events:none;
   text-shadow:0 0 6px var(--bg),0 0 3px var(--bg),0 0 1px var(--bg);
   transition:opacity .3s,bottom var(--footer-duration,1s) var(--footer-ease,ease)}
-#minimap-hint::before{content:'';flex:none;width:4px;height:4px;border-radius:50%;background:currentColor}   /* 앞에 작은 점(•) */
 /* 마우스를 올린 공간은 옅게 칠해져서 '누를 수 있다'가 바로 보임 */
 #minimap .room-hit:hover{fill:var(--map-accent);fill-opacity:.18}
 body.footer-peek #minimap-hint,body.at-exit #minimap-hint,body:has(dialog[open]) #minimap-hint{opacity:0}
