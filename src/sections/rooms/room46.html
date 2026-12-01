@@ -9,13 +9,13 @@
 html,body{margin:0;height:100%;overflow:hidden;background:#1d2538;touch-action:none;font-family:Pretendard,"Noto Sans KR",system-ui,sans-serif}
 canvas{display:block;outline:none;cursor:grab} canvas:active{cursor:grabbing}
 #fade{position:fixed;inset:0;background:#1d2538;transition:opacity .6s;pointer-events:none}
-.exit{position:fixed;left:14px;top:14px;z-index:30;display:grid;place-items:center;width:44px;height:44px;box-sizing:border-box;border-radius:50%;border:1px solid #fff;background:rgba(255,255,255,.59);color:#45413D;text-decoration:none}
+.exit{position:fixed;left:14px;top:14px;z-index:30;display:grid;place-items:center;width:44px;height:44px;box-sizing:border-box;border-radius:50%;border:1px solid #fff;background:rgba(255,255,255,.59);color:#1f1d1a;text-decoration:none}
 .exit:hover{background:rgba(255,255,255,.8)}
 .exit svg{display:block;transform:rotate(180deg)}   /* 다른 상세페이지와 같은 문 모양 나가기 아이콘 */
 #size{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:30;display:flex;box-sizing:border-box;width:176px;height:44px;border-radius:999px;border:1px solid #fff;font:400 17px/1 Pretendard,sans-serif}
-#size a,#size span{display:grid;place-items:center;box-sizing:border-box;flex:0 0 46%;border-radius:999px;color:#A19D95;text-decoration:none}
-#size a:hover{color:#45413D}   /* 호버: 색 없이 선만 (사용자 요청) */
-#size .on{flex:0 0 calc(54% + 2px);margin:-1px;border:1px solid #fff;background:rgba(255,255,255,.59);color:#45413D}
+#size a,#size span{display:grid;place-items:center;box-sizing:border-box;flex:0 0 46%;border-radius:999px;color:#2f2c28;text-decoration:none}
+#size a:hover{color:#1f1d1a}   /* 호버: 색 없이 선만 (사용자 요청) */
+#size .on{flex:0 0 calc(54% + 2px);margin:-1px;border:1px solid #fff;background:rgba(255,255,255,.59);color:#1f1d1a;font-weight:600}
 #nav{display:none !important;position:fixed;top:64px;left:50%;transform:translateX(-50%);gap:4px;padding:4px;border-radius:999px;background:rgba(14,18,28,.55);backdrop-filter:blur(8px);font:500 12px/1 Pretendard,system-ui,sans-serif;z-index:5;max-width:calc(100vw - 24px);overflow-x:auto;scrollbar-width:none}
 #nav button{all:unset;cursor:pointer;color:rgba(255,255,255,.72);padding:7px 11px;border-radius:999px;white-space:nowrap;transition:background .2s,color .2s}
 #nav button:hover{color:#fff;background:rgba(255,255,255,.1)} #nav button.on{color:#111;background:#fff}
