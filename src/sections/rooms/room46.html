@@ -3,6 +3,7 @@
 <title>IKEA</title><link rel="icon" href="../../../assets/images/common/favicon.ico?v=2" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="../../../assets/images/common/ikea-icon-32.png?v=2"><link rel="apple-touch-icon" href="../../../assets/images/common/ikea-icon-180.png?v=2">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js">
+<link rel="stylesheet" href="room-loading.css">
 <!-- 46평 구운 방 (3D룸 상세페이지): 가구·조명까지 구운 방을 받아 바로 걷기. 나가기 = 메인의 3D룸 방 앞 (같은 창) -->
 <script defer src="../../../src/core/page-exit.js"></script>
 <style>
@@ -23,7 +24,7 @@ canvas{display:block;outline:none;cursor:grab} canvas:active{cursor:grabbing}
 #mm canvas{display:block;cursor:pointer;border-radius:8px}
 @media (max-width:700px){#nav{top:58px;font-size:11px}#nav button{padding:6px 8px}}
 </style></head><body>
-<div id="fade"></div>
+<div id="fade"></div><div id="load"></div><script src="room-loading.js"></script><!-- 로딩 화면 (room-loading.js) -->
 <div id="nav"></div>
 <div id="mm"><canvas id="mmc"></canvas></div>
 <a class="exit" href="../../../index.html?room=3d-room" aria-label="3D 룸 방으로 나가기" title="방으로 나가기"><svg width="26" height="26" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" stroke-linejoin="round" aria-hidden="true"><path d="M17.5007 4.66797H5.83398V21.0013C5.83398 21.6201 6.07982 22.2136 6.5174 22.6512C6.95499 23.0888 7.54848 23.3346 8.16732 23.3346H17.5007M18.6673 10.5013L22.1673 14.0013L18.6673 17.5013M22.1673 14.0013H10.5007"/></svg></a>
@@ -90,7 +91,11 @@ function prep(g) { g.scene.traverse(o => { if (!o.isMesh) return; const s = o.ma
 const fade = document.getElementById('fade');
 function addPart(g) { prep(g); g.scene.traverse(o => { if (/FLOORVAR_화이트/.test(o.name)) o.visible = false; }); scene.add(g.scene); g.scene.updateMatrixWorld(true);
   const col = []; g.scene.traverse(o => { if (o.isMesh && o.visible && !/유리/.test(o.material.name)) col.push(o); }); buildGrid(col); }
-const part = (nm, cb) => loader.load(MODEL_DIR + nm + '.glb', cb, undefined, e => console.error(nm, e));
+// 로딩 화면(RoomLoader, room-loading.js) 진행률: 방 뼈대가 절반, 가구 묶음 5개가 나머지 절반 — 받은 양만큼. 모두 받으면 완성
+const LD_W = { shell: .5, shell_hq: .5 }, LD_GOT = {};
+function ldSet() { if (!window.RoomLoader) return; let s = 0, n = 0; for (const k in LD_GOT) { s += LD_GOT[k] * (LD_W[k] || .1); if (LD_GOT[k] >= 1) n++; } RoomLoader.set(Math.min(1, s)); if (n >= 6) RoomLoader.finish(); }
+const part = (nm, cb) => loader.load(MODEL_DIR + nm + '.glb', g => { LD_GOT[nm] = 1; ldSet(); cb(g); }, e => { if (e.total) { LD_GOT[nm] = Math.max(LD_GOT[nm] || 0, Math.min(.99, e.loaded / e.total)); ldSet(); } }, e => { console.error(nm, e);
+  if (/^shell/.test(nm)) { if (window.RoomLoader) RoomLoader.fail('방을 불러오지 못했어요. 새로고침해 주세요.'); } else { LD_GOT[nm] = 1; ldSet(); } });      // 가구 묶음 하나가 실패해도 로딩 화면은 끝냄
 const GOODGPU = (() => { const q = new URLSearchParams(location.search).get('hq');       // 최고화질(8192) 그림: 그래픽카드가 넉넉한 컴퓨터에서만 (휴대폰·내장그래픽은 4096)
   try { if (/Mobi|Android|iPhone|iPad/.test(navigator.userAgent) || renderer.capabilities.maxTextureSize < 8192) return false; const gl = renderer.getContext(), ex = gl.getExtension('WEBGL_debug_renderer_info'), r = ex ? gl.getParameter(ex.UNMASKED_RENDERER_WEBGL) : '';
     return !/Intel|UHD|Iris|Mali|Adreno|PowerVR|Apple GPU|SwiftShader|llvmpipe|Microsoft Basic/i.test(r); } catch (e) { return false; } })();

@@ -1,0 +1,25 @@
+/* ---- 3D 룸 로딩 화면 (공용: room15.html · room46.html, 스크립트는 room-loading.js) ----
+   피그마 '3d룸 로딩화면': 흰 바탕 · % → 선으로 그려지는 로고 → 순환 문구 · 바닥에서 커서 따라 걷는 조캐
+   #load.rl 로 시작: 페이지에 원래 있던 #load 스타일(배경 사진 등)보다 항상 우선 */
+#load.rl{position:fixed;inset:0;z-index:99;display:grid;place-items:center;margin:0;font-family:Pretendard,"Noto Sans KR",system-ui,sans-serif;font-size:16px;background:#fff;color:#0C3494;overflow:hidden;cursor:default;opacity:1;transition:opacity .7s ease,visibility 0s .7s}
+#load.rl.done{opacity:0;visibility:hidden}
+#load.rl .ld{display:grid;justify-items:center;gap:16px;width:min(420px,90vw);margin-top:-8vh;transition:transform .7s cubic-bezier(.3,0,.2,1)}
+#load.rl.done .ld{transform:scale(1.08)}
+#load.rl .ld-p{margin:0;font-size:20px;font-weight:600;line-height:1.2;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+#load.rl .ld-logo{display:block;width:min(340px,70vw);height:auto;overflow:visible}
+#load.rl .ld-line{fill:none;stroke:#0C3494;stroke-width:3.6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 1;stroke-dashoffset:1}
+#load.rl .ld-guide{fill:none;stroke:#0C3494;stroke-width:1.6;stroke-dasharray:6 10;opacity:.18;transition:opacity .5s ease}   /* 설계도 보조선: 다 그려지면 사라짐 */
+#load.rl.drawn .ld-guide{opacity:0}
+#load.rl .ld-tip{fill:#0C3494;transition:opacity .3s ease}   /* 지금 그리고 있는 펜 끝 */
+#load.rl.drawn .ld-tip{opacity:0}
+#load.rl .ld-msg{position:relative;width:100%;height:1.6em;overflow:hidden;font-size:clamp(14px,4vw,16px);font-weight:500;line-height:1.6;letter-spacing:-.02em;text-align:center;white-space:nowrap}
+#load.rl .ld-msg span{position:absolute;inset:0;transition:transform .45s cubic-bezier(.3,0,.2,1),opacity .45s ease}
+#load.rl .ld-msg span.in{transform:translateY(100%);opacity:0}
+#load.rl .ld-msg span.out{transform:translateY(-100%);opacity:0}
+#load.rl .ld-msg span.win{font-weight:700;font-size:18px;color:#0C3494}
+#load.rl.fail .ld-msg{color:#c0262d}
+#load.rl .ld-jocae{position:absolute;left:0;top:0;pointer-events:none;will-change:transform}
+#load.rl .ld-jocae .jf,#load.rl .ld-jocae .jb{position:absolute;inset:0;transform-origin:50% 93%}
+#load.rl .ld-jocae img{position:absolute;inset:0;width:100%;height:100%;opacity:0;user-select:none;-webkit-user-drag:none}
+#load.rl .ld-jocae img.on{opacity:1}
+@media (prefers-reduced-motion:reduce){#load.rl .ld-msg span,#load.rl .ld{transition:none}}
