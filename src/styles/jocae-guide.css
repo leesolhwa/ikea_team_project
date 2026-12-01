@@ -7,7 +7,9 @@
 #jocae{--jc-bg:#030817;--jc-ink:#f2f3f7;position:fixed;inset:0;pointer-events:none;z-index:6;display:none}
 html[data-theme=light] #jocae{--jc-bg:#ffffff;--jc-ink:#101e40}
 #jocae.on{display:block}
-html.jocae-on .cap-desc{display:none}                      /* 설명글은 조캐 자막이 대신 말함. 자리까지 없애서 방 제목이 원래 하단 위치에 붙어 있게 */
+html.jocae-ready .cap-desc{display:none}                   /* 설명글은 조캐 자막이 대신 말함 */
+/* 방 제목 글자 밑선(베이스라인)을 미니맵 아래 테두리와 같은 높이에. 0.15em = 제목 줄 상자에서 베이스라인 아래 남는 여백 */
+html.jocae-ready .caption{bottom:calc(clamp(20px,4vh,52px) - clamp(54px,7.6vw,126px)*.15)}
 /* 자막: 글자 뒤에 장면 바탕색 그림자를 두껍게 깔아 선 그림 위에서도 또렷하게 */
 #jocae .jc-sub{position:absolute;opacity:0;color:var(--jc-ink);font:500 15px/1.55 Alexandria,Pretendard,sans-serif;letter-spacing:-.01em;white-space:nowrap;
   text-shadow:0 0 1px var(--jc-bg),1px 1px 0 var(--jc-bg),-1px -1px 0 var(--jc-bg),1px -1px 0 var(--jc-bg),-1px 1px 0 var(--jc-bg),
@@ -18,4 +20,5 @@ html.jocae-on .cap-desc{display:none}                      /* 설명글은 조�
 #jocae .jc-cp{position:absolute;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:#FAD917;opacity:0;transform:scale(var(--s,1));box-shadow:0 0 12px 3px rgba(255,218,0,.55)}
 #jocae .jc-cp:after{content:'';position:absolute;inset:-1px;border-radius:50%;border:1.5px solid #FAD917;transform:scale(var(--r,0));opacity:var(--ra,0)}
 .jc-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-@media(max-width:700px){#jocae{display:none!important}html.jocae-on .cap-desc{display:block}}
+@media(max-width:700px){#jocae{display:none!important}html.jocae-ready .cap-desc{display:block}html.jocae-ready .caption{bottom:clamp(50px,9vh,100px)}}
+@media(max-width:600px){html.jocae-ready .caption{bottom:clamp(169px,43vw,206px)}}   /* 좁은 화면은 원래 위치 그대로 */

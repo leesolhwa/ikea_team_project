@@ -15,7 +15,6 @@
 (function () {
   'use strict';
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  var IMG = './assets/images/common/jocae-guide/';
   var DESC = {"about": "이케아의 브랜드/경영철학에 대한 소개입니다.", "ikea-ps": "이케아 시즌/컬렉션을 소개합니다.", "3d-room": "이케아 제품을 3D Room을 통해 실제로 둘러볼 수 있습니다.", "store-family": "이케아 매장 안내와 패밀리 멤버십에 대한 안내입니다.", "restaurant": "이케아에서 판매하는 요리를 소개합니다."};
 
   /* 방별 동선
@@ -26,49 +25,50 @@
      side : 자막을 조캐 오른쪽(1) / 왼쪽(-1)에 */
   var ROOMS = {
     'about': {
-      l1: 'Hej! 우리 집에 온 걸 환영해요',
-      hide: [6.95, 0, 10.5], peek: [7.44, 0, 10.62],                         // 소파 등받이 뒤 → 오른쪽 팔걸이 옆으로 빼꼼
-      path: [[7.44, 0, 10.62], [7.52, 0, 11.35], [7.36, 0, 12.3], [6.45, 0, 12.7]],   // 팔걸이 옆을 돌아 소파 앞 러그로
+      l1: 'Hej! 우리 집에 온 걸 환영해요', pose: '11-welcome',
+      hide: [6.95, 0, 10.5], peek: [7.9, 0, 10.8],                         // 소파 등받이 뒤 → 오른쪽 팔걸이 옆으로 빼꼼
+      path: [[7.9, 0, 10.8], [7.8, 0, 11.45], [7.36, 0, 12.3], [6.45, 0, 12.7]],   // 팔걸이 옆을 돌아 소파 앞 러그로
       exit: [[6.45, 0, 12.7], [7.3, 0, 12.35], [8.3, 0, 11.4], [9.2, 0, 10.2], [9.7, 0, 8.6]],   // 오른쪽 통로로 (낮은 스툴 피해서)
       side: -1
     },
     'ikea-ps': {
-      l1: '여기는 쇼룸이에요, 천천히 둘러봐요',
-      hide: [6.22, 0, 2.72], peek: [6.66, 0, 2.27],                          // 의자 등받이 뒤 → 오른쪽 끝으로 빼꼼
-      path: [[6.66, 0, 2.27], [7.85, 0, 2.2], [8.02, 0, 2.58], [7.42, .38, 2.76]],   // 의자 뒤로 지나 앞쪽으로 돌아 좌판 위에 폴짝
+      l1: '여기는 쇼룸이에요, 천천히 둘러봐요', pose: '09-present-right',
+      hide: [6.22, 0, 2.72], peek: [6.86, 0, 2.06],                          // 의자 등받이 뒤 → 오른쪽 끝으로 빼꼼
+      path: [[6.86, 0, 2.06], [7.85, 0, 2.2], [8.02, 0, 2.58], [7.42, .38, 2.76]],   // 의자 뒤로 지나 앞쪽으로 돌아 좌판 위에 폴짝
       exit: [[7.42, .38, 2.76], [8.15, 0, 2.5], [9.2, 0, 1.7], [10.3, 0, 1.0], [11.4, 0, .4]],   // 오른쪽 안쪽 통로로
       side: 1
     },
     '3d-room': {
-      l1: '여기는 제 침실이에요',
-      hide: [16.85, -.06, .8], peek: [16.85, .16, .84],                       // 침대 너머(먼 쪽) 뒤에 숨어 있다가 까치발로 빼꼼
-      path: [[16.85, .16, .84], [16.75, .82, 1.5], [16.25, .82, 3.05]],        // 침대 위로 폴짝 올라와 이불 위를 걸어 앞으로
+      l1: '여기는 제 침실이에요', pose: '13-point-up',
+      hide: [16.85, 0, .8], peek: [16.85, .62, .9],                       // 침대 너머(먼 쪽) 뒤에 숨어 있다가 까치발로 빼꼼
+      path: [[16.85, .62, .9], [16.75, .82, 1.5], [16.25, .82, 3.05]],        // 침대 위로 폴짝 올라와 이불 위를 걸어 앞으로
       exit: [[16.25, .82, 3.05], [17.1, .82, 3.3], [17.85, 0, 3.95], [18.9, 0, 4.4], [20.2, 0, 4.8]],
       side: 1
     },
     'store-family': {
-      l1: '여기는 패밀리 라운지예요',
-      hide: [23.75, 0, 9.0], peek: [23.05, 0, 9.18],                          // 소파 등받이 뒤 → 왼쪽 팔걸이 옆으로 빼꼼
-      path: [[23.05, 0, 9.18], [22.95, 0, 10.0], [23.3, 0, 10.6], [24.05, 0, 10.85]],   // 잡지꽂이 옆으로
+      l1: '여기는 패밀리 라운지예요', pose: '01-marine',
+      hide: [23.75, 0, 9.0], peek: [22.72, 0, 9.7],                          // 소파 등받이 뒤 → 왼쪽 팔걸이 옆으로 빼꼼
+      path: [[22.72, 0, 9.7], [22.95, 0, 10.15], [23.3, 0, 10.6], [24.05, 0, 10.85]],   // 잡지꽂이 옆으로
       exit: [[24.05, 0, 10.85], [23.0, 0, 11.0], [22.1, 0, 11.3], [21.3, 0, 11.9]],
       side: 1
     },
     'restaurant': {
-      l1: '배고프죠? 여기는 키친이에요',
-      hide: [24.16, 0, 1.99], peek: [23.55, 0, 2.06],                          // 오른쪽 기둥 뒤 → 왼쪽으로 빼꼼
-      path: [[23.55, 0, 2.06], [23.12, 0, 2.2], [23.12, 0, 3.3], [22.4, 0, 3.6], [21.3, 0, 3.8]],   // 식탁 끝과 기둥 사이로 빠져나와 제목 옆으로
+      l1: '배고프죠? 여기는 키친이에요', pose: '09-present-right',
+      hide: [24.16, 0, 1.99], peek: [23.2, 0, 2.13],                          // 오른쪽 기둥 뒤 → 왼쪽으로 빼꼼
+      path: [[23.2, 0, 2.13], [23.12, 0, 2.2], [23.12, 0, 3.3], [22.4, 0, 3.6], [21.3, 0, 3.8]],   // 식탁 끝과 기둥 사이로 빠져나와 제목 옆으로
       exit: [[21.3, 0, 3.8], [22.6, 0, 3.7], [23.9, 0, 3.45], [25.0, 0, 2.8], [26.2, 0, 2.2]],   // 기둥 앞을 지나 오른쪽 벽 뒤로
       side: 1
     }
   };
-  var SIZE = .66;                    // 조캐 키(m). 소파 등받이보다 조금 작게
+  var SIZE = .42;                    // 조캐 키(m). 가구 사이를 구경하는 작은 조캐 (소파 좌판 높이 정도)
   var SC_EXIT = .75;                 // 스크롤 후 실제 방 이동까지 기다리는 시간(조캐가 먼저 뛰어감)
   var WALK = 1.05, RUN = 3.4;        // 걷기·뛰기 속도(m/s)
   var STRIDE = .62;                  // 걷기 그림 8장이 한 바퀴 도는 동안 나아가는 거리(m) → 발이 미끄러지지 않게
-  var SPR = {                        // 그림 정보: 한 장의 가로/세로 비, 발바닥이 그림 아래에서 얼마나 떠 있는지
-    walk: { frames: 8, aspect: (1315 / 8) / 180, foot: .01 },
-    pose: { frames: 1, aspect: 153 / 212, foot: .035 }
-  };
+  // 그림: 푸터 조캐와 같은 원본 벡터 시안(assets/images/common/jocae). 걷기 8장 + 방별 말하는 포즈
+  var SRC = './assets/images/common/jocae/';
+  var WALKS = ['walk-1', 'walk-2', 'walk-3', 'walk-4', 'walk-5', 'walk-6', 'walk-7', 'walk-8'];
+  var TW = 1024, TH = 1120;          // 벡터를 이 크기로 또렷하게 그려 씀(원본 512×560의 2배)
+  var SPR = {};                      // 이름 → {tex, top, bottom} (픽셀, 위·아래 끝)
 
   // ── 화면 요소(자막·체크포인트) ─────────────────────────────
   var root = document.createElement('div');
@@ -132,7 +132,7 @@
   }
 
   // ── 3D 판(조캐 그림) 그리기 ─────────────────────────────────
-  var G = null, imgs = {}, world = null;
+  var G = null, world = null;
   function setupGL(gl) {
     function sh(type, src) { var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(s)); return s; }
     var pr = gl.createProgram();
@@ -143,25 +143,16 @@
       'vec2 q=vec2((x*roll.x-y*roll.y)*lens.x,(x*roll.y+y*roll.x)*lens.y);' +
       'if(barrel>0.&&z>.05){vec2 n=q/z;float r2=dot(n*vec2(lens.y/lens.x,1.),n*vec2(lens.y/lens.x,1.))*.5;q=n*(1.+barrel*r2)*z;}' +
       'vUv=uv;gl_Position=vec4(q,(z-.02)*1.002-0.08008,z);}'));
-    // 그림의 어두운 몸 = 장면 바탕색, 밝은 선 = 선 색 → 불 켜기(밝은 화면)에서도 장면과 같은 선화처럼 보임
+    // 그림의 몸(파란색·빈 곳) = 장면 바탕색, 흰 선 = 선 색. 번짐(글로우) 없이 원본 선 그대로 → 불 켜기(밝은 화면)에서도 장면과 같은 선화처럼 보임
     gl.attachShader(pr, sh(gl.FRAGMENT_SHADER,
-      'precision mediump float;uniform sampler2D tex;uniform vec3 paper;uniform vec3 ink;uniform float alpha;varying vec2 vUv;' +
+      'precision mediump float;uniform sampler2D tex;uniform vec3 paper;uniform vec3 ink;uniform float alpha;uniform float level;varying vec2 vUv;' +
       'void main(){vec4 c=texture2D(tex,vUv);if(c.a<.04)discard;float l=dot(c.rgb,vec3(.299,.587,.114));' +
-      'gl_FragColor=vec4(mix(paper,ink,smoothstep(.12,.7,l)),c.a*alpha);}'));
+      'gl_FragColor=vec4(mix(paper,ink,smoothstep(.45,.9,l)*level),c.a*alpha);}'));
     gl.linkProgram(pr);
     if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(pr));
     var u = {};
-    ['eye', 'rot', 'lens', 'roll', 'barrel', 'tex', 'paper', 'ink', 'alpha'].forEach(function (n) { u[n] = gl.getUniformLocation(pr, n); });
-    var tex = {};
-    Object.keys(imgs).forEach(function (k) {
-      var t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
-      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, imgs[k]);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      tex[k] = t;
-    });
-    G = { pr: pr, u: u, tex: tex, pos: gl.getAttribLocation(pr, 'pos'), uv: gl.getAttribLocation(pr, 'uv'), buf: gl.createBuffer() };
+    ['eye', 'rot', 'lens', 'roll', 'barrel', 'tex', 'paper', 'ink', 'alpha', 'level'].forEach(function (n) { u[n] = gl.getUniformLocation(pr, n); });
+    G = { pr: pr, u: u, tex: {}, pos: gl.getAttribLocation(pr, 'pos'), uv: gl.getAttribLocation(pr, 'uv'), buf: gl.createBuffer() };
   }
   var FIG = null;   // 이번 프레임에 그릴 조캐: {p:[x,y,z], sprite, frame, flip, tilt, alpha, h}
   var lastDraw = 0, off = false;   // WebGL 없이 그리는 컴퓨터면(장면이 overlay를 안 부름) 조캐를 끄고 원래 설명글을 보여 줌
@@ -169,14 +160,25 @@
     V0 = c; lastDraw = performance.now();
     if (!state) return;
     tick(performance.now(), c);
-    if (!FIG || FIG.alpha <= 0 || !imgs.walk || !imgs.pose) return;
+    if (!FIG || FIG.alpha <= 0 || !SPR[FIG.sprite] || !SPR['walk-1']) return;
     if (!G) { try { setupGL(gl); } catch (e) { console.warn('[jocae-guide]', e); window.AtlasOverlay = null; return; } }
-    var S = SPR[FIG.sprite], h = FIG.h, w = h * S.aspect, cam = c.cam;
+    var S = SPR[FIG.sprite], cam = c.cam;
+    if (!G.tex[FIG.sprite]) {   // 처음 쓰는 그림이면 그때 GPU로 올림
+      var t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, S.canvas);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      G.tex[FIG.sprite] = t;
+    }
+    // 모든 그림을 같은 축척으로: 걷기 1번 그림의 머리~발 높이 = 조캐 키(FIG.h)
+    var W1 = SPR['walk-1'], mpp = FIG.h / (W1.bottom - W1.top), h = TH * mpp, w = TW * mpp;
+    var footPx = /^walk/.test(FIG.sprite) ? W1.bottom : S.bottom;   // 걷기는 공통 발 높이(발 드는 동작 유지)
     // 화면을 정면으로 보는 세로 판(카메라 오른쪽 방향 rx,rz). 기울기(tilt)는 발 기준으로 판 안에서 회전
     var rx = Math.cos(cam.yaw), rz = Math.sin(cam.yaw), ca = Math.cos(FIG.tilt), sa = Math.sin(FIG.tilt);
-    var f = FIG.frame, u0 = f / S.frames, u1 = (f + 1) / S.frames;
-    if (FIG.flip < 0) { var tmp = u0; u0 = u1; u1 = tmp; }
-    var base = -S.foot * h, P = FIG.p, data = [];
+    var u0 = 0, u1 = 1;
+    if (FIG.flip < 0) { u0 = 1; u1 = 0; }
+    var base = -(TH - footPx) * mpp, P = FIG.p, data = [];
     [[-.5, 0, u0, 1], [.5, 0, u1, 1], [-.5, 1, u0, 0], [.5, 1, u1, 0]].forEach(function (k) {
       var a = k[0] * w, b = base + k[1] * h, sx = a * ca - b * sa, syy = a * sa + b * ca;
       data.push(P[0] + rx * sx, P[1] + syy, P[2] + rz * sx, k[2], k[3]);
@@ -192,8 +194,9 @@
     gl.uniform1f(G.u.barrel, c.barrel || 0);
     var dark = c.light < .5;
     gl.uniform3fv(G.u.paper, c.paper);
-    if (dark) gl.uniform3f(G.u.ink, 1, 1, .86); else gl.uniform3fv(G.u.ink, c.ink);   // 어두울 땐 살짝 노란 흰 선(원래 그림 색)
+    if (dark) gl.uniform3f(G.u.ink, 1, 1, 1); else gl.uniform3fv(G.u.ink, c.ink);   // 어두울 땐 원본 시안 그대로 흰 선, 밝을 땐 장면 선 색
     gl.uniform1f(G.u.alpha, FIG.alpha);
+    gl.uniform1f(G.u.level, dark ? FIG.level : .45 + .55 * FIG.level);   // 밝은 화면은 선이 너무 흐려지지 않게 덜 줄임
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, G.tex[FIG.sprite]); gl.uniform1i(G.u.tex, 0);
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(false);
     gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
@@ -230,7 +233,7 @@
       cp.style.setProperty('--s', 1 + bo * 1.4); cp.style.setProperty('--r', eo(q1) * 3.2); cp.style.setProperty('--ra', 1 - q1);
     } else cp.style.opacity = 0;
 
-    var p, sprite = 'walk', frame = 0, flip = lastFlip, tilt = 0, alpha = 1, h = SIZE, moving = false, d = null, talk = false;
+    var p, sprite = 'walk-1', frame = 0, flip = lastFlip, tilt = 0, alpha = 1, h = SIZE, moving = false, d = null, talk = false;
     var exitT = state.exitAt == null ? null : T - state.exitAt;
     if (T < PL.start) { FIG = null; sub.style.opacity = 0; return; }
     if (exitT != null) {
@@ -267,15 +270,18 @@
     } else {
       // 서서 인사 + 자막. 자막 쪽을 바라봄
       p = C.path[C.path.length - 1].slice();
-      sprite = 'pose'; talk = true;
-      flip = C.side > 0 ? -1 : 1;
+      sprite = C.pose; talk = true;
+      flip = C.side > 0 ? 1 : -1;               // 원본 포즈는 오른쪽을 봄 → 자막 쪽을 보게
       var ts = T - PL.walkEnd;
       var land = Math.sin(seg(ts, 0, .22) * Math.PI);     // 멈출 때 살짝 들썩
       h = SIZE * (1 + .035 * land);
       tilt = Math.sin(ts * 1.6) * .012;                     // 숨쉬듯 아주 조금
     }
     lastFlip = flip;
-    FIG = { p: p, sprite: sprite, frame: frame, flip: flip, tilt: tilt, alpha: alpha, h: h };
+    if (sprite === 'walk-1') sprite = WALKS[frame];
+    // 밝기: 빼꼼 나올 때만 또렷하게(눈에 띄게), 걸어 나오면서부터는 절반 정도로 차분하게 (HEJ! 네온보다 약하게)
+    var level = exitT != null ? .5 : T < PL.peekEnd ? 1 : T < PL.lookEnd ? 1 - .5 * eio(seg(T, PL.lookEnd - .35, PL.lookEnd)) : .5;
+    FIG = { p: p, sprite: sprite, frame: frame, flip: flip, tilt: tilt, alpha: alpha, h: h, level: level };
     state.last = { p: p.slice(), flip: flip };
 
     // ③ 조캐 옆 두 줄 자막 (설명은 타자 치듯). 조캐 머리 옆에 붙어서 같이 움직임
@@ -288,7 +294,7 @@
     sub.querySelector('span').textContent = TX.slice(0, n);
     sub.querySelector('i').style.opacity = (n < TX.length || Math.floor(tt * 2.2) % 2) && exitT == null ? 1 : 0;
     if (head && foot && showSub) {
-      var figW = (foot[1] - head[1]) / .93 * SPR.pose.aspect;
+      var figW = (foot[1] - head[1]) * .6;
       var sw = sub.offsetWidth, gap = 16;
       var left = C.side > 0 ? head[0] + figW * .55 + gap : head[0] - figW * .55 - gap - sw;
       left = Math.max(12, Math.min(innerWidth - sw - 12, left));
@@ -305,7 +311,7 @@
     raf = 0;
     if (!state) return;
     if (typeof schedule === 'function') schedule();   // 조캐가 움직이는 동안 장면을 계속 다시 그림
-    if (performance.now() - state.t0 > 1200 && performance.now() - lastDraw > 1000) { off = true; stop(); return; }
+    if (performance.now() - state.t0 > 1200 && performance.now() - lastDraw > 1000) { off = true; document.documentElement.classList.remove('jocae-ready'); stop(); return; }
     raf = requestAnimationFrame(loop);
   }
   function play(id) {
@@ -356,12 +362,34 @@
     } catch (e) { return false; }
   }
 
+  // 벡터 그림을 2배 크기로 그리고, 몸 안쪽(비어 있는 곳)을 채워서 뒤의 장면 선이 비치지 않게 함
+  function prep(img) {
+    var c = document.createElement('canvas'); c.width = TW; c.height = TH;
+    var x = c.getContext('2d'); x.drawImage(img, 0, 0, TW, TH);
+    var d = x.getImageData(0, 0, TW, TH), a = d.data, n = TW * TH, out = new Uint8Array(n), q = new Int32Array(n), qn = 0, i, k;
+    function push(j) { if (!out[j] && a[j * 4 + 3] < 128) { out[j] = 1; q[qn++] = j; } }
+    for (i = 0; i < TW; i++) { push(i); push((TH - 1) * TW + i); }
+    for (i = 0; i < TH; i++) { push(i * TW); push(i * TW + TW - 1); }
+    while (qn) { k = q[--qn]; var xx = k % TW; if (xx > 0) push(k - 1); if (xx < TW - 1) push(k + 1); if (k >= TW) push(k - TW); if (k < n - TW) push(k + TW); }
+    var top = TH, bottom = 0;
+    for (k = 0; k < n; k++) {
+      var al = a[k * 4 + 3];
+      if (!out[k] && al < 255) { var f = al / 255; a[k * 4] *= f; a[k * 4 + 1] *= f; a[k * 4 + 2] *= f; a[k * 4 + 3] = 255; }   // 안쪽: 검은 바탕 위에 선을 얹은 것처럼
+      if (al > 128) { var row = (k / TW) | 0; if (row < top) top = row; if (row > bottom) bottom = row; }
+    }
+    x.putImageData(d, 0, 0);
+    return { canvas: c, top: top, bottom: bottom };
+  }
+
   function init() {
     world = document.getElementById('world');
     if (!world || typeof rooms === 'undefined') return;
     document.body.appendChild(root); document.body.appendChild(live);
-    ['walk', 'pose'].forEach(function (k) { var im = new Image(); im.onload = function () { imgs[k] = im; }; im.src = IMG + k + '.png'; });
+    var names = WALKS.slice();
+    Object.keys(ROOMS).forEach(function (k) { if (names.indexOf(ROOMS[k].pose) < 0) names.push(ROOMS[k].pose); });
+    names.forEach(function (k) { var im = new Image(); im.onload = function () { SPR[k] = prep(im); }; im.src = SRC + k + '.svg'; });
     window.AtlasOverlay = overlay;
+    document.documentElement.classList.add('jocae-ready');   // 설명글 대신 조캐 자막을 쓰는 상태 (제목 위치도 이에 맞춤)
     window.addEventListener('wheel', intercept, { capture: true, passive: false });
     window.addEventListener('keydown', intercept, true);
     var lastKey = '';
