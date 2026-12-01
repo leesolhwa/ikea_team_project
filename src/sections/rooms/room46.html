@@ -3,36 +3,34 @@
 <title>IKEA</title><link rel="icon" href="../../../assets/images/common/favicon.ico?v=2" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="../../../assets/images/common/ikea-icon-32.png?v=2"><link rel="apple-touch-icon" href="../../../assets/images/common/ikea-icon-180.png?v=2">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js">
+<link rel="stylesheet" href="room-loading.css">
 <!-- 46평 구운 방 (3D룸 상세페이지): 가구·조명까지 구운 방을 받아 바로 걷기. 나가기 = 메인의 3D룸 방 앞 (같은 창) -->
 <script defer src="../../../src/core/page-exit.js"></script>
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#1d2538;touch-action:none;font-family:Pretendard,"Noto Sans KR",system-ui,sans-serif}
 canvas{display:block;outline:none;cursor:grab} canvas:active{cursor:grabbing}
 #fade{position:fixed;inset:0;background:#1d2538;transition:opacity .6s;pointer-events:none}
-.exit,#size{background:transparent;border:1.5px solid rgba(255,255,255,.95);color:#fff}   /* 칠·그림자 없이 흰 선 테두리만 */
-.exit{position:fixed;left:14px;top:14px;z-index:30;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;text-decoration:none;transition:background .2s}
-.exit:hover{background:rgba(255,255,255,.22)}
+.exit{position:fixed;left:14px;top:14px;z-index:30;display:grid;place-items:center;width:44px;height:44px;box-sizing:border-box;border-radius:50%;border:1px solid #fff;background:rgba(255,255,255,.59);color:#1f1d1a;text-decoration:none}
+.exit:hover{background:rgba(255,255,255,.8)}
 .exit svg{display:block;transform:rotate(180deg)}   /* 다른 상세페이지와 같은 문 모양 나가기 아이콘 */
-#size{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:30;display:flex;padding:0;border-radius:999px;font:500 15px/1 Pretendard,sans-serif}   /* 16평·46평 토글 */
-#size a,#size span{display:block;border-radius:999px;padding:12px 26px;margin:-1.5px;color:#fff;text-decoration:none;border:1.5px solid transparent;transition:background .2s}
-#size a:hover{background:rgba(255,255,255,.2)}
-#size .on{background:rgba(240,238,233,.86);border-color:#fff;color:#161616;font-weight:700}   /* 고른 쪽: 밝게 채우고 굵은 글씨 */
+#size{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:30;display:flex;box-sizing:border-box;width:176px;height:44px;border-radius:999px;border:1px solid #fff;font:400 17px/1 Pretendard,sans-serif}
+#size a,#size span{display:grid;place-items:center;box-sizing:border-box;flex:0 0 46%;border-radius:999px;color:#fff;text-decoration:none}
+#size a:hover{background:rgba(255,255,255,.18)}   /* 호버: 색 없이 선만 (사용자 요청) */
+#size .on{flex:0 0 calc(54% + 2px);margin:-1px;border:1px solid #fff;background:rgba(255,255,255,.59);color:#1f1d1a;font-weight:600}
 #nav{display:none !important;position:fixed;top:64px;left:50%;transform:translateX(-50%);gap:4px;padding:4px;border-radius:999px;background:rgba(14,18,28,.55);backdrop-filter:blur(8px);font:500 12px/1 Pretendard,system-ui,sans-serif;z-index:5;max-width:calc(100vw - 24px);overflow-x:auto;scrollbar-width:none}
 #nav button{all:unset;cursor:pointer;color:rgba(255,255,255,.72);padding:7px 11px;border-radius:999px;white-space:nowrap;transition:background .2s,color .2s}
 #nav button:hover{color:#fff;background:rgba(255,255,255,.1)} #nav button.on{color:#111;background:#fff}
 #mm{position:fixed;right:14px;bottom:14px;z-index:5}   /* 뒤 판 없이 지도만 */
 #mm canvas{display:block;cursor:pointer;border-radius:8px}
-#keys{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:5;display:flex;align-items:flex-end;gap:26px;pointer-events:none}   /* 조작 안내: WASD로 걷기, 마우스로 둘러보기 */
-#keys img{display:block;height:58px;width:auto}
 #eggf{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:50;background:transparent;visibility:hidden;pointer-events:none} #eggf.on{visibility:visible;pointer-events:auto}
 @media (max-width:700px){#keys{display:none}}
 @media (max-width:700px){#nav{top:58px;font-size:11px}#nav button{padding:6px 8px}}
 </style></head><body>
-<div id="fade"></div>
+<div id="fade"></div><div id="load"></div><script src="room-loading.js"></script><!-- 로딩 화면 (room-loading.js) -->
 <div id="nav"></div>
 <div id="mm"><canvas id="mmc"></canvas></div>
-<div id="keys" aria-hidden="true"><img src="../../../assets/images/rooms/46/wasd.png" alt=""><img src="../../../assets/images/rooms/46/mouse.png" alt=""></div>
 <a class="exit" href="../../../index.html?room=3d-room" aria-label="3D 룸 방으로 나가기" title="방으로 나가기"><svg width="26" height="26" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" stroke-linejoin="round" aria-hidden="true"><path d="M17.5007 4.66797H5.83398V21.0013C5.83398 21.6201 6.07982 22.2136 6.5174 22.6512C6.95499 23.0888 7.54848 23.3346 8.16732 23.3346H17.5007M18.6673 10.5013L22.1673 14.0013L18.6673 17.5013M22.1673 14.0013H10.5007"/></svg></a>
+<style>#keys{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:25;display:flex;align-items:flex-end;gap:26px;pointer-events:none}#keys img{display:block;height:64px;width:auto}</style><div id="keys" aria-hidden="true"><img src="../../../assets/images/rooms/guide-wasd.png" alt=""><img src="../../../assets/images/rooms/guide-mouse.png" alt=""></div>
 <nav id="size" aria-label="평수 선택"><a href="./room15.html" onclick="event.preventDefault();location.replace(this.href)">16평</a><span class="on" aria-current="page">46평</span></nav>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
@@ -99,7 +97,11 @@ const fade = document.getElementById('fade');
 let LOADT = performance.now();      // 마지막으로 집 조각을 불러온 때 (불러오는 동안의 끊김을 '느린 컴퓨터'로 착각하지 않게)
 function addPart(g) { LOADT = performance.now(); prep(g); g.scene.traverse(o => { if (/FLOORVAR_화이트/.test(o.name)) o.visible = false; }); scene.add(g.scene); g.scene.updateMatrixWorld(true);
   const col = []; g.scene.traverse(o => { if (o.isMesh && o.visible && !/유리/.test(o.material.name)) col.push(o); }); buildGrid(col); }
-const part = (nm, cb) => loader.load(MODEL_DIR + nm + '.glb', cb, undefined, e => console.error(nm, e));
+// 로딩 화면(RoomLoader, room-loading.js) 진행률: 방 뼈대가 절반, 가구 묶음 5개가 나머지 절반 — 받은 양만큼. 모두 받으면 완성
+const LD_W = { shell: .5, shell_hq: .5 }, LD_GOT = {};
+function ldSet() { if (!window.RoomLoader) return; let s = 0, n = 0; for (const k in LD_GOT) { s += LD_GOT[k] * (LD_W[k] || .1); if (LD_GOT[k] >= 1) n++; } RoomLoader.set(Math.min(1, s)); if (n >= 6) RoomLoader.finish(); }
+const part = (nm, cb) => loader.load(MODEL_DIR + nm + '.glb', g => { LD_GOT[nm] = 1; ldSet(); cb(g); }, e => { if (e.total) { LD_GOT[nm] = Math.max(LD_GOT[nm] || 0, Math.min(.99, e.loaded / e.total)); ldSet(); } }, e => { console.error(nm, e);
+  if (/^shell/.test(nm)) { if (window.RoomLoader) RoomLoader.fail('방을 불러오지 못했어요. 새로고침해 주세요.'); } else { LD_GOT[nm] = 1; ldSet(); } });      // 가구 묶음 하나가 실패해도 로딩 화면은 끝냄
 const GOODGPU = (() => { const q = new URLSearchParams(location.search).get('hq');       // 최고화질(8192) 그림: 그래픽카드가 넉넉한 컴퓨터에서만 (휴대폰·내장그래픽은 4096)
   try { if (/Mobi|Android|iPhone|iPad/.test(navigator.userAgent) || renderer.capabilities.maxTextureSize < 8192) return false; const gl = renderer.getContext(), ex = gl.getExtension('WEBGL_debug_renderer_info'), r = ex ? gl.getParameter(ex.UNMASKED_RENDERER_WEBGL) : '';
     return !/Intel|UHD|Iris|Mali|Adreno|PowerVR|Apple GPU|SwiftShader|llvmpipe|Microsoft Basic/i.test(r); } catch (e) { return false; } })();
@@ -260,16 +262,16 @@ function blurRender() { const want = 0;      // 방 이동 중 흐림 효과는 
 let PROD = {}, PH = null, pickAt = 0; fetch('./room46-products.json').then(r => r.json()).then(j => { PROD = j; }).catch(() => {});
 const prodOf = o => { const m = /^방_IK_(D\d{3})/.exec(o.name); return m && PROD[m[1]] ? m[1] : null; };
 const tipCss = document.createElement('style'); tipCss.textContent = `
-  #ptip { position:fixed; z-index:20; pointer-events:none; box-sizing:border-box; width:478px; height:192px; display:flex; background:#fff; color:#111; border-radius:20px; overflow:hidden; box-shadow:0 14px 40px rgba(0,0,0,.14), 0 2px 8px rgba(0,0,0,.07); font-family:'Pretendard', 'Noto Sans KR', system-ui, sans-serif; font-size:15.5px; opacity:0; transform:translateY(8px) scale(.97); transition:opacity .16s ease, transform .2s cubic-bezier(.2,.9,.3,1.2); visibility:hidden; }
+  #ptip { position:fixed; z-index:20; pointer-events:none; box-sizing:border-box; width:max-content; min-width:478px; max-width:calc(100vw - 16px); height:192px; display:flex; background:#fff; color:#111; border-radius:20px; overflow:hidden; box-shadow:0 14px 40px rgba(0,0,0,.14), 0 2px 8px rgba(0,0,0,.07); font-family:'Pretendard', 'Noto Sans KR', system-ui, sans-serif; font-size:15.5px; opacity:0; transform:translateY(8px) scale(.97); transition:opacity .16s ease, transform .2s cubic-bezier(.2,.9,.3,1.2); visibility:hidden; }
   #ptip.on { opacity:1; transform:none; visibility:visible; }
   #ptip * { box-sizing:border-box; margin:0; }
   #ptip .pic { width:161px; flex:none; background:#f3f2ee; display:grid; place-items:center; } #ptip .pic svg { width:150px; height:128px; display:block; } #ptip .pic img { width:146px; height:146px; display:block; object-fit:contain; mix-blend-mode:multiply; }
-  #ptip .inf { flex:1; min-width:0; padding:13px 22px 0 16px; }
+  #ptip .inf { flex:1 0 auto; min-width:0; padding:13px 22px 0 16px; }
   #ptip .bar { display:flex; align-items:center; justify-content:space-between; height:22px; }
   #ptip .logo { display:block; height:22px; line-height:22px; background:#0058a3; color:#ffdb00; font-weight:900; font-size:15px; letter-spacing:.02em; padding:0 10px; border-radius:99px; }
   #ptip .no { color:#6b6b6b; font-size:15px; line-height:22px; font-weight:400; letter-spacing:.03em; }
-  #ptip .nm { height:32px; line-height:32px; margin-top:9.5px; font-size:26px; font-weight:800; letter-spacing:-.005em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  #ptip .kd { height:22px; line-height:22px; margin-top:1.5px; font-size:15.5px; color:#6b6b6b; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #ptip .nm { height:32px; line-height:32px; margin-top:9.5px; font-size:26px; font-weight:800; letter-spacing:-.005em; white-space:nowrap; }
+  #ptip .kd { height:22px; line-height:22px; margin-top:1.5px; font-size:15.5px; color:#6b6b6b; white-space:nowrap; }
   #ptip .dm { height:22px; line-height:22px; margin-top:1px; font-size:15.5px; color:#6b6b6b; white-space:nowrap; }
   #ptip .bot { display:flex; align-items:center; justify-content:space-between; height:44px; margin-top:5.5px; }
   #ptip .pr { font-weight:800; line-height:44px; font-size:35px; letter-spacing:-.005em; white-space:nowrap; } #ptip .pr span { font-size:15.5px; font-weight:700; color:#484848; }
@@ -315,7 +317,7 @@ function prepEgg(then) { if (EGGF) { if (then) EGGF.ready ? then() : EGGF.wait.p
 addEventListener('keydown', e => { if (e.key === 'Escape' && EGGF && EGGF.ready && EGGF.classList.contains('on')) { try { EGGF.contentWindow.IkeaHistory.close(); } catch (err) {} } });      // 방 쪽에 글쇠 초점이 남아 있어도 ESC로 닫히게
 function openEgg() { for (const k in keys) keys[k] = false; prepEgg(() => { const f = EGGF; if (!f || f.classList.contains('on')) return; f.classList.add('on'); f.contentWindow.IkeaHistory.open(); f.contentWindow.focus(); }); }
 function hoverProd(o, ev) { const isEgg = o === EGGO; if (o !== PH) { if (o && !isEgg) card.innerHTML = tipHTML(infoOf(o)); card.classList.toggle('on', !!o && !isEgg); } PH = o; if (o) OL.objs = o === EGGO ? null : [o]; if (!HOV) cv.style.cursor = o ? 'pointer' : '';
-  if (o && ev) { card.style.left = Math.max(8, Math.min(innerWidth - 494, ev.clientX + 20)) + 'px'; card.style.top = Math.max(8, Math.min(innerHeight - 202, ev.clientY + 18)) + 'px'; } }
+  if (o && ev) { card.style.left = Math.max(8, Math.min(innerWidth - (card.offsetWidth || 478) - 16, ev.clientX + 20)) + 'px'; card.style.top = Math.max(8, Math.min(innerHeight - 202, ev.clientY + 18)) + 'px'; } }
 const OL = { rt: null, objs: null, a: 0, sc: new THREE.Scene(), cam: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), white: new THREE.MeshBasicMaterial({ color: 0xffffff }) };
 OL.q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, uniforms: { t: { value: null }, px: { value: new THREE.Vector2() }, a: { value: 0 } },
   vertexShader: 'varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 0., 1.); }',
@@ -450,8 +452,7 @@ function stepFX(dt) { if (!FX || (!FLOORFX && !REFL.length)) return; fxFrame++; 
   if (performance.now() - LOADT < 8000 || document.hidden) { slow = 0; return; }      // 불러오는 중·직후의 끊김은 세지 않음 (예전엔 이때 반사가 통째로 꺼져 버렸음)
   slow = dt > .03 ? slow + dt : Math.max(0, slow - dt * 2); if (slow > 3) {   /* 33프레임 아래로 3초쯤 이어질 때만 줄임: 바닥 → 거울 순. 중문 유리 반사는 남김 */ slow = 0; if (FLOORFX) { scene.remove(FLOORFX); FLOORFX.dispose(); FLOORFX = null; } else { for (let i = REFL.length - 1; i >= 0; i--) { const r = REFL[i]; if (r.name !== '거울반사') continue; scene.remove(r); r.dispose(); REFL.splice(i, 1); } } } }
 // ---- 조작: 끌어서 둘러보기, WASD·방향키 걷기, Shift 빠르게. 휴대폰: 한 손가락 끌기 = 둘러보기, 두 손가락 대고 있기 = 앞으로
-const keys = {}; addEventListener('keydown', e => { if (/INPUT|TEXTAREA/.test((e.target && e.target.tagName) || '')) return; keys[e.code] = true;
- });
+const keys = {}; addEventListener('keydown', e => { if (/INPUT|TEXTAREA/.test((e.target && e.target.tagName) || '')) return; keys[e.code] = true; });
 addEventListener('keyup', e => { keys[e.code] = false; }); addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 let drag = null, fingers = 0, yawV = 0, slow = 0;
 cv.addEventListener('pointerdown', e => { yawV = 0; if (FLY) return; fingers++; drag = [e.clientX, e.clientY, yaw, pitch]; cv.setPointerCapture(e.pointerId); cv.focus(); });

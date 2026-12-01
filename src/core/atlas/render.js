@@ -132,6 +132,8 @@ function makeRenderer(canvas){
       }
       gl.depthMask(true);gl.disable(gl.BLEND);
     }
+    // 장면 위에 같은 카메라·깊이로 덧그리는 것(조캐 가이드). 가구·벽 뒤에 가면 깊이 버퍼로 자연스럽게 가려짐
+    if(window.AtlasOverlay){window.AtlasOverlay(gl,{cam,eyeY:cam.y||EYE,lens:[focal*h/w,focal],barrel:LENSV[1],paper:back,ink:outline,light});gl.useProgram(program);bindScene();}
   };
 }
 function colors(light){
