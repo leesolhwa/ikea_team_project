@@ -26,10 +26,11 @@ function box(x,y,z,w,h,d,outline=true){
 function rect(x,z,w,d,furniture=true){
   const b={x,z,w,d}; obstacles.push(b); (furniture?footprints:walls).push(b);
 }
-function cylinder(x,y,z,r1,r2,h,n=24){
+function cylinder(x,y,z,r1,r2,h,n=24,open=false){   // open: 아래가 뚫린 갓(아래 테두리 선만, 면 없음)
   const a=[],b=[];
   for(let i=0;i<n;i++){let t=i*2*Math.PI/n;a.push([x+r1*Math.cos(t),y,z+r1*Math.sin(t)]);b.push([x+r2*Math.cos(t),y+h,z+r2*Math.sin(t)]);}
-  poly(a);poly(b);for(let i=0;i<n;i++)poly([a[i],a[(i+1)%n],b[(i+1)%n],b[i]],false);
+  if(open)loop(a);else poly(a);poly(b);for(let i=0;i<n;i++)poly([a[i],a[(i+1)%n],b[(i+1)%n],b[i]],false);
+  if(open){silGrid([a,b],[x,y+h/2,z],stroke);return;}   // 뚫린 갓: 세로줄 대신 바깥 윤곽만(안쪽 뒷면 줄이 구멍으로 비쳐 지저분해지지 않게)
   for(let i=0;i<n;i+=Math.max(1,n/8|0))line(a[i],b[i],.5);
 }
 function cushion(x,y,z,w,h,d,r=.12){
@@ -83,28 +84,31 @@ function shelves(x,z,w,h=2.45){
 }
 function lamp(x,z,h=1.65){
   cylinder(x,0,z,.26,.26,.055);cylinder(x,.055,z,.021,.021,h-.055,12);
-  cylinder(x,h-.06,z,.36,.22,.37,32);bulbIn(x,h-.06,z,.05);
+  cylinder(x,h-.06,z,.36,.22,.37,32,true);bulbIn(x,h-.06,z,.05);
 }
 // 전구: 소켓 + 서양배 모양 유리(위가 좁고 가운데가 둥근). y는 소켓 윗면
 // 갓 안에 넣을 때는 bulbIn(갓 아래 테두리 높이): 전구 대부분은 갓 속에 박히고 유리 아래쪽만 살짝 보이게 (실제 전등처럼)
-function bulbIn(x,rimY,z,R){bulb(x,rimY+.045+2.08*R*.5,z,R);}
+function bulbIn(x,rimY,z,R){bulb(x,rimY+.045+2.08*R+.02,z,R);}   // 전구 전체를 갓 안에 붙임(아래 끝이 테두리보다 2cm 위). 갓 아래는 뚫려 있어 밑에서 보면 보임
 function bulb(x,y,z,R){
-  cylinder(x,y-.045,z,R*.36,R*.36,.045,10);   // 소켓
-  // 유리: 가로 링 몇 개 + 세로 윤곽 4줄(갈비뼈처럼 촘촘하지 않게)
-  const P=[[0,.42],[.35,.5],[.75,.84],[1.15,1],[1.55,.92],[1.85,.62],[2.02,.28],[2.08,0]],y0=y-.045,N=16;
-  for(const [h,r] of [P[0],P[3],P[5]]){const ring=[];for(let i=0;i<N;i++){const t=i/N*2*Math.PI;ring.push([x+r*R*Math.cos(t),y0-h*R,z+r*R*Math.sin(t)]);}loop(ring);}
-  for(let k=0;k<4;k++){const t=k/4*2*Math.PI+.4,c=Math.cos(t),sn=Math.sin(t);for(let i=0;i+1<P.length;i++)line([x+P[i][1]*R*c,y0-P[i][0]*R,z+P[i][1]*R*sn],[x+P[i+1][1]*R*c,y0-P[i+1][0]*R,z+P[i+1][1]*R*sn]);}
+  // 전구는 바깥 윤곽 곡선 하나만: 면으로 모양을 만들고, 보는 방향에서 가장자리가 되는 선만 그림(링·세로줄 없음)
+  const P=[[0,.42],[.35,.5],[.75,.84],[1.15,1],[1.55,.92],[1.85,.62],[2.02,.28],[2.08,.04]],y0=y-.045,N=16;
+  const all=P.map(([h,r])=>{const ring=[];for(let i=0;i<N;i++){const t=i/N*2*Math.PI;ring.push([x+r*R*Math.cos(t),y0-h*R,z+r*R*Math.sin(t)]);}return ring;});
+  for(let j=1;j<all.length;j++)for(let i=0;i<N;i++)poly([all[j-1][i],all[j-1][(i+1)%N],all[j][(i+1)%N],all[j][i]],false);
+  poly(all[all.length-1],false);
+  silGrid(all,[x,y0-1.15*R,z]);
 }
 function art(x,z,w,h,y){
   box(x,y,z,w,h,.05);loop([[x-w*.43,y+.06,z+.03],[x+w*.43,y+.06,z+.03],[x+w*.43,y+h-.06,z+.03],[x-w*.43,y+h-.06,z+.03]],0);
 }
 function plant(x,z,size=1){
+  // 화분 + 잎 7장. 잎은 밑에서 휘어 올라가는 매끈한 잎 모양(가운데 줄 없음): 예전 마름모 잎 12장은 선이 삐쭉삐쭉해 보였음
   cylinder(x,0,z,.18*size,.25*size,.45*size);
-  for(let i=0;i<12;i++){
-    let a=i*2.4,r=(.25+(i%4)*.08)*size,h=(.70+(i%5)*.13)*size;
-    let tip=[x+Math.cos(a)*r,h,z+Math.sin(a)*r],base=[x,.36*size,z],mid=[(x+tip[0])/2,h+.11*size,(z+tip[2])/2];
-    let leaf=[base,[mid[0]+.07*Math.sin(a),mid[1],mid[2]-.07*Math.cos(a)],tip,[mid[0]-.07*Math.sin(a),mid[1],mid[2]+.07*Math.cos(a)]];
-    poly(leaf);line(base,tip,0);
+  for(let i=0;i<7;i++){
+    const a=i*2*Math.PI/7+.3,r=(.30+(i%3)*.07)*size,h=(.82+(i%3)*.16)*size,ca=Math.cos(a),sa=Math.sin(a),W=.075*size,N=8;
+    const at=(t,side)=>{const u=t*r,y=.42*size+(h-.42*size)*Math.sin(t*Math.PI/2)-.08*size*t*t,w=W*Math.sin(t*Math.PI)*side;
+      return [x+ca*u-sa*w,y,z+sa*u+ca*w];};
+    const leaf=[];for(let k=0;k<=N;k++)leaf.push(at(k/N,1));for(let k=N-1;k>0;k--)leaf.push(at(k/N,-1));
+    poly(leaf);
   }
 }
 function bed(x,z){
@@ -156,10 +160,10 @@ function diningSet(x,z,w=1.4,d=.8,n=2){
   for(let i=0;i<n;i++){const u=x-w/2+w*(i+.5)/n;cafeChair(u,z-d/2-.22,-1);cafeChair(u,z+d/2+.22,1);}
 }
 function tableLamp(x,y,z){
-  cylinder(x,y,z,.075,.075,.025,14);cylinder(x,y+.025,z,.012,.012,.26,8);cylinder(x,y+.25,z,.17,.1,.2,22);bulbIn(x,y+.25,z,.03);
+  cylinder(x,y,z,.075,.075,.025,14);cylinder(x,y+.025,z,.012,.012,.26,8);cylinder(x,y+.25,z,.17,.1,.2,22,true);bulbIn(x,y+.25,z,.03);
 }
-function pendantDome(x,z,y,r,top){line([x,y+.34,z],[x,top,z],.5);cylinder(x,y,z,r,r*.72,.16,30);cylinder(x,y+.16,z,r*.72,.06,.18,30);bulbIn(x,y,z,r*.26);}
-function pendantDrum(x,z,y,r,top){line([x,y+.28,z],[x,top,z],.5);cylinder(x,y,z,r,r,.28,32);bulbIn(x,y,z,r*.22);}
+function pendantDome(x,z,y,r,top){line([x,y+.34,z],[x,top,z],.5);cylinder(x,y,z,r,r*.72,.16,30,true);cylinder(x,y+.16,z,r*.72,.06,.18,30,true);bulbIn(x,y,z,r*.26);}
+function pendantDrum(x,z,y,r,top){line([x,y+.28,z],[x,top,z],.5);cylinder(x,y,z,r,r,.28,32,true);bulbIn(x,y,z,r*.22);}
 function steelShelf(x,z,w,h,a=0){
   pose(x,z,a,()=>{
     const d=.5;rect(0,0,w,d);
@@ -243,7 +247,7 @@ function servingLine(x,z,len){
   for(let u=-len/2+.9;u<len/2;u+=.9)line([x+u,.08,z+.377],[x+u,.84,z+.377],.5);
   box(x,.86,z+.62,len-.2,.04,.07);box(x,.86,z+.52,len-.2,.02,.02);
   for(let u=-len/2+.2;u<=len/2-.2;u+=1.2)box(x+u,0,z+.62,.04,.86,.04);
-  for(let u=-len/2+.5;u<len/2;u+=1.2){line([x+u,1.35,z-.05],[x+u+.9,1.35,z-.05]);line([x+u,.95,z-.05],[x+u,1.35,z-.05],.5);line([x+u+.9,.95,z-.05],[x+u+.9,1.35,z-.05],.5);}
+  for(let u=-len/2+.5;u+.9<=len/2;u+=1.2){line([x+u,1.35,z-.05],[x+u+.9,1.35,z-.05]);line([x+u,.95,z-.05],[x+u,1.35,z-.05],.5);line([x+u+.9,.95,z-.05],[x+u+.9,1.35,z-.05],.5);}
   for(let k=0;k<6;k++)box(x-len/2+.35,.95+k*.025,z+.15,.46,.02,.34);
 }
 function column(x,z){
@@ -848,7 +852,7 @@ function plyLounge(){
   });
 }
 // 대표 가구 선 스타일 시안: #H1 굵게, #H2 얇게 두 줄
-const HSTYLE=(()=>{try{return +((/H([012])/.exec(location.hash)||[])[1]??2)}catch(e){return 2}})();
+const HSTYLE=(()=>{try{return +((/H([012])/.exec(location.hash)||[])[1]??1)}catch(e){return 1}})();   // 대표 가구 선: 1 = 한 줄을 굵게(깔끔). 예전 2(안쪽에 한 줄 더)는 두 줄이 어긋나 삐쭉해 보였음
 // 시안: 이동할 때 벽 줄눈(#S1 켜기)
 const SLAT_GAP=(()=>{try{const m=/G(\d\d)/.exec(location.hash);return m?+m[1]/100:.10}catch(e){return .10}})(); // 줄눈 간격(m): 10cm
 const SLATS=(()=>{try{return !/S0/.test(location.hash)}catch(e){return true}})(); // 기본 켬, #S0 끔
@@ -858,12 +862,29 @@ const WIDE=(()=>{try{const m=/w(\d\d)/.exec(location.hash);return m?+m[1]/100:0}
 const HEJ_AT={hejA:[9.0,16.0,5.5],hejB:[5.7,9.5,7.5],hejF:[5.7,9.5,7.5],hejW:[0,12,13]}[MOCK]||null;
 
 // 쇼룸 채우기: 원래 평면도(미니맵) 안의 빈 곳을 부스로 채웁니다.
+function collectionFrame(){
+  // IKEA Collection 방: 바깥벽을 3m로 낮추고, 벽 위와 방 위를 철골 트러스로 열어 둠(벽 너머 천장 구조까지 보이게)
+  // 트러스: 아래·위 현재(가로 보) + 칸마다 세로재 + 대각재(지그재그). 칸 폭은 약 1.2m
+  function truss(a,b,y0,y1){
+    const L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(2,Math.round(L/1.2)),P=(u,y)=>[a[0]+(b[0]-a[0])*u/L,y,a[1]+(b[1]-a[1])*u/L];
+    const along=Math.abs(b[0]-a[0])>Math.abs(b[1]-a[1]),W=along?L:.12,D=along?.12:L,cx=(a[0]+b[0])/2,cz=(a[1]+b[1])/2;
+    box(cx,y0,cz,W,.12,D);box(cx,y1-.14,cz,W,.14,D);
+    for(let i=0;i<=n;i++){const [x,,z]=P(i*L/n,0);box(x,y0+.12,z,.07,y1-y0-.26,.07);}
+    for(let i=0;i<n;i++){const u0=i*L/n,u1=(i+1)*L/n;i%2?line(P(u0,y1-.14),P(u1,y0+.12)):line(P(u0,y0+.12),P(u1,y1-.14));}
+  }
+  const H=3.0,TOP=5.6;
+  const wallsC=[[[1.4,0],[1.4,2.4]],[[1.4,2.4],[5.15,2.4]],[[5.15,2.4],[5.15,-1.1]],[[5.15,-1.1],[10.55,-1.1]]];
+  for(const [a,b] of wallsC)truss(a,b,H,TOP);                                    // 낮춘 벽 바로 위
+  for(const z of [.9,3.05])truss([5.15,z],[10.55,z],TOP-.9,TOP+.4);               // 방 위를 가로지르는 지붕 트러스
+  truss([7.85,-1.1],[7.85,5.1],TOP+.4,TOP+1.1);                                    // 가운데 등뼈 보
+  for(const [x,z] of [[1.4,0],[1.4,2.4],[5.15,2.4],[5.15,-1.1],[10.55,-1.1]])box(x,0,z,.22,CEIL-.55,.22);   // 모서리 기둥: 바닥~지붕
+}
 function furnish(){
   shell();
   for(const [x,z] of [[11.5,7.25],[13.7,7.25],[18.15,7.25],[13.7,-.4],[18.15,-.4],[4.85,5.1],[10,7.6],[21.1,7.15],[13.7,12.1],[18.15,12.1],[12.75,15.25],[21.4,15.25],[23.45,2.95],[18.5,-1.35],[10.55,-1.1],[5.15,2.4],[14.85,-5.6],[22.55,-2.25]])column(x,z);
 
   // 입구 현관 부스: 신발장·거울·코트걸이
-  place(()=>{panel(.15,15.7,4.2,15.7);});
+  place(()=>{panel(.15,15.73,4.2,15.73);});
   place(shoeCabinet,1.4,16.05,1.4);place(armchair,3.3,16.7,-.6);place(plant,.5,17.3,.9);
   // 입구 오른쪽: 오픈 철제 선반 (마켓홀 느낌)
   place(steelShelf,10.6,16.4,1.8,2.1,0);
@@ -878,7 +899,7 @@ function furnish(){
   place(kidsBed,11.4,-5.9,0);place(binShelf,13.9,-6.95,1.4,0);place(rug,12.8,-4.4,2.6,1.8);
   place(binShelf,14.55,-3.4,1.3,-Math.PI/2);place(pendantDrum,12.8,-4.4,2.2,.32,CEIL-.86);place(plant,10.95,-2.0,.8);
   // 북쪽 가운데(D): 홈오피스 부스
-  place(desk,16.0,-5.0,1.6,0);place(officeChair,16.0,-4.3,0);place(shelves,17.6,-1.0,1.6,2.0);
+  place(desk,16.0,-5.0,1.6,0);place(officeChair,16.0,-4.3,0);place(shelves,17.4,-1.0,1.6,2.0);
   place(wardrobe,15.25,-2.2,1.0,2.0,Math.PI/2);place(lamp,14.6,-4.55,1.5);
 
   // 가운데(E): 다이닝 부스
@@ -886,20 +907,20 @@ function furnish(){
   place(()=>{box(13.35,0,9.6,.45,.8,2.0);for(const v of [-.5,0,.5])line([13.12,.06,9.6+v],[13.12,.74,9.6+v],.5);});
   place(plant,10.5,8.1,.9);
   // 앞쪽 가운데: 키친 부스 (카페 벽을 등지고)
-  place(kitchenRun,15.3,14.85,4.6,Math.PI);
+  place(kitchenRun,15.34,14.81,4.6,Math.PI);
   place(()=>{box(15.3,0,13.15,2.4,.9,.9);box(15.3,.9,13.15,2.5,.04,1.0);});
   for(const u of [-.8,0,.8])place(stool,15.3+u,12.45);
   place(pendantDome,14.6,13.15,2.15,.26,CEIL-.86);place(pendantDome,16.0,13.15,2.15,.26,CEIL-.86);
   // 서재(F) 보강
-  place(armchair,14.6,11.3,.6);place(rug,15.8,10.2,2.6,2.0);place(lamp,17.7,11.6,1.55);
+  place(armchair,14.6,11.3,.6);place(rug,15.8,10.2,2.6,2.0);place(lamp,17.64,11.6,1.55);
   // 통로(G) 서쪽: 철제 선반 줄
-  place(steelShelf,18.5,9.4,2.4,2.1,Math.PI/2);place(steelShelf,18.5,13.75,2.2,2.1,Math.PI/2);
+  place(steelShelf,18.54,9.4,2.4,2.1,Math.PI/2);place(steelShelf,18.5,13.75,2.2,2.1,Math.PI/2);
   // 라운지 뒤쪽(H): 옷장 시스템 벽
-  place(wardrobe,24.4,16.5,4.0,2.3,Math.PI);place(armchair,26.4,13.6,-.9);
+  place(wardrobe,24.4,16.46,4.0,2.3,Math.PI);place(armchair,26.4,13.6,-.9);
 
   // 레스토랑: 배식대 · 쟁반 카트 · 테이블
   place(servingLine,20.5,-3.7,3.6);
-  place(()=>{box(20.5,0,-4.42,3.8,1.9,.3);box(20.5,1.9,-4.42,3.8,.06,.36);for(const u of [-1.2,0,1.2])line([20.5+u,.1,-4.265],[20.5+u,1.8,-4.265],.5);});
+  place(()=>{box(20.5,0,-4.36,3.8,1.9,.3);box(20.5,1.9,-4.36,3.8,.06,.36);for(const u of [-1.2,0,1.2])line([20.5+u,.1,-4.205],[20.5+u,1.8,-4.205],.5);});
   for(const u of [0,.7])place(trayCart,22.9+u,-1.6,0);
   for(const [x,z] of [[24.9,.5],[24.9,-1.25],[19.55,.2]])place(diningSet,x,z,1.2,.72,2);
   place(pendantDome,24.9,-.2,3.1,.42,CEIL-.86);place(pendantDome,19.55,.2,3.1,.42,CEIL-.86);
@@ -912,7 +933,7 @@ function furnish(){
   place(shelves,1.75,9.7,1.9,2.2);place(pendantDome,4.3,12.4,2.3,.3,CEIL-.86);place(cylinder,7.7,0,12.9,.3,.3,.4,24);
   place(armchair,9.7,1.0,-2.3);place(pendantDome,7.15,2.85,2.4,.28,CEIL-.86);
   place(pendantDrum,15.9,2.4,2.25,.4,CEIL-.86);place(rug,15.94,2.4,3.0,2.2);
-  place(armchair,22.2,10.2,.9);place(rug,24.5,10.7,3.4,2.4);place(steelShelf,21.45,8.95,2.2,2.0,Math.PI/2);
+  place(armchair,22.2,10.2,.9);place(rug,24.5,10.7,3.4,2.4);place(steelShelf,21.49,8.95,2.2,2.0,Math.PI/2);
 }
 
 
@@ -920,8 +941,8 @@ function wall(x1,z1,x2,z2){const _w=walls.length;mapWalls.push([[x1,z1],[x2,z2]]
 function header(x1,z1,x2,z2){box((x1+x2)/2,2.84,(z1+z2)/2,Math.abs(x2-x1)||.16,height-2.84,Math.abs(z2-z1)||.16);}
 function rug(x,z,w,d){
   const y=.012;
-  poly([[x-w/2,y,z-d/2],[x+w/2,y,z-d/2],[x+w/2,y,z+d/2],[x-w/2,y,z+d/2]],false);
-  loop(faces[faces.length-1].points,0);
+  // 러그는 테두리 선만: 면을 넣으면 바닥에 너무 붙어 있어서 그 위 가구(다리·푸프) 아랫선을 가려 끊겨 보임
+  loop([[x-w/2,y,z-d/2],[x+w/2,y,z-d/2],[x+w/2,y,z+d/2],[x-w/2,y,z+d/2]],0);
   for(let i=-w/2+.1;i<w/2;i+=.12)for(const sign of [-1,1])line([x+i,y,z+sign*d/2],[x+i,y,z+sign*(d/2+.065)],0);
 }
 // Inward normals define which side of each opening belongs to its room.
@@ -1009,12 +1030,12 @@ function plywoodChair(){
 
 function slidingDoor(){
   // Existing east-facing bedroom opening. The panel overlaps the wall to the north.
-  const x=18.27;
+  const x=18.30;   // 벽면(18.23)에서 띄움 띄움: 붙어 있으면 문 선이 벽 속으로 들어가 끊겨 보임
   box(x,.025,1.73,.062,2.72,1.96);
   for(const dz of [-.94,.94])box(x+.037,.036,1.73+dz,.014,2.70,.022);
   box(x+.039,1.02,2.53,.011,.235,.071);
   box(x+.046,1.043,2.53,.005,.19,.047);
-  box(x+.015,2.83,2.0,.17,.062,3.55);
+  box(x+.1,2.83,2.0,.17,.062,3.55);
   for(const z of [.97,2.42])box(x,2.736,z,.035,.10,.083);
 }
 
@@ -1077,7 +1098,9 @@ function build(){
   // Orthogonal approximation traced from the upper wall rims in map.png.
   function chain(points){for(let i=1;i<points.length;i++)wall(...points[i-1],...points[i]);}
   height=CEIL;
-  chain([[0,18],[0,0],[1.4,0],[1.4,2.4],[5.15,2.4],[5.15,-1.1],[10.55,-1.1],[10.55,-7.4],[14.85,-7.4],[14.85,-5.6],[17,-5.6],[17,-4.65],[22.55,-4.65],[22.55,-2.25],[26.9,-2.25],[26.9,4.85]]); chain([[26.9,6.25],[26.9,7.05],[27.45,7.05],[27.45,16.9],[21.4,16.9],[21.4,18.15],[12.45,18.15]]);
+  chain([[0,18],[0,0],[1.4,0]]);height=3.0;chain([[1.4,0],[1.4,2.4],[5.15,2.4],[5.15,-1.1],[10.55,-1.1]]);height=CEIL;   // IKEA Collection 방 벽은 3m(위는 철골)
+  collectionFrame();   // 컬렉션 방은 높은 바깥벽을 바로 마주봐서 벽이 허공처럼 보임 → 철골을 드러내 벽으로 읽히게
+  chain([[10.55,-1.1],[10.55,-7.4],[14.85,-7.4],[14.85,-5.6],[17,-5.6],[17,-4.65],[22.55,-4.65],[22.55,-2.25],[26.9,-2.25],[26.9,4.85]]); chain([[26.9,6.25],[26.9,7.05],[27.45,7.05],[27.45,16.9],[21.4,16.9],[21.4,18.15],[12.45,18.15]]);
   wall(0,18,10.05,18);
   header(10.05,18.08,12.45,18.08);
   height=3.0;
@@ -1105,7 +1128,7 @@ function build(){
   }
   // Open lounge on the left, with freestanding displays rather than a dividing wall.
   hero(fluffySofa,5.7,11.55,3.1);place(rug,5.7,12.2,4.1,2.5);
-       place(table,3.97,12.45,.67,.63,.44);
+       place(table,3.8,12.45,.67,.63,.44);
        box(5.7,0,9.42,5.5,3.0,.098);
        if(MOCK==='hejB'){hejSign(5.7,1.45,9.55,0,.86,.12);}else if(MOCK==='hejF'){hejFlat(5.7,1.45,9.475,.86);}
        else if(MOCK==='hejX'){wallGraphic([2.95,.02,8.45,2.98],9.476,[{ox:3.18,oy:.35,size:2.25}]);}
@@ -1114,7 +1137,7 @@ function build(){
        for(const y of [.68,2.67])box(5.55,y,9.49,3.79,.032,.026);}
        place(plant,7.76,10.01,.98);
   place(lamp,3.84,11.15,1.50);
-  place(table,2.65,11.8,.95,1.8,.5);place(shelves,6.3,5.53,2.6,1.55);
+  place(table,2.65,11.8,.95,1.8,.5);place(shelves,6.45,5.53,2.6,1.55);
   place(shelves,3.38,2.75,2.75);place(table,3.7,7.1,.96,1.66,.52);
   hero(plywoodChair); // IKEA PS 컬렉션 의자(원본 모델 그대로)
        box(7.32,0,-.78,3.4,.55,.43);
@@ -1122,17 +1145,17 @@ function build(){
        place(plant,5.50,.30,.82);
 
   place(slidingDoor);hero(()=>pose(15.94,2.40,Math.PI/2,()=>bed(0,0)));place(shelves,15.7,.0,2.8,1.82);place(table,14.67,4.04,.56,.55,.49);
-       place(emph(cylinder),14.67,.49,4.04,.13,.13,.027);
+       place(emph(cylinder),14.67,.5,4.04,.13,.13,.027);   // 탁자 윗면(0.49)과 겹치면 받침 원이 끊겨 보여 1cm 띄움
        place(emph(cylinder),14.67,.517,4.04,.015,.015,.36);
-       place(emph(cylinder),14.67,.855,4.04,.225,.115,.20);place(emph(bulbIn),14.67,.855,4.04,.035);
-  place(table,15.8,9.77,1.85,.87);place(chair,15.8,10.56);place(shelves,15.85,7.57,2.64,1.92);
+       place(emph(cylinder),14.67,.855,4.04,.225,.115,.20,24,true);place(emph(bulbIn),14.67,.855,4.04,.035);
+  place(table,15.8,9.77,1.85,.87);place(chair,15.8,10.56);place(shelves,15.85,7.61,2.64,1.92);
   // The reference shows a daybed and a tall reading light in the front-right room.
   {const h=typeof location!=='undefined'?location.hash:'',r2=(/rack(A[1-4]|B1|C1|D[1-4])/.exec(h)||[])[1]||(/rack[A-D]/.test(h)?null:'D3'),rk=(/rack([A-D])(?![1-4])/.exec(h)||[])[1];if(r2==='B1'||r2==='C1'||/^D/.test(r2))place(()=>pose(23.38,11.57,.15,RACKS2[r2]));else if(r2)hero(()=>pose(23.38,11.57,.15,RACKS2[r2]));else if(rk)hero(()=>rackMock(rk));else hero(loungeRack);}
        place(fluffySofa,24.51,9.85,2.6);
        place(lamp,26.08,10.01,1.58);place(table,25.98,10.84,.63,.53,.48);place(plant,26.46,15.36,1.15);
 place(table,21.66,2.53,2.68,1.17,.77);
   for(const dx of [-.89,.10,1.03])place(chair,21.66+dx,1.58,-1);hero(servingTray);
-  place(emph(cylinder),21.66,2.36,2.53,.41,.14,.28);place(emph(bulbIn),21.66,2.36,2.53,.07);line([21.66,2.64,2.53],[21.66,CEIL-.86,2.53],.5);
+  place(emph(cylinder),21.66,2.36,2.53,.41,.14,.28,24,true);place(emph(bulbIn),21.66,2.36,2.53,.07);line([21.66,2.64,2.53],[21.66,CEIL-.86,2.53],.5);
   // Short wing walls at the open living and dining bays retain the open plan.
   wall(3.5,15.55,4.45,15.55);wall(6.95,15.55,8.32,15.55);
   wall(10.04,5.1,10.56,5.1);

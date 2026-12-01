@@ -4,7 +4,7 @@ var waitingSplash=false; // 스플래시가 끝나길 기다리는 동안 섹션
 var exitPushes=0,FOOTER_PUSHES=3,footerSnap=0; // 출구에 도착한 뒤 푸터가 뜨기까지 더 내려야 하는 횟수, 중간에 멈추면 내려가게 하는 타이머
 const rooms=[
   {id:'about',name:'About',ko:'거실',page:'./src/sections/about/about-ikea.html',text:'왼쪽 거실에서 탐색을 시작합니다. 소파와 낮은 테이블 너머로 안쪽 전시 공간이 이어집니다.',items:['소파와 플로어 램프가 놓인 휴식 공간','창가를 따라 이어지는 작은 좌석들']},
-  {id:'ikea-ps',name:'IKEA PS',ko:'컬렉션 전시실',page:'./src/sections/collection/collection.html',text:'거실 뒤편의 전시실입니다. 선반 앞에는 휜 합판으로 좌석과 등받이를 연결한 의자가 놓여 있습니다.',items:['벽면을 따라 놓인 오픈 선반','낮은 전시대 위의 의자와 조명']},
+  {id:'ikea-ps',name:'IKEA Collection',ko:'컬렉션 전시실',page:'./src/sections/collection/collection.html',text:'거실 뒤편의 전시실입니다. 선반 앞에는 휜 합판으로 좌석과 등받이를 연결한 의자가 놓여 있습니다.',items:['벽면을 따라 놓인 오픈 선반','낮은 전시대 위의 의자와 조명']},
   {id:'3d-room',name:'3D room',ko:'침실',page:'./src/sections/rooms/room46.html',text:'중앙 통로에서 안쪽으로 들어온 침실입니다. 반쯤 열린 미닫이문 사이로 침대와 협탁이 보입니다.',items:['낮은 침대와 패브릭 침구','침대 옆 협탁과 조명']},
   {id:'store-family',name:'Location & Family',ko:'패밀리 라운지',page:'./src/sections/stores/store-family.html',text:'도면 오른쪽 앞에 자리한 라운지입니다. 좌석 옆 랙에는 이케아 매장을 그린 매거진이 꽂혀 있고, 옆 출입구를 지나면 다이닝으로 이어지는 복도에 닿습니다.',items:['매장 안내와 IKEA Family를 담은 매거진','라운지 좌석 옆의 독서등']},
   {id:'restaurant',name:'Restaurant',ko:'키친 & 다이닝',page:'./src/sections/food/restaurant.html',text:'오른쪽 뒤편의 식탁과 주방입니다. 의자 사이와 조리대 앞을 오가며 식탁 위 펜던트와 벽면 수납장을 다른 각도로 볼 수 있습니다.',items:['여섯 자리가 있는 긴 식탁','벽면 조리대와 상부 수납장']}
@@ -89,6 +89,19 @@ function project(x,y,z,c){
   const w=world.clientWidth,h=world.clientHeight,k=h*(w/h<1?1.05:1.25)*LENSV[0]/2;
   return [(w/2+(dx*Math.cos(c.yaw)+dz*Math.sin(c.yaw))*k/dist),(h/2-(up*Math.cos(c.pitch)-depth*Math.sin(c.pitch))*k/dist)];
 }
+// 화면에 실제로 그려진 것과 똑같이(시차·화각·배럴 왜곡 포함) 3D 좌표 → 화면 좌표. 조캐 가이드 등 화면 위 요소를 장면에 붙일 때 씀
+window.AtlasView={cam:null,
+  project(x,y,z,c=this.cam){
+    if(!c)return null;
+    const w=world.clientWidth,h=world.clientHeight,cy=Math.cos(c.yaw),sy=Math.sin(c.yaw),cp=Math.cos(c.pitch),sp=Math.sin(c.pitch);
+    const vx=x-c.x,vy=y-(c.y||EYE),vz=z-c.z;
+    const side=vx*cy+vz*sy,fwd=vx*sy*cp+vy*sp-vz*cy*cp,up=-vx*sy*sp+vy*cp+vz*cy*sp;
+    if(fwd<.12)return null;
+    const k=h*(w/h<1?1.05:1.25)*(1-(c.wide||0))*LENSV[0]/2;
+    let nx=side/fwd*k/(w/2),ny=up/fwd*k/(h/2);
+    if(LENSV[1]){const sc=1+LENSV[1]*((nx*w/h)**2+ny**2)*.5;nx*=sc;ny*=sc;}
+    return [w/2+nx*w/2,h/2-ny*h/2,fwd,k];
+  }};
 function showDoor(i,c){
   doors.style.visibility='hidden';if(i>=rooms.length||detailIndex>=0)return;
   const d=doorways[i],outside=(d.x-c.x)*d.nx+(d.z-c.z)*d.nz;
@@ -144,19 +157,21 @@ const initialRoom=new URLSearchParams(location.search).get('room');
 let index=Math.max(0,rooms.findIndex(room=>room.id===initialRoom)),detailIndex=-1,dark=true,frame=0,busy=false;
 const cameras=[
  {name:'About',x:4.25,z:15,yaw:.62},
- {name:'IKEA PS',x:8.9,z:.40,yaw:-2.45},
+ {name:'IKEA Collection',x:8.9,z:.40,yaw:-2.45},
  {name:'3D room',x:16.45,z:5.12,yaw:-.36},
  {name:'Location & Family',x:22.65,z:11.55,yaw:1.40},
  {name:'Restaurant',x:20.35,z:5.55,yaw:.42}
 ];
 cameras.forEach(cam=>cam.pitch=-.055);
 // 미니맵 전용 도면: 스플래시 탑뷰 도면에서 벽만 딴 것 (바깥벽 굵게, 안쪽 벽 얇게).
+// 바깥벽(MAP_OUTER)은 새 2층 탑뷰(splash_floor_plans 05)의 바깥선을 예전 바깥벽 상자 크기에 맞춘 것(입구·출구만 열림).
+// 안쪽 벽(MAP_INNER)·방 영역(MAP_ROOMS)은 새 바깥벽에 닿도록 끝만 늘이거나 자름. 동선·핀·라벨은 그대로
 // 3D 장면(scene.js)의 벽·카메라와는 따로이며, 스플래시의 S.mini 도 같은 좌표로 맞춰 둠. 좌표는 미니맵 viewBox(월드 x,z) 단위
-const MAP_OUTER=[[[1.34,-0.8],[1.34,-5.56],[3.04,-5.56],[3.04,-2.64],[6.37,-2.64]],[[6.37,-0.2],[6.37,-5.56],[7.39,-5.56],[7.39,-0.16],[6.37,-0.16]],[[7.39,-4.4],[13.67,-4.4]],[[13.39,-5.56],[14.6,-5.56]],[[13.67,-5.56],[13.67,-4.4]],[[0.56,-0.8],[1.34,-0.8]],[[0.56,-0.8],[0.56,13.52]],[[0.56,13.52],[0.0,13.52],[0.0,18.15],[1.46,18.15],[1.46,13.52],[0.56,13.52]],[[1.46,18.15],[10.75,18.15]],[[11.74,18.15],[26.78,18.15]],[[14.48,-5.56],[14.48,-7.4],[19.29,-7.4],[19.29,-6.2],[20.84,-6.2],[20.84,-5.6],[25.75,-5.6],[25.75,-2.94],[29.45,-2.94],[29.45,5.8],[28.08,5.8],[28.08,13.73],[28.77,13.73],[28.77,18.15],[27.93,18.15]]];
-const MAP_INNER=[[[13.67,-4.4],[13.67,2.67],[12.99,2.67],[12.99,4.43],[13.67,4.43],[13.67,6.23]],[[13.67,7.35],[13.67,8.29]],[[0.56,-0.16],[5.16,-0.16]],[[2.08,-0.16],[2.08,0.75]],[[8.76,16.56],[10.38,16.56]],[[8.82,16.56],[8.82,18.15]],[[21.0,16.52],[22.12,16.52]],[[21.87,16.52],[21.87,18.15]],[[19.29,-6.2],[19.29,-2.64]],[[14.17,-5.56],[14.17,-0.97]],[[13.67,-0.97],[14.41,-0.97]],[[15.5,-0.97],[19.63,-0.97]],[[20.72,-5.6],[20.72,-0.11]],[[20.72,1.52],[20.72,14.51]],[[25.75,-2.94],[25.75,0.57]],[[25.75,1.6],[25.75,5.8]],[[20.72,5.8],[22.27,5.8]],[[23.02,5.8],[26.69,5.8]],[[27.77,5.8],[28.08,5.8]],[[13.67,8.29],[14.17,8.29]],[[15.35,8.29],[19.54,8.29]],[[13.58,8.29],[13.58,12.53]],[[13.08,14.51],[19.57,14.51]],[[20.32,14.51],[21.09,14.51]]];
+const MAP_OUTER=[[[0.68,18.15],[0.68,14.11],[0.0,14.11],[0.0,-0.72],[1.92,-0.72],[1.92,2.07],[5.31,2.07],[5.31,-2.36],[6.16,-2.36],[6.16,-1.57],[12.01,-1.57],[12.01,-2.4],[12.52,-2.4],[12.52,-2.81],[12.17,-3.08],[12.17,-7.4],[16.97,-7.4],[16.97,-6.87],[18.89,-6.87],[18.89,-6.57],[25.25,-6.57],[25.25,-4.81],[29.45,-4.81],[29.45,5.6],[28.52,5.6],[28.52,16.88],[27.89,16.88]],[[26.79,16.88],[21.25,16.88],[21.25,18.15],[11.75,18.15]],[[10.75,18.15],[0.68,18.15]]];
+const MAP_INNER=[[[13.67,-7.4],[13.67,2.67],[12.99,2.67],[12.99,4.43],[13.67,4.43],[13.67,6.23]],[[13.67,7.35],[13.67,8.29]],[[8.76,16.56],[10.38,16.56]],[[8.82,16.56],[8.82,18.15]],[[19.29,-6.57],[19.29,-2.64]],[[14.17,-7.4],[14.17,-0.97]],[[13.67,-0.97],[14.41,-0.97]],[[15.5,-0.97],[19.63,-0.97]],[[20.72,-6.57],[20.72,-0.11]],[[20.72,1.52],[20.72,14.51]],[[25.75,-4.81],[25.75,0.57]],[[25.75,1.6],[25.75,5.8]],[[20.72,5.8],[22.27,5.8]],[[23.02,5.8],[26.69,5.8]],[[27.77,5.8],[28.52,5.8]],[[13.67,8.29],[14.17,8.29]],[[15.35,8.29],[19.54,8.29]],[[13.58,8.29],[13.58,12.53]],[[13.08,14.51],[19.57,14.51]],[[20.32,14.51],[21.09,14.51]]];
 const MAP_PINS=[[4.26,15.02],[8.88,1.17],[16.46,5.12],[22.65,11.55],[22.65,1.09]];
 const MAP_LABELS=[[4.72,14.38,"start"],[7.27,2.63,"middle"],[17.21,3.45,"middle"],[24.39,10.18,"middle"],[22.65,-0.11,"middle"]];   // [x, y, 정렬] 방 안 빈 자리
-const MAP_ROOMS=[[[0.56,7.52],[12.99,7.52],[12.99,18.15],[1.46,18.15],[1.46,13.52],[0.56,13.52]],[[0.56,-0.16],[7.39,-0.16],[7.39,-4.4],[13.67,-4.4],[13.67,2.67],[12.99,2.67],[12.99,7.52],[0.56,7.52]],[[13.67,-0.97],[20.72,-0.97],[20.72,8.29],[13.67,8.29]],[[20.72,5.8],[28.08,5.8],[28.08,18.15],[21.09,18.15],[21.09,14.51],[20.72,14.51]],[[20.72,-5.6],[25.75,-5.6],[25.75,5.8],[20.72,5.8]]];
+const MAP_ROOMS=[[[0,7.52],[12.99,7.52],[12.99,18.15],[0.68,18.15],[0.68,14.11],[0,14.11]],[[0,-0.72],[1.92,-0.72],[1.92,2.07],[5.31,2.07],[5.31,-2.36],[6.16,-2.36],[6.16,-1.57],[12.01,-1.57],[12.01,-2.4],[12.52,-2.4],[12.52,-2.81],[12.17,-3.08],[12.17,-7.4],[13.67,-7.4],[13.67,2.67],[12.99,2.67],[12.99,7.52],[0,7.52]],[[13.67,-0.97],[20.72,-0.97],[20.72,8.29],[13.67,8.29]],[[20.72,5.8],[28.52,5.8],[28.52,16.88],[21.25,16.88],[21.25,18.15],[21.09,18.15],[21.09,14.51],[20.72,14.51]],[[20.72,-6.57],[25.25,-6.57],[25.25,-4.81],[25.75,-4.81],[25.75,5.8],[20.72,5.8]]];
 const start=[11.25,19.52], end=[27.34,19.52];
 const mapPoints=MAP_PINS;
 const tour=[start,[11.25,15.88],[4.26,15.88],mapPoints[0],[4.26,8.33],[8.88,8.33],mapPoints[1],[12.61,1.17],[12.61,6.75],[16.46,6.75],mapPoints[2],[19.94,5.12],[19.94,15.66],[22.65,15.66],mapPoints[3],mapPoints[4],[27.21,1.09],[27.21,15.66],[27.34,15.66],end];
@@ -168,7 +183,7 @@ svg.innerHTML='<defs><radialGradient id="checkpoint-glow"><stop offset="0" stop-
 '<circle class="start-symbol" cx="'+start[0]+'" cy="'+start[1]+'" r=".26"><title>동선 시작</title></circle>'+
 MAP_PINS.map(([x,z],i)=>'<g class="checkpoint" data-i="'+i+'" transform="translate('+x+' '+z+')"><circle fill="transparent" r="1.5"/><circle class="halo" r="1.12"/><circle class="pin" r=".30"/><text class="num" style="text-anchor:'+MAP_LABELS[i][2]+'" x="'+(MAP_LABELS[i][0]-x).toFixed(2)+'" y="'+(MAP_LABELS[i][1]-z).toFixed(2)+'">'+(MAP_LABEL[rooms[i].id]||rooms[i].name)+'</text></g>').join('');
 const stops=[
-  [6.58,15.04,5.70,.90,11.70],[8.88,4.40,7.15,.75,2.85],
+  [6.58,15.04,5.70,.90,11.70],[8.88,4.40,7.15,1.3,2.85],
   [14.72,5.54,16.98,1.13,2.45],[24.12,13.57,23.53,1.05,11.25],
   [21.72,5.30,21.44,.87,2.72]
 ];
@@ -348,7 +363,7 @@ document.addEventListener('fp:tab',e=>{const i=rooms.findIndex(r=>r.id===e.detai
 const tourFooter=$('sitefooter');
 function draw(){
   frame=0;if(dialog.open)return;
-  const now=performance.now(),cam=withParallax(tourView(now),now);paintScene(cam);doors.style.visibility="hidden";
+  const now=performance.now(),cam=withParallax(tourView(now),now);paintScene(cam);window.AtlasView.cam=cam;doors.style.visibility="hidden";
   if(!window.__atlasReady){window.__atlasReady=true;document.dispatchEvent(new Event('atlas:ready'))}   // 첫 장면이 그려짐 → 인트로가 기다리는 신호
   if(approach||busy){guides.hidden=true;scene.removeAttribute('data-object-hover')}
   caption.hidden=!!approach||waitingSplash||index===rooms.length;const atExit=index===rooms.length&&!approach;
@@ -369,7 +384,7 @@ function draw(){
   world.setAttribute('aria-label',ready?rooms[index].name+' 상세페이지 열기':'공간 탐색');
   if(window.FPTabbar)FPTabbar.setActive(index<rooms.length?rooms[index].id:null);   // 상단 탭바: 지금 방
   mainCue.classList.toggle('on',!cueDone&&!caption.hidden&&!approach&&index===0);   // 첫 화면 스크롤 안내 (출구에서는 안내 없이 푸터만)
-  if(!caption.hidden){const title=rooms[index].id==='ikea-ps'?'IKEA COLLECTION':rooms[index].name;$('enter').textContent=title;$('enter').href=rooms[index].page||'#'+rooms[index].id;$('enter').setAttribute('aria-label',title+' 상세페이지');$('enter-desc').textContent=ROOM_DESC[rooms[index].id]||''}
+  if(!caption.hidden){const title=rooms[index].id==='ikea-ps'?'IKEA Collection':rooms[index].name;$('enter').textContent=title;$('enter').href=rooms[index].page||'#'+rooms[index].id;$('enter').setAttribute('aria-label',title+' 상세페이지');$('enter-desc').textContent=ROOM_DESC[rooms[index].id]||''}
 }
 let touchY=null;
 world.addEventListener('touchstart',e=>{touchY=e.touches.length===1?e.touches[0].clientY:null},{passive:true});

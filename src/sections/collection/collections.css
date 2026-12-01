@@ -406,12 +406,16 @@ html.opening-pending #viewport { opacity: 0; }
 #photo-cursor {
   position: fixed; z-index: 10; pointer-events: none;
   width: min(5.20833vw,10.101vh); aspect-ratio: 1; border-radius: 50%;
-  transform: translate(-50%,-50%) scale(.8); opacity: 0;
-  transition: transform 200ms ease, opacity 200ms ease;
+  /* 사진 호버: 공통 커서의 가운데 점(6px)이 그 자리에서 커지며 이 원이 됨 (--dot = 점 크기 비율, collections.js에서 계산) */
+  transform: translate(-50%,-50%) scale(var(--dot,.06)); opacity: 0;
+  transition: transform .35s cubic-bezier(.2,.7,.2,1), opacity 0s linear .35s;
   background: url("../../../assets/images/collection/mouse-ellipse.svg") center/contain no-repeat;
   color: white; font: 800 min(.83333vw,1.61616vh)/1 Inter,Arial,sans-serif;
 }
-#photo-cursor.is-visible { transform: translate(-50%,-50%) scale(1); opacity: 1; }
+#photo-cursor.is-visible { transform: translate(-50%,-50%) scale(1); opacity: 1; transition: transform .35s cubic-bezier(.2,.7,.2,1), opacity 0s; }
+/* 사진 위에서는 공통 커서(점 + Click 글자)를 숨겨 효과가 겹치지 않게. 사진에서 벗어나면 원이 점 크기로 줄어든 뒤 다시 보임 */
+body .fp-cursor { transition: opacity .25s, visibility 0s .35s; }
+body.photo-hover .fp-cursor { visibility: hidden; transition: opacity .25s, visibility 0s; }
 #photo-cursor::before {
   content: ""; position: absolute; inset: 0; border-radius: inherit;
   backdrop-filter: url(#cursor-color-match);
