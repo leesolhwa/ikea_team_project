@@ -396,11 +396,12 @@ function draw(){
   if(!caption.hidden){const title=rooms[index].id==='ikea-ps'?'IKEA Collection':rooms[index].name;setTitle(title);$('enter').href=rooms[index].page||'#'+rooms[index].id;$('enter').setAttribute('aria-label',title+' 상세페이지');$('enter-desc').textContent=ROOM_DESC[rooms[index].id]||''}
 }
 // 방 제목: 두 단어 이상 긴 제목은 정해진 자리에서 두 줄로 (앞 단어가 먼저 읽히게, 화면 폭에 따라 아무 데서나 꺾이지 않게)
-const TITLE_LINES={'IKEA Collection':['IKEA','Collection'],'Location & Family':['Location &','Family']};
+const TITLE_LINES={'IKEA Collection':['IKEA','Collection'],'Location & Family':['Location','& Family']};
 function setTitle(title){
   const a=$('enter');if(a.dataset.title===title)return;a.dataset.title=title;
   const lines=TITLE_LINES[title]||[title],box=document.createElement('span');box.className='cap-lines';
   lines.forEach((t,i)=>{if(i)box.append(document.createElement('br'));box.append(t)});
+  const arrow=document.createElement('span');arrow.className='cap-arrow';arrow.setAttribute('aria-hidden','true');arrow.textContent='↗';box.append(arrow);   // 화살표는 마지막 줄 오른쪽 위에
   a.replaceChildren(box);
 }
 let touchY=null;
