@@ -286,8 +286,10 @@ async function fullLoad() { const el = document.getElementById('load'); if (!el)
   try { if (bar()) bar().style.width = '92%'; if (window.RoomLoader) RoomLoader.set(.92); if (R.compileAsync && !LOADV.skipCompile) await R.compileAsync(scene, cam); else if (R.compileAsync) { BK.tm = { all: Math.round(performance.now()) };      /* 구운 방: 화면을 열기 전에 전부 끝냄 — 거울 만들기, 셰이더 준비(화면용 + 화면 밖 그리기용), 금속 반사, 반사 사진, 미니맵, 첫 그리기. 열린 뒤에 버벅이지 않게 */
     try { menvRun(); } catch (e) {} await new Promise(r => setTimeout(r, 450)); try { menvRun(); } catch (e) {}      /* 평면 거울·회네포스 거울이 다 만들어질 시간 */
     const visOnly = (extra, fn) => { extra.forEach(o => { o.visible = true; }); const sw = []; (function walk(o) { const vis = o.children.filter(ch => ch.visible); if (vis.length !== o.children.length) { sw.push([o, o.children]); o.children = vis; } for (const ch of vis) walk(ch); })(scene); try { return fn(); } finally { for (const [o, all] of sw) o.children = all; extra.forEach(o => { o.visible = false; }); } };
-    const so = (BK.shellOrig || []).filter(o => !o.visible), p1 = visOnly([], () => R.compileAsync(scene, cam)), p2 = visOnly(so, () => { try { R.setRenderTarget(mirrorCube(), 0); return R.compileAsync(scene, cam); } finally { R.setRenderTarget(null); } });
-    await Promise.race([Promise.all([p1, p2]), new Promise(r => setTimeout(r, 8000))]); BK.tm.compiled = Math.round(performance.now());
+    try { for (const k in GROUPS) { const no = prodNo(GROUPS[k]), c = no && LIBM[no]; if (c && c.h != null) tcLoad(c.h); } } catch (e) {}      /* 정보창에 쓰는 제품 사진 묶음도 지금 받아 둠 */
+    const so = (BK.shellOrig || []).filter(o => !o.visible), pass = () => { const p1 = visOnly([], () => R.compileAsync(scene, cam)), p2 = visOnly(so, () => { try { R.setRenderTarget(mirrorCube(), 0); return R.compileAsync(scene, cam); } finally { R.setRenderTarget(null); } }); return Promise.race([Promise.all([p1, p2]), new Promise(r => setTimeout(r, 8000))]); };
+    await pass(); { const rest = 1800 - (performance.now() - BK.tm.all); if (rest > 0) await new Promise(r => setTimeout(r, rest)); } try { menvRun(); } catch (e) {} await pass();      /* 침구·조명처럼 가구가 놓이고 1.5초 뒤에 붙는 것까지 기다렸다가 한 번 더 준비 */
+    BK.tm.compiled = Math.round(performance.now());
     try { if (METALS.length) studioRefresh(); window.__studioFinal = true; } catch (e) {}
     try { if (MCUBE && MCUBE.shot) { MCUBE.shot(true); MCUBE.final = true; } } catch (e) {}
     try { mapShot(); window.__mapFinal = true; } catch (e) {}
