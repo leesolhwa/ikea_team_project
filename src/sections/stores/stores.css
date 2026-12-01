@@ -79,7 +79,7 @@
 /* VIEW MORE: 동네 지도에서만 (이케아 공식 매장 페이지로) */
 .sec-stores .sf-more {
   display: none; align-items: center; gap: 8px; min-height: 44px; padding: 0 22px;
-  border: 1px solid var(--navy); border-radius: 999px; color: var(--navy); text-decoration: none;
+  border: 1px solid var(--navy); border-radius: 0; color: var(--navy); text-decoration: none;
   font: 400 max(13px, calc(15 * var(--f))) / 1 var(--display); text-transform: uppercase; letter-spacing: -0.02em;
   transition: background .2s, color .2s;
 }
@@ -166,19 +166,21 @@
 }
 .sec-stores .sf-cpin.is-popup { --pc: #ffc800; --pg: rgba(255, 200, 0, .28); box-shadow: 0 0 0 7px var(--pg), 0 0 0 18px rgba(255, 200, 0, .12); }
 .sec-stores .sf-close {
-  /* 페이지 안쪽: 메뉴 줄(나중에 공통 헤더 자리) 아래 왼쪽, STORE 글자 세로줄 */
-  position: absolute; z-index: 7; left: calc(115 * var(--u)); top: calc(130 * var(--v));
+  /* 매장 이름 바로 위(카드와 같은 세로줄): 지금 보고 있는 매장 정보와 한 덩어리로 읽히게 */
+  position: absolute; z-index: 7; left: calc(560 * var(--u)); top: calc(548 * var(--v) - 64px);
   display: flex; flex-direction: row-reverse; align-items: center; gap: 10px; min-height: 44px; padding: 0; border: 0; background: none; cursor: pointer;
   font: 400 14px/1 var(--display); text-transform: uppercase; letter-spacing: -0.02em; color: var(--navy);
   opacity: 0; pointer-events: none; transition: opacity .4s;
 }
 .sec-stores .sf-close.is-on { opacity: 1; pointer-events: auto; }
-.sec-stores .sf-close i { position: relative; width: 16px; height: 16px; }
-.sec-stores .sf-close i::before, .sec-stores .sf-close i::after {
-  content: ''; position: absolute; left: 50%; top: 50%; width: 18px; height: 1.5px; background: var(--navy);
-  transform: translate(-50%, -50%) rotate(45deg);
+.sec-stores .sf-close i { position: relative; width: 14px; height: 16px; }
+/* 닫기(X) 대신 '뒤로' 화살표(<) */
+.sec-stores .sf-close i::before {
+  content: ''; position: absolute; left: 4px; top: 50%; width: 9px; height: 9px;
+  border-left: 1.5px solid var(--navy); border-bottom: 1.5px solid var(--navy);
+  transform: translateY(-50%) rotate(45deg);
 }
-.sec-stores .sf-close i::after { transform: translate(-50%, -50%) rotate(-45deg); }
+.sec-stores .sf-close:hover i::before { left: 1px; } .sec-stores .sf-close i::before { transition: left .2s; }
 .sec-stores .sf-osm {
   position: absolute; z-index: 7; right: 20px; bottom: 16px; margin: 0; opacity: 0; pointer-events: none;
   font: 400 11px/1 var(--sans); color: #8a8a86;
