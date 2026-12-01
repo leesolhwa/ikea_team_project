@@ -1,7 +1,7 @@
 /* =========================================================
    조캐 가이드 (src/core/jocae-guide.js)
    메인(Room Atlas) 방에 도착할 때마다 (기다림 없이 1초 안에 끝남):
-   ① 미니맵 체크포인트가 푱 → ② 조캐가 그 방 자리에서 '뿅' 튀어오름 → ③ 옆에 두 줄 자막(인사 + 방 설명)
+   ① (체크포인트 효과 없음) ② 조캐가 그 방 자리에서 '뿅' 튀어오름 → ③ 옆에 두 줄 자막(인사 + 방 설명)
    → 아래로 스크롤하면 ④ 조캐가 뿅 하고 쏙 들어가고 0.25초 뒤 방 이동
 
    - 조캐는 화면 위에 붙인 그림이 아니라 3D 공간 안(미터 좌표)에 세운 판입니다.
@@ -21,13 +21,14 @@
      at   : 조캐가 '뿅' 하고 튀어오르는 자리 = 서서 말하는 자리. 높이(y)가 있으면 그 가구 위(의자 좌판·침대)
      pose : 말할 때 그림(assets/images/common/jocae/<pose>.svg)
      side : 자막을 조캐 오른쪽(1) / 왼쪽(-1)에
+     face : (선택) 조캐가 보는 쪽. 없으면 자막 쪽을 봄. -1이면 왼쪽을 보며 가리킴
      걸어 다니는 구간이 없어서 벽·가구를 지나갈 일이 없음. 자리만 가구와 겹치지 않게 잡으면 됨 */
   var ROOMS = {
     'about':        { l1: 'Hej! 우리 집에 온 걸 환영해요',      pose: '11-welcome',       at: [6.45, 0, 12.7],   side: -1 },   // 소파 앞 러그
     'ikea-ps':      { l1: '여기는 쇼룸이에요, 천천히 둘러봐요', pose: '09-present-right', at: [7.53, .45, 2.71], side: 1 },   // 의자 좌판 앞 끝 위 (가운데에 서면 앞 모서리 선이 몸 앞을 지나가서 앞 끝에)
     '3d-room':      { l1: '여기는 제 침실이에요',               pose: '13-point-up',      at: [16.25, .82, 3.05], side: 1 },   // 침대 위
     'store-family': { l1: '여기는 패밀리 라운지예요',           pose: '01-marine',        at: [24.4, 0, 10.75], side: 1 },     // 잡지꽂이 옆, 소파 앞
-    'restaurant':   { l1: '배고프죠? 여기는 키친이에요',        pose: '09-present-right', at: [21.3, 0, 3.8],    side: 1 }     // 식탁 앞, 제목 옆
+    'restaurant':   { l1: '배고프죠? 여기는 키친이에요',        pose: '09-present-right', at: [22.35, .77, 2.78], side: 1, face: -1 }   // 식탁 위 미트볼 쟁반 오른쪽. 음식 쪽(왼쪽)을 가리키고 자막은 오른쪽
   };
   var SIZE = .34;                    // 조캐 키(m)
   var POP = .28;                     // 뿅 튀어오르는 시간(초)
@@ -152,13 +153,7 @@
   var frozen = null;     // 디버그: 멈춘 시간
   function tick(now, c) {
     var C = state.C, T = frozen != null ? frozen : (now - state.t0) / 1000;
-    // ① 미니맵 체크포인트 푱
-    var pin = document.querySelector('#minimap .checkpoint.active .pin'), q1 = seg(T, 0, .45);
-    if (pin && q1 < 1 && T >= 0) {
-      var pr = pin.getBoundingClientRect(), bo = Math.sin(Math.PI * Math.min(1, q1 * 1.4)) * (1 - q1 * .3);
-      cp.style.left = (pr.left + pr.width / 2) + 'px'; cp.style.top = (pr.top + pr.height / 2) + 'px'; cp.style.opacity = 1;
-      cp.style.setProperty('--s', 1 + bo * 1.4); cp.style.setProperty('--r', eo(q1) * 3.2); cp.style.setProperty('--ra', 1 - q1);
-    } else cp.style.opacity = 0;
+    cp.style.opacity = 0;   // 미니맵 체크포인트 '푱' 효과는 뺌 — 조캐·자막과 겹쳐 어지러움. 미니맵은 원래 모습 그대로
 
     // ② 그 자리에서 뿅: 납작했다가 위로 쭉 늘며 솟고(넘쳤다 돌아옴), 마지막에 살짝 통 튐
     var p = C.at.slice(), h = SIZE, sx = 1, alpha = 1, k = seg(T, .05, .05 + POP);
@@ -175,7 +170,7 @@
       h *= 1 - eio(seg(e, .35, 1)); sx *= 1 + .3 * seg(e, .35, 1);
       if (exitT > SC_EXIT + .05) { FIG = null; sub.style.opacity = 0; finish(); return; }
     }
-    FIG = { p: p, sprite: C.pose, flip: C.side > 0 ? 1 : -1, tilt: tilt, alpha: alpha, h: h, sx: sx, level: 1 };   // 원본 포즈는 오른쪽을 봄 → 자막 쪽을 보게
+    FIG = { p: p, sprite: C.pose, flip: C.face || (C.side > 0 ? 1 : -1), tilt: tilt, alpha: alpha, h: h, sx: sx, level: 1 };   // 원본 포즈는 오른쪽을 봄 → 자막 쪽을 보게
 
     // ③ 조캐 옆 두 줄 자막 (설명은 타자 치듯, 빠르게). 조캐 머리 옆에 붙음
     var head = project([C.at[0], C.at[1] + SIZE * .93, C.at[2]], c), foot = project(C.at, c);

@@ -123,3 +123,41 @@ body.show-footer .fp-tabbar--main{opacity:0;pointer-events:none}
 /* 메인 탭바 뒤에 배경색 그라데이션을 깔아, 밝은 모드에서 도면 선이 글자를 가로지르지 않게 */
 /* 메인 헤더 배경: 그라디언트 없이 단색으로 헤더 높이에서 딱 끊김 */
 .fp-tabbar.fp-tabbar--main::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:var(--bg);transition:background-color .4s}
+
+/* 미니맵 안내 문구: 미니맵 틀 바로 위에 붙은 머리말(왼쪽 맞춤) — 지도를 보기 전에 먼저 읽히고, 미니맵과 한 덩어리로 보이게.
+   --mmh = 미니맵 높이(안쪽 폭 × 31/32.7 + 안쪽 여백·테두리) */
+#minimap-hint{--mmw:clamp(162px,19vw,292px);--mmp:clamp(8px,.9vw,14px);--mmh:calc((var(--mmw) - 2 * var(--mmp)) * .948 + 2 * var(--mmp) + 2px);
+  position:absolute;z-index:3;right:clamp(16px,3.2vw,60px);width:var(--mmw);box-sizing:border-box;bottom:calc(clamp(20px,4vh,52px) + var(--mmp) - 2px);margin:0;
+  display:block;
+  font:400 14px/1.4 Pretendard,"Malgun Gothic",Arial,sans-serif;letter-spacing:-.02em;color:var(--muted);text-align:center;pointer-events:none;
+  text-shadow:0 0 6px var(--bg),0 0 3px var(--bg),0 0 1px var(--bg);
+  transition:opacity .3s,bottom var(--footer-duration,1s) var(--footer-ease,ease)}
+/* 마우스를 올린 공간은 옅게 칠해져서 '누를 수 있다'가 바로 보임 */
+#minimap{padding-bottom:calc(clamp(8px,.9vw,14px) + 26px)}   /* 박스 안 아래쪽에 안내 문구 자리 */
+#minimap .room-hit:hover{fill:var(--map-accent);fill-opacity:.18}
+body.footer-peek #minimap-hint,body.at-exit #minimap-hint,body:has(dialog[open]) #minimap-hint{opacity:0}
+#minimap-hint .mm-br{display:none}
+/* 미니맵이 좁은 화면에서는 문구를 두 줄로 나누고 문구 자리도 그만큼 키움 */
+@media(max-width:1199px){#minimap-hint .mm-br{display:inline}#minimap{padding-bottom:calc(clamp(8px,.9vw,14px) + 44px)}}
+/* 휴대폰: 문구 대신 '누르기' 손가락 아이콘만(박스 안 오른쪽 아래). 처음에 세 번 톡톡 눌러 보이고 멈춤 */
+@media(max-width:600px){
+  #minimap{padding-bottom:clamp(8px,.9vw,14px)}
+  #minimap-hint{width:18px;height:18px;right:calc(14px + clamp(8px,.9vw,14px));bottom:calc(15px + clamp(8px,.9vw,14px));font-size:0;color:var(--text)}
+  #minimap-hint .mm-br{display:none}
+  #minimap-hint::before{content:'';position:absolute;inset:0;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 11V5a2 2 0 1 1 4 0v5h1.5a1.5 1.5 0 0 1 1.5 1.5V12h1a1.5 1.5 0 0 1 1.5 1.5V14a1.5 1.5 0 0 1 1.5 1.5V18a5 5 0 0 1-5 5h-2.6a5 5 0 0 1-4.2-2.3L5 17.4a1.6 1.6 0 0 1 2.4-2l1.6 1.3Z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 11V5a2 2 0 1 1 4 0v5h1.5a1.5 1.5 0 0 1 1.5 1.5V12h1a1.5 1.5 0 0 1 1.5 1.5V14a1.5 1.5 0 0 1 1.5 1.5V18a5 5 0 0 1-5 5h-2.6a5 5 0 0 1-4.2-2.3L5 17.4a1.6 1.6 0 0 1 2.4-2l1.6 1.3Z'/%3E%3C/svg%3E") center/contain no-repeat;animation:mm-tap .9s ease-in-out 1.2s 3}
+  /* 방 이름·소개는 작게 줄여서 미니맵 왼쪽에 나란히 */
+  .caption{left:20px;right:calc(clamp(144px,38vw,190px) + 14px + 14px);bottom:15px}
+  .caption h1{font-size:clamp(30px,9vw,40px)}
+  .cap-desc{display:none}   /* 휴대폰은 방 소개 글을 빼고 방 이름만 */
+}
+@keyframes mm-tap{0%,100%{transform:none}45%{transform:translateY(-3px) scale(.88)}}
+@media(prefers-reduced-motion:reduce){#minimap-hint::before{animation:none}}
+
+/* 터치 화면: 마우스 아이콘 대신 '위로 밀기' 화살표(위로 올라가며 사라짐 반복) */
+@media(hover:none) and (pointer:coarse){
+  #maincue{bottom:calc(clamp(144px,38vw,190px) + 48px)}
+  #maincue i{width:16px;height:16px;border:0;border-radius:0;border-top:2px solid currentColor;border-left:2px solid currentColor;transform:rotate(45deg);animation:swipe-cue 1.6s ease-in-out infinite}
+  #maincue i::after{display:none}
+}
+@keyframes swipe-cue{0%{translate:0 10px;opacity:0}40%{opacity:.9}100%{translate:0 -10px;opacity:0}}
+@media(prefers-reduced-motion:reduce){#maincue i{animation:none}}
