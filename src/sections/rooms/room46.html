@@ -355,6 +355,21 @@ let drag = null, fingers = 0, yawV = 0, slow = 0;
 cv.addEventListener('pointerdown', e => { yawV = 0; if (FLY) return; fingers++; drag = [e.clientX, e.clientY, yaw, pitch]; cv.setPointerCapture(e.pointerId); cv.focus(); });
 cv.addEventListener('pointermove', e => { if (!drag || fingers > 1) return; const y0 = yaw, now = performance.now(); yaw = drag[2] - (e.clientX - drag[0]) * .005; const dtm = Math.max(8, now - (drag.t || now - 16)); yawV = yawV * .6 + (yaw - y0) / dtm * 1000 * .4; drag.t = now; pitch = Math.max(-0.9, Math.min(0.9, drag[3] - (e.clientY - drag[1]) * .005)); });
 const up = () => { fingers = Math.max(0, fingers - 1); if (!fingers) { if (drag && performance.now() - (drag.t || 0) > 80) yawV = 0; drag = null; } }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+// ---- 게임처럼 둘러보기: W A S D를 누르거나 화면을 끌면, 그 뒤로는 마우스만 움직여도 시점이 돎 (Esc로 커서 되찾기). 가구·문은 화면 가운데 점으로 가리킴
+{ const LK = () => document.pointerLockElement === cv, mid = () => ({ clientX: innerWidth / 2, clientY: innerHeight / 2 });
+  const _spc = cv.setPointerCapture.bind(cv); cv.setPointerCapture = id => { try { _spc(id); } catch (e) {} };
+  const st = document.createElement('style'); st.textContent = '#aim{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#fff;box-shadow:0 0 0 1.5px rgba(0,0,0,.45);z-index:100001;pointer-events:none;display:none}#lookTip{position:fixed;left:50%;bottom:104px;transform:translateX(-50%);z-index:100001;pointer-events:none;display:none;color:#fff;white-space:nowrap;font:500 13px/1 Pretendard,system-ui,sans-serif;text-shadow:0 1px 3px rgba(0,0,0,.6)}body.look #aim,body.look #lookTip{display:block !important}'; document.head.appendChild(st);
+  const aim = document.createElement('div'); aim.id = 'aim'; document.body.appendChild(aim); const tip = document.createElement('div'); tip.id = 'lookTip'; tip.textContent = 'Esc 키를 누르면 마우스 커서가 다시 보입니다'; document.body.appendChild(tip);
+  const OK = () => !FLY, TURN = (dx, dy) => { yawV = 0; yaw -= dx * .0022; pitch = Math.max(-.9, Math.min(.9, pitch - dy * .0022)); };
+  let lastTry = 0; const req = () => { if (LK() || !OK() || performance.now() - lastTry < 400) return; lastTry = performance.now(); try { const p = cv.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) {} };
+  const fake = (type, e) => cv.dispatchEvent(new PointerEvent(type, Object.assign({ bubbles: true, cancelable: true, pointerType: 'mouse', pointerId: (e && e.pointerId) || 1, button: e ? e.button : -1, buttons: e ? e.buttons : 0, isPrimary: true }, mid())));
+  document.addEventListener('pointerlockchange', () => { document.body.classList.toggle('look', LK()); if (!LK()) cv.dispatchEvent(new PointerEvent('pointerleave', { pointerType: 'mouse' })); });
+  addEventListener('keydown', e => { if (/^Key[WASD]$|^Arrow/.test(e.code) && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) req(); });
+  let dn = null;
+  for (const ty of ['pointermove', 'pointerdown', 'pointerup']) cv.addEventListener(ty, e => { if (!e.isTrusted || e.pointerType !== 'mouse') return;
+    if (!LK()) { if (ty === 'pointerdown') dn = [e.clientX, e.clientY]; else if (ty === 'pointerup') dn = null; else if (dn && e.buttons && Math.hypot(e.clientX - dn[0], e.clientY - dn[1]) > 8) { dn = null; req(); } return; }
+    e.stopImmediatePropagation(); if (ty === 'pointermove') TURN(e.movementX || 0, e.movementY || 0); fake(ty, e); }, true);
+  setInterval(() => { if (!LK()) return; if (!OK()) { document.exitPointerLock(); return; } fake('pointermove'); }, 160); }
 window.__dbg = { scene, camera, THREE };      // 확인용 (콘솔에서 장면 살펴보기)
 let last = performance.now(); cv.focus();
 renderer.setAnimationLoop(t => {
