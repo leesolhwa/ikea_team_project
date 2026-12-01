@@ -1,7 +1,7 @@
 /* =========================================================
    조캐 가이드 (src/core/jocae-guide.js)
    메인(Room Atlas) 방에 도착할 때마다 (기다림 없이 1초 안에 끝남):
-   ① 미니맵 체크포인트가 푱 → ② 조캐가 그 방 자리에서 '뿅' 튀어오름 → ③ 옆에 두 줄 자막(인사 + 방 설명)
+   ① (체크포인트 효과 없음) ② 조캐가 그 방 자리에서 '뿅' 튀어오름 → ③ 옆에 두 줄 자막(인사 + 방 설명)
    → 아래로 스크롤하면 ④ 조캐가 뿅 하고 쏙 들어가고 0.25초 뒤 방 이동
 
    - 조캐는 화면 위에 붙인 그림이 아니라 3D 공간 안(미터 좌표)에 세운 판입니다.
@@ -152,13 +152,7 @@
   var frozen = null;     // 디버그: 멈춘 시간
   function tick(now, c) {
     var C = state.C, T = frozen != null ? frozen : (now - state.t0) / 1000;
-    // ① 미니맵 체크포인트 푱
-    var pin = document.querySelector('#minimap .checkpoint.active .pin'), q1 = seg(T, 0, .45);
-    if (pin && q1 < 1 && T >= 0) {
-      var pr = pin.getBoundingClientRect(), bo = Math.sin(Math.PI * Math.min(1, q1 * 1.4)) * (1 - q1 * .3);
-      cp.style.left = (pr.left + pr.width / 2) + 'px'; cp.style.top = (pr.top + pr.height / 2) + 'px'; cp.style.opacity = 1;
-      cp.style.setProperty('--s', 1 + bo * 1.4); cp.style.setProperty('--r', eo(q1) * 3.2); cp.style.setProperty('--ra', 1 - q1);
-    } else cp.style.opacity = 0;
+    cp.style.opacity = 0;   // 미니맵 체크포인트 '푱' 효과는 뺌 — 조캐·자막과 겹쳐 어지러움. 미니맵은 원래 모습 그대로
 
     // ② 그 자리에서 뿅: 납작했다가 위로 쭉 늘며 솟고(넘쳤다 돌아옴), 마지막에 살짝 통 튐
     var p = C.at.slice(), h = SIZE, sx = 1, alpha = 1, k = seg(T, .05, .05 + POP);
