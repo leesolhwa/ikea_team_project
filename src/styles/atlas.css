@@ -132,9 +132,7 @@ body.show-footer .fp-tabbar--main{opacity:0;pointer-events:none}
   font:400 14px/1.4 Pretendard,"Malgun Gothic",Arial,sans-serif;letter-spacing:-.02em;color:var(--text);text-align:left;pointer-events:none;
   text-shadow:0 0 6px var(--bg),0 0 3px var(--bg),0 0 1px var(--bg);
   transition:opacity .3s,bottom var(--footer-duration,1s) var(--footer-ease,ease)}
-#minimap-hint::before{content:'';flex:none;width:12px;height:12px;background:currentColor;opacity:.8;   /* 손가락(누르기) 아이콘 */
-  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 11V5a2 2 0 1 1 4 0v5h1.5a1.5 1.5 0 0 1 1.5 1.5V12h1a1.5 1.5 0 0 1 1.5 1.5V14a1.5 1.5 0 0 1 1.5 1.5V18a5 5 0 0 1-5 5h-2.6a5 5 0 0 1-4.2-2.3L5 17.4a1.6 1.6 0 0 1 2.4-2l1.6 1.3Z'/%3E%3C/svg%3E") center/contain no-repeat;
-          mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 11V5a2 2 0 1 1 4 0v5h1.5a1.5 1.5 0 0 1 1.5 1.5V12h1a1.5 1.5 0 0 1 1.5 1.5V14a1.5 1.5 0 0 1 1.5 1.5V18a5 5 0 0 1-5 5h-2.6a5 5 0 0 1-4.2-2.3L5 17.4a1.6 1.6 0 0 1 2.4-2l1.6 1.3Z'/%3E%3C/svg%3E") center/contain no-repeat}
+#minimap-hint::before{content:'';flex:none;width:4px;height:4px;border-radius:50%;background:currentColor}   /* 앞에 작은 점(•) */
 /* 마우스를 올린 공간은 옅게 칠해져서 '누를 수 있다'가 바로 보임 */
 #minimap .room-hit:hover{fill:var(--map-accent);fill-opacity:.18}
 body.footer-peek #minimap-hint,body.at-exit #minimap-hint,body:has(dialog[open]) #minimap-hint{opacity:0}
