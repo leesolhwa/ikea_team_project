@@ -89,6 +89,19 @@ function project(x,y,z,c){
   const w=world.clientWidth,h=world.clientHeight,k=h*(w/h<1?1.05:1.25)*LENSV[0]/2;
   return [(w/2+(dx*Math.cos(c.yaw)+dz*Math.sin(c.yaw))*k/dist),(h/2-(up*Math.cos(c.pitch)-depth*Math.sin(c.pitch))*k/dist)];
 }
+// 화면에 실제로 그려진 것과 똑같이(시차·화각·배럴 왜곡 포함) 3D 좌표 → 화면 좌표. 조캐 가이드 등 화면 위 요소를 장면에 붙일 때 씀
+window.AtlasView={cam:null,
+  project(x,y,z,c=this.cam){
+    if(!c)return null;
+    const w=world.clientWidth,h=world.clientHeight,cy=Math.cos(c.yaw),sy=Math.sin(c.yaw),cp=Math.cos(c.pitch),sp=Math.sin(c.pitch);
+    const vx=x-c.x,vy=y-(c.y||EYE),vz=z-c.z;
+    const side=vx*cy+vz*sy,fwd=vx*sy*cp+vy*sp-vz*cy*cp,up=-vx*sy*sp+vy*cp+vz*cy*sp;
+    if(fwd<.12)return null;
+    const k=h*(w/h<1?1.05:1.25)*(1-(c.wide||0))*LENSV[0]/2;
+    let nx=side/fwd*k/(w/2),ny=up/fwd*k/(h/2);
+    if(LENSV[1]){const sc=1+LENSV[1]*((nx*w/h)**2+ny**2)*.5;nx*=sc;ny*=sc;}
+    return [w/2+nx*w/2,h/2-ny*h/2,fwd,k];
+  }};
 function showDoor(i,c){
   doors.style.visibility='hidden';if(i>=rooms.length||detailIndex>=0)return;
   const d=doorways[i],outside=(d.x-c.x)*d.nx+(d.z-c.z)*d.nz;
@@ -350,7 +363,7 @@ document.addEventListener('fp:tab',e=>{const i=rooms.findIndex(r=>r.id===e.detai
 const tourFooter=$('sitefooter');
 function draw(){
   frame=0;if(dialog.open)return;
-  const now=performance.now(),cam=withParallax(tourView(now),now);paintScene(cam);doors.style.visibility="hidden";
+  const now=performance.now(),cam=withParallax(tourView(now),now);paintScene(cam);window.AtlasView.cam=cam;doors.style.visibility="hidden";
   if(!window.__atlasReady){window.__atlasReady=true;document.dispatchEvent(new Event('atlas:ready'))}   // 첫 장면이 그려짐 → 인트로가 기다리는 신호
   if(approach||busy){guides.hidden=true;scene.removeAttribute('data-object-hover')}
   caption.hidden=!!approach||waitingSplash||index===rooms.length;const atExit=index===rooms.length&&!approach;
