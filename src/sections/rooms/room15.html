@@ -59,7 +59,8 @@ const scene = new THREE.Scene(); scene.background = new THREE.Color(0xc9d6e2);
   const SKY = new THREE.Color().setRGB(160 / 255, 181 / 255, 213 / 255, THREE.SRGBColorSpace), GND = new THREE.Color().setRGB(71 / 255, 74 / 255, 47 / 255, THREE.SRGBColorSpace);
   const mS1 = flat(SKY), mG = flat(GND), mS2 = flat(SKY);
   cyl(900, yc + H_ / 2 + 450 - 0.05, mS1, 0, Math.PI * 2); cyl(900, yc - H_ / 2 - 450 + 0.05, mG, 0, Math.PI * 2);
-  cyl(H_, yc, mS2, T0 + ARC, Math.PI * 2 - ARC);
+  { const EXT = (Math.PI * 2 - ARC) / 2, K = EXT / ARC, fix = (m, f) => { const uv = m.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, f(uv.getX(i))); uv.needsUpdate = true; };      /* 사진이 끝나는 양옆은 같은 사진을 거울처럼 뒤집어 이어 붙임 → 창가에서 옆을 봐도 배경이 끊기지 않음 (이음매는 창이 없는 북서쪽 한 곳) */
+    fix(cyl(H_, yc, ph.material, T0 + ARC, EXT), u => 1 - u * K); fix(cyl(H_, yc, ph.material, T0 - EXT, EXT), u => (1 - u) * K); }
   window.__bg = ph; scene.background = SKY; window.__BGM = { ph, sky: [mS1, mS2], gnd: mG, tx }; }
 const pm = new THREE.PMREMGenerator(R); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.35;
 const cam = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.03, 1500);
