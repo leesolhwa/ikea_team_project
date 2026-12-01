@@ -362,7 +362,7 @@ renderer.setAnimationLoop(t => {
   const f = new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)), r = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw)), fw = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw)), mv = new THREE.Vector3();
   if (FLY) { flyStep(dt); } else {
   if (keys.KeyW || keys.ArrowUp || fingers > 1) mv.addScaledVector(fw, sp); if (keys.KeyS || keys.ArrowDown) mv.addScaledVector(fw, -sp);
-  if (keys.KeyD || keys.ArrowRight) { yaw -= 1.6 * dt; yawV = 0; } if (keys.KeyA || keys.ArrowLeft) { yaw += 1.6 * dt; yawV = 0; }      // A·D(←·→)는 옆걸음 대신 시점을 돌림 — 마우스를 안 잡고 W A S D만으로 돌아다니기
+  if (keys.KeyD || keys.ArrowRight) mv.addScaledVector(r, -sp); if (keys.KeyA || keys.ArrowLeft) mv.addScaledVector(r, sp);
   const tryMove = d => { const L = d.length(); if (L < 1e-6) return true; if (ghost) { pos.add(d); if (free(pos)) ghost = false; return true; } const dir = d.clone().normalize(); for (const h of [0.35, 0.9, 1.4]) if (blocked(new THREE.Vector3(pos.x, h, pos.z), dir, L + 0.25)) return false; pos.add(d); return true; };
   if (!tryMove(mv)) { tryMove(new THREE.Vector3(mv.x, 0, 0)); tryMove(new THREE.Vector3(0, 0, mv.z)); }      // 벽을 따라 미끄러지듯
   if (!drag && Math.abs(yawV) > .01) { yaw += yawV * dt; yawV *= Math.exp(-dt * 3.5); } }      // 끌다 놓으면 살짝 이어서 돎 (360도 직접 둘러보기)

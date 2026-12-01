@@ -302,7 +302,6 @@ R.setAnimationLoop(() => {
   if (!top) {
     const sp = (K.ShiftLeft || K.ShiftRight ? 2.6 : 1.4) * dt; let f = (K.KeyW || K.ArrowUp ? 1 : 0) - (K.KeyS || K.ArrowDown ? 1 : 0) + (touches >= 2 ? 1 : 0), s = (K.KeyD ? 1 : 0) - (K.KeyA ? 1 : 0);
     if (K.ArrowLeft) yaw += 1.8 * dt; if (K.ArrowRight) yaw -= 1.8 * dt;
-    if (!fly) { if (K.KeyA) yaw += 1.6 * dt; if (K.KeyD) yaw -= 1.6 * dt; s = 0; }      /* 걸을 때 A·D는 옆걸음 대신 시점을 돌림 — 마우스를 안 잡고 W A S D만으로 돌아다니기 */
     if (fly) { const u = (K.Space ? 1 : 0) - (K.KeyC ? 1 : 0), cp = Math.cos(pitch);      // 자유시점: 보는 방향으로 날아감 · Space 위 · C 아래 · 벽 통과
       if (f || s || u) { dir.set(-Math.sin(yaw) * cp * f + Math.cos(yaw) * s, Math.sin(pitch) * f + u, -Math.cos(yaw) * cp * f - Math.sin(yaw) * s).normalize(); cam.position.addScaledVector(dir, sp * 1.3); cam.position.y = THREE.MathUtils.clamp(cam.position.y, 0.15, 6); }
       if (flyTw) flyStep(); }
