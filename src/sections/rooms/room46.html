@@ -24,16 +24,16 @@ canvas{display:block;outline:none;cursor:grab} canvas:active{cursor:grabbing}
 #mm canvas{display:block;cursor:pointer;border-radius:8px}
 #keys{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:5;display:flex;align-items:flex-end;gap:26px;pointer-events:none}   /* 조작 안내: WASD로 걷기, 마우스로 둘러보기 */
 #keys img{display:block;height:58px;width:auto}
-#egg{position:fixed;z-index:6;pointer-events:none;display:flex;align-items:center;gap:14px;opacity:0;transform:translateY(6px);transition:opacity .2s,transform .2s;color:#fff;font-family:Pretendard,system-ui,sans-serif}   /* 기차 세트 안내: 판 없이 캐릭터와 글자만 */
-#egg.on{opacity:1;transform:none} #egg img{display:block;height:150px;width:auto}
-#egg b{display:block;font-size:19px;font-weight:700;letter-spacing:-.01em;white-space:nowrap} #egg span{display:block;margin-top:46px;text-align:right;font-size:16px;font-weight:600}
+#dot{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#fff;box-shadow:0 0 0 1.5px rgba(0,0,0,.35);z-index:6;pointer-events:none;display:none}   /* 마우스로 둘러보는 동안 화면 가운데 점 (이 점으로 제품·문을 가리킴) */
+#esc{position:fixed;left:50%;top:16px;transform:translateX(-50%);z-index:6;pointer-events:none;display:none;color:#fff;font:600 13px Pretendard,system-ui,sans-serif;text-shadow:0 1px 4px rgba(0,0,0,.6)}
+body.lock #dot,body.lock #esc{display:block} #eggf{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:50;background:transparent;opacity:0;transition:opacity .2s}
 @media (max-width:700px){#keys{display:none}}
 @media (max-width:700px){#nav{top:58px;font-size:11px}#nav button{padding:6px 8px}}
 </style></head><body>
 <div id="fade"></div>
 <div id="nav"></div>
 <div id="mm"><canvas id="mmc"></canvas></div>
-<div id="egg" aria-hidden="true"><img src="../../../assets/images/rooms/46/jokae.png" alt=""><div><b>조케를 클릭해보세요</b><span>• Click</span></div></div>
+<div id="dot" aria-hidden="true"></div><div id="esc" aria-hidden="true">ESC 키 · 마우스 커서 꺼내기</div>
 <div id="keys" aria-hidden="true"><img src="../../../assets/images/rooms/46/wasd.png" alt=""><img src="../../../assets/images/rooms/46/mouse.png" alt=""></div>
 <a class="exit" href="../../../index.html?room=3d-room" aria-label="3D 룸 방으로 나가기" title="방으로 나가기"><svg width="26" height="26" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" stroke-linejoin="round" aria-hidden="true"><path d="M17.5007 4.66797H5.83398V21.0013C5.83398 21.6201 6.07982 22.2136 6.5174 22.6512C6.95499 23.0888 7.54848 23.3346 8.16732 23.3346H17.5007M18.6673 10.5013L22.1673 14.0013L18.6673 17.5013M22.1673 14.0013H10.5007"/></svg></a>
 <nav id="size" aria-label="평수 선택"><a href="./room15.html" onclick="event.preventDefault();location.replace(this.href)">16평</a><span class="on" aria-current="page">46평</span></nav>
@@ -198,11 +198,13 @@ function pickPortal(ev) { if (FLY) return null; ms.set(ev.clientX / innerWidth *
   const h = rc.intersectObjects(PORT, false)[0]; if (!h || h.distance > 14) return null;
   const o = camera.position.clone(), dir = rc.ray.direction.clone(); if (blocked(o, dir, h.distance - .15)) return null;      // 벽 너머 문은 안 잡음
   return h.object; }
-cv.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && !drag) { hover(pickPortal(e), e); hoverProd(HOV ? null : pickProd(e), e); } else if (drag) hoverProd(null); });
+const aim = e => LOCK ? { clientX: innerWidth / 2, clientY: innerHeight / 2 } : e;      /* 마우스로 둘러보는 중에는 화면 가운데 점이 가리키는 곳 */
+cv.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && (!drag || LOCK)) { const c = aim(e); hover(pickPortal(c), c); hoverProd(HOV ? null : pickProd(c), c); } else if (drag) hoverProd(null); });
 let downAt = null; cv.addEventListener('pointerdown', e => { downAt = [e.clientX, e.clientY, performance.now()]; });
 cv.addEventListener('pointerup', e => { if (!downAt) return; const moved = Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]), quick = performance.now() - downAt[2] < 400; downAt = null;
-  if (moved > 6 || !quick) return; const p = pickPortal(e); if (p) { walkTo(p.userData.d, sideRoom(p.userData.d)); return; }
-  const q = e.pointerType === 'mouse' ? pickProd(e, true) : null; if (q === EGGO && EGG_URL) { location.href = EGG_URL; return; }      // 기차 세트: 이스터에그 화면으로 (주소가 정해지면)
+  if (moved > 6 || !quick) return; const c = aim(e); const p = pickPortal(c); if (p) { walkTo(p.userData.d, sideRoom(p.userData.d)); return; }
+  const q = e.pointerType === 'mouse' ? pickProd(c, true) : null; if (q === EGGO) { openEgg(); return; }      // 조케: 이스터에그 화면으로
+  if (!q && e.pointerType === 'mouse' && !LOCK && cv.requestPointerLock) { try { const pr = cv.requestPointerLock(); if (pr && pr.catch) pr.catch(() => {}); } catch (err) {} return; }      // 빈 곳을 한 번 누르면 그때부터 마우스만 움직여도 둘러봄 (ESC로 커서 꺼냄)
   if (q) { const P = infoOf(q); window.open(P.url || 'https://www.ikea.com/kr/ko/search/?q=' + encodeURIComponent(P.no || P.name), '_blank', 'noopener'); } });      // 제품 페이지로 바로      // 짧게 누르면(끌지 않고) 그 문으로
 function stepPortals(dt) { for (const p of PORT) { const want = p === HOV ? 1 : 0, u = p.userData; u.a += (want - u.a) * Math.min(1, dt * 10); const noFace = sideRoom(u.d)[0] === '주방'; p.material.opacity = noFace ? 0 : u.a * .22; u.edge.material.opacity = noFace ? 0 : u.a * .8; /* '주방으로 가기'는 면 없이 글자만 */  } }
 // ---- 미니맵 (오른쪽 아래): 집을 위에서 한 번 찍어 두고, 내 자리·보는 방향을 그 위에 그림. 방 이름·지도를 누르면 그리로 이동
@@ -286,16 +288,21 @@ function pickProd(ev, force) { if (FLY) return null; const now = performance.now
   if (!PRODS.length && Object.keys(PROD).length) listProds(scene);
   ms.set(ev.clientX / innerWidth * 2 - 1, -ev.clientY / innerHeight * 2 + 1); rc.setFromCamera(ms, camera); const cand = [];
   for (const p of PRODS) { if (!p.o.visible) continue; const hit = rc.ray.intersectBox(p.box, _pv); if (hit) { const d = p.box.containsPoint(rc.ray.origin) ? 0 : hit.distanceTo(rc.ray.origin); if (d < 7) cand.push([d, p.o]); } }
-  if (EGG) { const hit = rc.ray.intersectBox(EGG.box, _pv); if (hit) { const d = hit.distanceTo(rc.ray.origin); if (d < 7 && !blocked(camera.position.clone(), rc.ray.direction.clone(), d - .3) && !cand.some(c => c[0] < d - .3)) return EGGO; } }      // 기차와 레일은 한 덩어리로 잡힘
+  if (EGG && EGG.a > .5) { const hs = []; THREE.Mesh.prototype.raycast.call(EGG.body, rc, hs); if (hs.length && hs[0].distance < 7 && !blocked(camera.position.clone(), rc.ray.direction.clone(), hs[0].distance - .3)) return EGGO; }      // 바닥에 서 있는 조케
   cand.sort((a, b) => a[0] - b[0]); let best = null;
   for (const [d, o] of cand.slice(0, 6)) { if (best && d > best.distance) break; const h = rc.intersectObject(o, false)[0]; if (h && (!best || h.distance < best.distance)) best = h; }
   if (!best || best.distance > 7) return null; if (best.distance > .4 && blocked(camera.position.clone(), rc.ray.direction.clone(), best.distance - .25)) return null;
   if (SHELL) { const far0 = rc.far; rc.far = best.distance - .03; const w = rc.intersectObject(SHELL, true).find(h => h.object.isMesh && h.object.visible && !h.object.material.transparent && !/TRAIN|S_/.test(h.object.name)); rc.far = far0; if (w) return null; }      // 벽·문 뒤에 있는 제품은 안 잡음      // 벽·다른 가구에 가려진 제품은 안 잡음
   return best.object; }
 const infoOf = o => o === EGGO ? EGGP : PROD[prodOf(o)];
-const eggTip = document.getElementById('egg');
-function hoverProd(o, ev) { const isEgg = o === EGGO; if (o !== PH) { if (o && !isEgg) card.innerHTML = tipHTML(infoOf(o)); card.classList.toggle('on', !!o && !isEgg); eggTip.classList.toggle('on', isEgg); }
-  if (isEgg && ev) { eggTip.style.left = Math.max(8, Math.min(innerWidth - 400, ev.clientX + 26)) + 'px'; eggTip.style.top = Math.max(8, Math.min(innerHeight - 170, ev.clientY - 120)) + 'px'; } PH = o; if (o) OL.objs = o === EGGO ? EGG.objs : [o]; if (!HOV) cv.style.cursor = o ? 'pointer' : '';
+function eggStep(dt) { if (!EGG) return; const g = EGG.g, dx = camera.position.x - g.position.x, dz = camera.position.z - g.position.z, dist = Math.hypot(dx, dz);      // 조케: 늘 나를 보고 서 있음. 레일이 보이는 거리(5m 안)에서 나타남
+  g.rotation.y = Math.atan2(dx, dz); EGG.a += ((dist < 5 ? 1 : 0) - EGG.a) * Math.min(1, dt * 5); EGG.body.material.opacity = EGG.label.material.opacity = EGG.a; g.visible = EGG.a > .01;
+  EGG.s += ((PH === EGGO ? 1.12 : 1) - EGG.s) * Math.min(1, dt * 12); EGG.body.scale.setScalar(EGG.s); }
+function openEgg() { if (document.getElementById('eggf')) return; if (!EGG_OK) return; if (document.pointerLockElement) document.exitPointerLock(); for (const k in keys) keys[k] = false;      // 이스터에그 화면을 3D 룸 위에 덮어서 엶. 닫으면 방으로 돌아옴
+  const f = document.createElement('iframe'); f.id = 'eggf'; f.title = 'IKEA의 역사'; f.src = EGG_URL; const done = () => { f.remove(); cv.focus(); };
+  f.addEventListener('load', () => { try { const d = f.contentDocument, st = d.createElement('style'); st.textContent = '#room{display:none !important} html,body{background:transparent !important}'; d.head.appendChild(st); f.contentWindow.addEventListener('ikeahistory:close', done); f.contentWindow.focus(); } catch (err) {} f.style.opacity = 1; });
+  document.body.appendChild(f); }
+function hoverProd(o, ev) { const isEgg = o === EGGO; if (o !== PH) { if (o && !isEgg) card.innerHTML = tipHTML(infoOf(o)); card.classList.toggle('on', !!o && !isEgg); } PH = o; if (o) OL.objs = o === EGGO ? null : [o]; if (!HOV) cv.style.cursor = o ? 'pointer' : '';
   if (o && ev) { card.style.left = Math.max(8, Math.min(innerWidth - 494, ev.clientX + 20)) + 'px'; card.style.top = Math.max(8, Math.min(innerHeight - 202, ev.clientY + 18)) + 'px'; } }
 const OL = { rt: null, objs: null, a: 0, sc: new THREE.Scene(), cam: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), white: new THREE.MeshBasicMaterial({ color: 0xffffff }) };
 OL.q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, uniforms: { t: { value: null }, px: { value: new THREE.Vector2() }, a: { value: 0 } },
@@ -313,8 +320,8 @@ function outlineDraw(dt) { OL.a += ((PH ? 1 : 0) - OL.a) * Math.min(1, dt * 12);
   OL.q.material.uniforms.t.value = OL.rt.texture; const pr = renderer.getPixelRatio(); OL.q.material.uniforms.px.value.set(pr / w, pr / h); OL.q.material.uniforms.a.value = OL.a;
   const ac = renderer.autoClear; renderer.autoClear = false; renderer.render(OL.sc, OL.cam); renderer.autoClear = ac; }
 // ---- 모델을 받은 뒤 손보는 것: 유리(중문·샤워부스), 기차 세트 묶음
-const EGG_URL = '';      // ★ 이스터에그 화면 주소. 정해지면 여기에만 넣으면 기차·레일을 눌렀을 때 그 화면으로 넘어감 (비어 있으면 제품 검색)
-const EGGO = new THREE.Object3D(), EGGP = { t: 'LILLABO 릴라보 기차 세트', no: '', name: 'LILLABO 릴라보', kind: '기차 세트' }; let EGG = null;
+const EGG_URL = '../../../public/train-easter-egg/index.html#play'; let EGG_OK = false; fetch(EGG_URL.split('#')[0], { method: 'HEAD' }).then(r => { EGG_OK = r.ok; }).catch(() => {});      // ★ 이스터에그 화면 주소 (그 화면이 저장소에 올라와 있을 때만 열림)
+const EGGO = new THREE.Object3D(), EGGP = { t: '조케', no: '', name: '조케', kind: '' }, EGGPOS = [+(new URLSearchParams(location.search).get('ex') || 1.15), +(new URLSearchParams(location.search).get('ez') || 9.72)]; let EGG = null;
 function splitByBox(o, bx) { const g = o.geometry, P = g.attributes.position, I = g.index; if (!I) return null; const keep = [], out = [], a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();      // 한 덩어리 메시에서 상자 안의 면만 떼어 따로 만듦
   for (let t = 0; t < I.count; t += 3) { const i0 = I.getX(t), i1 = I.getX(t + 1), i2 = I.getX(t + 2); a.fromBufferAttribute(P, i0).applyMatrix4(o.matrixWorld); b.fromBufferAttribute(P, i1).applyMatrix4(o.matrixWorld); c.fromBufferAttribute(P, i2).applyMatrix4(o.matrixWorld); a.add(b).add(c).multiplyScalar(1 / 3); (bx.containsPoint(a) ? out : keep).push(i0, i1, i2); }
   if (!out.length) return null; const g2 = g.clone(); g2.setIndex(out); g.setIndex(keep); const m = new THREE.Mesh(g2, o.material); m.matrixAutoUpdate = false; m.matrix.copy(o.matrixWorld); m.name = o.name + '_조각'; scene.add(m); m.updateMatrixWorld(true); return m; }
@@ -342,8 +349,14 @@ function setupExtras() { scene.updateMatrixWorld(true);
     for (const f of fr) if (Math.abs(Math.round(f[0] / .003) - bk) <= 1) { bb.expandByPoint(f[2]); bb.expandByPoint(f[3]); bb.expandByPoint(f[4]); }
     if (bb.isEmpty()) continue; const fx = bb.max.x - .006, w = fx - wallX, h = bb.max.y - bb.min.y, d = bb.max.z - bb.min.z; if (w < .03) continue;
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), [0xe6e1d8, 0xe6e1d8, 0xefebe3, 0xcbc5ba, 0xdcd7cd, 0xdcd7cd].map(col => new THREE.MeshBasicMaterial({ color: col }))); m.position.set(wallX + w / 2, (bb.min.y + bb.max.y) / 2, (bb.min.z + bb.max.z) / 2); m.name = '상부장_몸통'; m.raycast = () => {}; scene.add(m); }
-  const tr = scene.getObjectByName('TRAIN_root'); if (tr) { const objs = []; tr.traverse(o => { if (o.isMesh) objs.push(o); }); const box = B3(/*RAILBOX*/0.9, 0, 8.8, 2.4, .16, 10.3);
-    /*RAILSPLIT*/ EGG = { objs, box }; } }
+  { const H = .3, W = H * 282 / 420, g = new THREE.Group(); g.position.set(EGGPOS[0], 0, EGGPOS[1]); g.name = '조케';      // 조케: 기차 레일 안쪽 바닥에 서 있음. 누르면 이스터에그 화면
+    const tx = new THREE.TextureLoader().load('../../../assets/images/rooms/46/jokae.png'); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8;
+    const body = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshBasicMaterial({ map: tx, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide })); body.geometry.translate(0, H / 2, 0); body.position.y = .012; body.renderOrder = 4; body.raycast = () => {};
+    const c = document.createElement('canvas'); c.width = 1024; c.height = 256; const x = c.getContext('2d'); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff'; x.shadowColor = 'rgba(0,0,0,.55)'; x.shadowBlur = 14; x.shadowOffsetY = 3;
+    const draw = () => { x.clearRect(0, 0, 1024, 256); x.font = '700 92px Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif'; x.fillText('조케를 클릭해보세요', 512, 92); x.font = '600 64px Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif'; x.fillText('• Click', 512, 200); ct.needsUpdate = true; };
+    const ct = new THREE.CanvasTexture(c); ct.colorSpace = THREE.SRGBColorSpace; ct.anisotropy = 8; draw(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw);
+    const label = new THREE.Mesh(new THREE.PlaneGeometry(.52, .13), new THREE.MeshBasicMaterial({ map: ct, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide })); label.position.y = H + .115; label.renderOrder = 4; label.raycast = () => {};      /* 글자는 머리 위에 (바닥에 묻히지 않게) */
+    g.add(body, label); scene.add(g); EGG = { g, body, label, a: 0, s: 1 }; } }
 // ---- 반사: 거울·대리석 바닥. 그래픽카드가 넉넉한 컴퓨터에서만 켜고, 그래도 느리면 바닥 → 거울 순으로 끔 (주소 ?fx=1 켜기, ?fx=0 끄기)
 const FX = (() => { const q = new URLSearchParams(location.search).get('fx'); return q === '1' ? true : q === '0' ? false : GOODGPU; })();
 const FXS = +new URLSearchParams(location.search).get('fxs') || 0;      // 확인용: 반사 그림 크기를 줄여서 켜기
@@ -386,9 +399,11 @@ function stepFX(dt) { if (!FX || (!FLOORFX && !REFL.length)) return; fxFrame++; 
 const keys = {}; addEventListener('keydown', e => { if (/INPUT|TEXTAREA/.test((e.target && e.target.tagName) || '')) return; keys[e.code] = true;
  });
 addEventListener('keyup', e => { keys[e.code] = false; }); addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
-let drag = null, fingers = 0, yawV = 0, slow = 0;
-cv.addEventListener('pointerdown', e => { yawV = 0; if (FLY) return; fingers++; drag = [e.clientX, e.clientY, yaw, pitch]; cv.setPointerCapture(e.pointerId); cv.focus(); });
-cv.addEventListener('pointermove', e => { if (!drag || fingers > 1) return; const y0 = yaw, now = performance.now(); yaw = drag[2] - (e.clientX - drag[0]) * .005; const dtm = Math.max(8, now - (drag.t || now - 16)); yawV = yawV * .6 + (yaw - y0) / dtm * 1000 * .4; drag.t = now; pitch = Math.max(-0.9, Math.min(0.9, drag[3] - (e.clientY - drag[1]) * .005)); });
+let drag = null, fingers = 0, yawV = 0, slow = 0, LOCK = false;
+document.addEventListener('pointerlockchange', () => { LOCK = document.pointerLockElement === cv; document.body.classList.toggle('lock', LOCK); drag = null; fingers = 0; yawV = 0; if (!LOCK) { hover(null); hoverProd(null); } });      // 마우스 잠금: 누르지 않고 움직이기만 해도 둘러봄
+cv.addEventListener('pointerdown', e => { yawV = 0; if (FLY || LOCK) return; fingers++; drag = [e.clientX, e.clientY, yaw, pitch]; cv.setPointerCapture(e.pointerId); cv.focus(); });
+cv.addEventListener('pointermove', e => { if (LOCK) { if (!FLY) { yaw -= (e.movementX || 0) * .0022; pitch = Math.max(-0.9, Math.min(0.9, pitch - (e.movementY || 0) * .0022)); } return; }
+  if (!drag || fingers > 1) return; const y0 = yaw, now = performance.now(); yaw = drag[2] - (e.clientX - drag[0]) * .005; const dtm = Math.max(8, now - (drag.t || now - 16)); yawV = yawV * .6 + (yaw - y0) / dtm * 1000 * .4; drag.t = now; pitch = Math.max(-0.9, Math.min(0.9, drag[3] - (e.clientY - drag[1]) * .005)); });
 const up = () => { fingers = Math.max(0, fingers - 1); if (!fingers) { if (drag && performance.now() - (drag.t || 0) > 80) yawV = 0; drag = null; } }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
 window.__dbg = { scene, camera, THREE };      // 확인용 (콘솔에서 장면 살펴보기)
 let last = performance.now(); cv.focus();
@@ -403,6 +418,6 @@ renderer.setAnimationLoop(t => {
   if (!drag && Math.abs(yawV) > .01) { yaw += yawV * dt; yawV *= Math.exp(-dt * 3.5); } }      // 끌다 놓으면 살짝 이어서 돎 (360도 직접 둘러보기)
   if (mixer) mixer.update(dt);
   stepFX(dt);
-  camera.position.copy(pos); camera.lookAt(pos.clone().add(f)); blurRender(); outlineDraw(dt); drawMM(t);
+  camera.position.copy(pos); camera.lookAt(pos.clone().add(f)); blurRender(); outlineDraw(dt); eggStep(dt); drawMM(t);
 });
 </script></body></html>
