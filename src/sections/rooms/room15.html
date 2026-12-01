@@ -291,7 +291,7 @@ async function fullLoad() { const el = document.getElementById('load'); if (!el)
       if (MCUBE && MCUBE.shot) { MCUBE.shot(true); MCUBE.final = true; } await new Promise(r => setTimeout(r, 300)); mapShot(); window.__mapFinal = true; BK.tm.shots = Math.round(performance.now()); } catch (e) { console.warn('after', e); } }; } } catch (e) { console.warn('compile', e); }      /* 셰이더 미리 준비(처음 볼 때 멈칫 방지) */
   if (bar()) bar().style.width = '100%'; LOADV.done = true; scene.traverse(o => { if (o.userData && o.userData.isRefl) o.__done = false; });      /* 로딩 중 비어 있던 거울을 완성된 방으로 다시 비춤 */ R.render(scene, cam);
   const q = !!LOADV.skipCompile; if (q) el.style.transition = 'opacity .25s';      /* 구운 방이면 바로 걷어냄 */
-  await new Promise(r => setTimeout(r, q ? 30 : 250)); el.style.opacity = 0; setTimeout(() => el.remove(), q ? 270 : 700); if (LOADV.after) setTimeout(LOADV.after, 400); }
+  await new Promise(r => setTimeout(r, q ? 30 : 250)); el.style.opacity = 0; setTimeout(() => el.remove(), q ? 270 : 700); if (LOADV.after) setTimeout(LOADV.after, 1500);      /* 화면이 다 열리고 한숨 돌린 뒤에 */ }
 let lastR = 0;
 { let sig0 = NaN; setInterval(() => { if (!R.shadowMap.enabled) return; let s = 0, n = 0; scene.traverse(o => { if (o.isMesh && o.visible && o.castShadow) { const e = o.matrixWorld.elements; s += e[12] * 1.31 + e[13] * 1.73 + e[14] * 1.13 + e[0] * 0.7 + e[2] * 0.9 + e[5] * 0.3 + e[8] * 0.5 + e[10] * 0.37; n++; } });
   const su = window.__SUN; if (su) s += su.position.x * 3.1 + su.position.y * 2.3 + su.position.z * 1.7 + su.intensity * 5 + (su.visible ? 7 : 0); s += n * 0.017;
@@ -301,7 +301,7 @@ function prTune() { const now = performance.now(); frT += now - frL; frL = now; 
   let nx = PRN; if (ms > 24 && PRN > 1) nx = Math.max(1, PRN - 0.25); else if (ms < 13 && PRN < PRC) nx = Math.min(PRC, PRN + 0.25);
   if (nx !== PRN) { PRN = nx; R.setPixelRatio(PRN); R.setSize(innerWidth, innerHeight); prHold = now + 1500; } }
 R.setAnimationLoop(() => {
-  if (!LOADV.done) { if (BK.fast) return;      /* 구운 방: 로딩 화면에 가려져 있는 동안은 그리지 않음 — 그릴 때마다 셰이더를 하나씩 준비하느라 멈추던 것을 없애고, 끝에 한꺼번에 여러 스레드로 준비 */ const nw = performance.now(); if (nw - LOADV.lr < 500) return; LOADV.lr = nw; }      /* 로딩 중엔 0.5초에 한 번만 그림 */
+  if (!LOADV.done) { const nw = performance.now(); if (nw - LOADV.lr < 500) return; LOADV.lr = nw; }      /* 로딩 중엔 0.5초에 한 번만 그림 */
   if (LITE && performance.now() - lastR < 400) return; lastR = performance.now();
   const dt = Math.min(clock.getDelta(), 0.05);
   if (!top) {
