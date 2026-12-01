@@ -292,7 +292,9 @@ function pickProd(ev, force) { if (FLY) return null; const now = performance.now
 const infoOf = o => o === EGGO ? EGGP : PROD[prodOf(o)];
 function eggStep(dt) { if (!EGG) return; const g = EGG.g, dx = camera.position.x - g.position.x, dz = camera.position.z - g.position.z, dist = Math.hypot(dx, dz);      // 조케: 늘 나를 보고 서 있음. 레일이 보이는 거리(5m 안)에서 나타남
   g.rotation.y = Math.atan2(dx, dz); EGG.a += ((dist < 5 ? 1 : 0) - EGG.a) * Math.min(1, dt * 5); EGG.body.material.opacity = EGG.label.material.opacity = EGG.a; g.visible = EGG.a > .01;
-  EGG.s += ((PH === EGGO ? 1.12 : 1) - EGG.s) * Math.min(1, dt * 12); EGG.body.scale.setScalar(EGG.s); }
+  EGG.s += ((PH === EGGO ? 1.12 : 1) - EGG.s) * Math.min(1, dt * 12); EGG.body.scale.setScalar(EGG.s);
+  if (dist < 5) { if (EGG.t < 0) EGG.t = 0; else EGG.t += dt; } else if (EGG.a < .02) EGG.t = -1;      // 다가올 때마다 처음부터 다시 침
+  const tt = Math.max(0, EGG.t - .35), n = Math.min(EGG.len, Math.floor(EGG.len * tt / 1.1)), caret = EGG.t >= 0 && (n < EGG.len || Math.floor(tt * 2.2) % 2 === 1), key = n + '|' + caret; if (key !== EGG.key) { EGG.key = key; EGG.draw(n, caret); } }
 function openEgg() { if (document.getElementById('eggf')) return; for (const k in keys) keys[k] = false;      // 이스터에그 화면을 3D 룸 위에 덮어서 엶. 닫으면 방으로 돌아옴
   const f = document.createElement('iframe'); f.id = 'eggf'; f.title = 'IKEA의 역사'; f.src = EGG_URL; const done = () => { f.remove(); cv.focus(); };
   f.addEventListener('load', () => { try { const d = f.contentDocument, st = d.createElement('style'); st.textContent = '#room{display:none !important} html,body{background:transparent !important}'; d.head.appendChild(st); if (!f.contentWindow.IkeaHistory) { done(); return; } f.contentWindow.addEventListener('ikeahistory:close', done); f.contentWindow.focus(); } catch (err) {} f.style.opacity = 1; });      /* 화면 파일이 없으면 그냥 닫음 */
@@ -347,11 +349,12 @@ function setupExtras() { scene.updateMatrixWorld(true);
   { const H = .3, W = H * 282 / 420, g = new THREE.Group(); g.position.set(EGGPOS[0], 0, EGGPOS[1]); g.name = '조케';      // 조케: 기차 레일 안쪽 바닥에 서 있음. 누르면 이스터에그 화면
     const tx = new THREE.TextureLoader().load('../../../assets/images/rooms/46/jokae.png'); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8;
     const body = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshBasicMaterial({ map: tx, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide })); body.geometry.translate(0, H / 2, 0); body.position.y = .012; body.renderOrder = 4; body.raycast = () => {};
-    const c = document.createElement('canvas'); c.width = 1024; c.height = 256; const x = c.getContext('2d'); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff'; x.shadowColor = 'rgba(0,0,0,.55)'; x.shadowBlur = 14; x.shadowOffsetY = 3;
-    const draw = () => { x.clearRect(0, 0, 1024, 256); x.font = '700 92px Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif'; x.fillText('조케를 클릭해보세요', 512, 92); x.font = '600 64px Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif'; x.fillText('• Click', 512, 200); ct.needsUpdate = true; };
-    const ct = new THREE.CanvasTexture(c); ct.colorSpace = THREE.SRGBColorSpace; ct.anisotropy = 8; draw(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw);
-    const label = new THREE.Mesh(new THREE.PlaneGeometry(.52, .13), new THREE.MeshBasicMaterial({ map: ct, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide })); label.position.y = H + .115; label.renderOrder = 4; label.raycast = () => {};      /* 글자는 머리 위에 (바닥에 묻히지 않게) */
-    g.add(body, label); scene.add(g); EGG = { g, body, label, a: 0, s: 1 }; } }
+    const TXT = '조케를 클릭해보세요', c = document.createElement('canvas'); c.width = 1024; c.height = 160; const x = c.getContext('2d'); x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillStyle = '#fff'; x.shadowColor = 'rgba(3,8,23,.6)'; x.shadowBlur = 12; x.shadowOffsetY = 2;
+    const ct = new THREE.CanvasTexture(c); ct.colorSpace = THREE.SRGBColorSpace; ct.anisotropy = 8;
+    const draw = (n, caret) => { x.clearRect(0, 0, 1024, 160); x.font = '500 92px Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif'; const x0 = (1024 - x.measureText(TXT).width) / 2, part = TXT.slice(0, n); x.fillText(part, x0, 82); if (caret) x.fillRect(x0 + x.measureText(part).width + 8, 38, 5, 88); ct.needsUpdate = true; };      /* 메인 화면 조케 자막처럼 타자 치듯 한 글자씩 */
+    draw(0, false);
+    const label = new THREE.Mesh(new THREE.PlaneGeometry(.36, .05625), new THREE.MeshBasicMaterial({ map: ct, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide })); label.position.y = H + .06; label.renderOrder = 4; label.raycast = () => {};      /* 글자는 머리 위에 (바닥에 묻히지 않게) */
+    g.add(body, label); scene.add(g); EGG = { g, body, label, a: 0, s: 1, draw, len: TXT.length, t: -1, key: '' }; } }
 // ---- 반사: 거울·대리석 바닥. 그래픽카드가 넉넉한 컴퓨터에서만 켜고, 그래도 느리면 바닥 → 거울 순으로 끔 (주소 ?fx=1 켜기, ?fx=0 끄기)
 const FX = (() => { const q = new URLSearchParams(location.search).get('fx'); return q === '1' ? true : q === '0' ? false : GOODGPU; })();
 const FXS = +new URLSearchParams(location.search).get('fxs') || 0;      // 확인용: 반사 그림 크기를 줄여서 켜기
