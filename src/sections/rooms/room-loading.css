@@ -22,4 +22,7 @@
 #load.rl .ld-jocae .jf,#load.rl .ld-jocae .jb{position:absolute;inset:0;transform-origin:50% 93%}
 #load.rl .ld-jocae img{position:absolute;inset:0;width:100%;height:100%;opacity:0;user-select:none;-webkit-user-drag:none}
 #load.rl .ld-jocae img.on{opacity:1}
+/* 일꾼 방식(room-loading-worker.js): 화면 전체 그림판 하나에 다 그림. 끝날 때 살짝 커지며 사라짐 */
+#load.rl .rl-cv{position:absolute;inset:0;display:block;width:100%;height:100%;transition:transform .7s cubic-bezier(.3,0,.2,1)}
+#load.rl.done .rl-cv{transform:scale(1.04)}
 @media (prefers-reduced-motion:reduce){#load.rl .ld-msg span,#load.rl .ld{transition:none}}
