@@ -108,9 +108,9 @@ h1, h2, h3 { font-weight: inherit; }
 .word { left: 180.28px; top: 454px; font: 500 140px/1 Alexandria, sans-serif; letter-spacing: -8.4px; white-space: nowrap; user-select: none; -webkit-user-select: none; }
 .word .ch { position: relative; display: inline-block; cursor: ew-resize; touch-action: none; }
 .word .ch.held { cursor: grabbing; z-index: 2; }
-.word .glyph { display: inline-block; }
+.word .glyph, .word .gi { display: inline-block; }
 .word .idot { position: absolute; border-radius: 50%; background: var(--navy); pointer-events: none; will-change: transform; }
-.word .tk { position: absolute; top: -34.92px; width: 1px; height: 34.92px; background: var(--g30); transform-origin: 50% 100%; pointer-events: none; }
+.word .tk { position: absolute; top: -34.92px; width: calc(var(--hair, 1px) / var(--s)); /* 화면 배율(125%·150% 등)과 상관없이 모니터 픽셀 정수 칸(가는 선 1개 두께) */ height: 34.92px; background: var(--rule, var(--g20)); transform-origin: 50% 100%; pointer-events: none; }
 .word .num { position: absolute; top: -34.92px; margin-left: 8px; font: 400 10px/1.4 Alexandria, sans-serif; letter-spacing: -.025em; pointer-events: none; }
 .ko-sus { left: 1120.6px; top: 506.5px; font-size: 16px; line-height: 1.4; letter-spacing: -.025em; white-space: nowrap; }
 .hint { left: 182px; top: 616px; font: 300 14px/1 Alexandria, sans-serif; color: var(--g40); letter-spacing: 0; }

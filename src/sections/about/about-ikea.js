@@ -36,6 +36,8 @@
     s = Math.min(vw / 1920, vh / 1040);
     oy = vh / 2 - 540 * s; // 고정 화면에서 시안 맨 위가 놓이는 위치
     root.style.setProperty('--s', s);
+    const dpr = devicePixelRatio || 1;
+    root.style.setProperty('--hair', Math.max(1, Math.round(dpr)) / dpr + 'px'); // 모니터 픽셀 딱 떨어지는 가는 선 두께(css px)
   }
 
   const topbar = $('.topbar'), progress = $('.progress');
@@ -381,10 +383,14 @@
   function renderRoom(u) {
     const show = u > T0 - .005 && u < .96;
     if (show !== room.on) { room.on = show; room.style.visibility = show ? 'visible' : 'hidden'; }
-    const done = u >= .88;
-    if (done !== sus.on) { sus.on = done; sus.style.visibility = done ? 'visible' : 'hidden'; }
-    sus.style.opacity = seg(u, .88, .95).toFixed(3);
-    realTicks.forEach((el, j) => { el.style.transform = `scaleY(${inOut(clamp((seg(u, .9, .99) - j / realTicks.length * .6) / .4)).toFixed(3)})`; });
+    // Sustainability 화면: 통로 끝 사각형이 밝아질 때부터 그 사각형을 창문 삼아 비쳐 보이고,
+    // 사각형이 가로로 펼쳐지면 창문도 같이 넓어진다(글자는 원래 크기·자리 그대로)
+    const susOn = u >= .6;
+    if (susOn !== sus.on) { sus.on = susOn; sus.style.visibility = susOn ? 'visible' : 'hidden'; }
+    sus.style.opacity = inOut(seg(u, .6, .82)).toFixed(3);
+    if (u >= T1 || !show) { if (sus.style.clipPath) sus.style.clipPath = ''; }
+    // 눈금: 사각형이 펼쳐지는 동안 그어져서, 멈추는 자리(u≈.96)에서는 모두 같은 길이로 다 그어져 있다
+    realTicks.forEach((el, j) => { el.style.transform = `scaleY(${inOut(clamp((seg(u, .84, .94) - j / realTicks.length * .6) / .4)).toFixed(3)})`; });
     const cam = DEP * inOut(seg(u, T0, CAM)), zc = P * .9;
     // 상자 입구(격자 면)도 카메라에 맞춰 같이 커진다. 화면 밖으로 나가면 숨긴다
     if (u >= T0) plane.style.transform = `scale(${(H / (CELL * s) * P / (P - Math.min(cam, P * .85))).toFixed(4)})`;
@@ -427,6 +433,10 @@
     const open = u >= CAM;
     reveal.style.visibility = open ? 'visible' : 'hidden';
     if (open) { const w = mix(H, W, inOut(seg(u, CAM, T1))); reveal.setAttribute('x', ((W - w) / 2).toFixed(1)); reveal.setAttribute('width', w.toFixed(1)); }
+    if (susOn && u < T1) { // 창문 모양: 도착 전엔 끝 사각형, 도착 뒤엔 펼쳐지는 사각형
+      if (open) { const w = mix(H, W, inOut(seg(u, CAM, T1))), x = ((W - w) / 2).toFixed(1); sus.style.clipPath = `inset(0 ${x}px 0 ${x}px)`; }
+      else sus.style.clipPath = `polygon(${bc.map(p => p.replace(' ', 'px ') + 'px').join(',')})`;
+    }
     // 벽 단어: 멀수록 흐리고 가까울수록 또렷하다
     words3d.forEach(w => {
       const d = w.depth - cam;
@@ -467,19 +477,35 @@
       const m = cv.measureText(ch), inkL = -m.actualBoundingBoxLeft, inkR = m.actualBoundingBoxRight;
       const el = document.createElement('span'); el.className = 'ch'; el.setAttribute('aria-hidden', 'true');
       // 글자의 실제 잉크 양 끝에 눈금을 세우고, 왼쪽 눈금에 번호를 단다
-      el.innerHTML = `<span class="glyph">${ch}</span><i class="tk" style="left:${inkL.toFixed(2)}px"></i><i class="tk" style="left:${inkR.toFixed(2)}px"></i><span class="num" style="left:${inkL.toFixed(2)}px">${i}</span>` +
+      // glyph = 올라오는 글자를 가리는 틀(제자리), gi = 실제로 아래에서 올라오는 글자
+      el.innerHTML = `<span class="glyph"><span class="gi">${ch}</span></span><i class="tk" style="left:${inkL.toFixed(2)}px"></i><i class="tk" style="left:${inkR.toFixed(2)}px"></i><span class="num" style="left:${inkL.toFixed(2)}px">${i}</span>` +
         (i === text.length - 1 ? `<span class="num" style="left:${inkR.toFixed(2)}px">${i + 1}</span>` : '');
       word.append(el);
       home.push({ l: el.offsetLeft + inkL, r: el.offsetLeft + inkR });
       chs.push(el); xs.push(0); drag(el, i);
     });
     realTicks = $$('.tk', word); // 도착한 뒤 하나씩 그어진다
+    snapTicks();
     setupDots(text);
     frame(true);
   }
+  // 눈금이 모니터 픽셀 사이에 걸치면 두 칸에 흐리게 번져 굵기·색이 제각각으로 보인다
+  // → 모든 눈금을 모니터 픽셀 칸에 딱 맞추고(두께 1칸), 서로 붙어 한 줄처럼 겹치는 눈금은 하나만 남긴다
+  function snapTicks() {
+    const dpr = devicePixelRatio || 1, list = realTicks;
+    list.forEach(el => { el.style.marginLeft = '0px'; el.style.visibility = ''; });
+    const px = list.map(el => {
+      const x = el.getBoundingClientRect().left * dpr, r = Math.round(x);
+      el.style.marginLeft = ((r - x) / dpr / s).toFixed(4) + 'px';
+      return r;
+    });
+    const near = Math.max(1, Math.round(dpr)) * 2 + 1; // 이보다 가까우면 두 선이 붙어 한 줄이 굵어 보인다
+    list.forEach((el, i) => { if (list.some((_, j) => j < i && list[j].style.visibility !== 'hidden' && Math.abs(px[j] - px[i]) < near)) el.style.visibility = 'hidden'; });
+  }
 
   /* i의 점: 처음엔 점 없는 i. 도착한 뒤 스크롤하면 커서 쪽에서 점이 하나씩 날아와 '똥' 하고 붙는다 */
-  let dots = [], dotsOn = false;
+  let dots = [];
+  const DOT_AT = 2.52; // 멈추는 자리: Sustainability가 다 밝아진 직후(격자 구간 화면 장 수)
   const mouse = { x: 0, y: 0, moved: false };
   addEventListener('pointermove', e => { mouse.x = e.clientX; mouse.y = e.clientY; mouse.moved = true; }, { passive: true });
   function measureDot() {
@@ -504,29 +530,88 @@
     [...text].forEach((ch, i) => {
       if (ch !== 'i') return;
       const el = chs[i];
-      $('.glyph', el).style.clipPath = `inset(${d.cut.toFixed(1)}px -20px -20px -20px)`; // 원래 점은 가린다
+      $('.gi', el).style.clipPath = `inset(${d.cut.toFixed(1)}px -20px -20px -20px)`; // 원래 점은 가린다(글자와 같이 움직인다)
       const dot = document.createElement('b'); dot.className = 'idot';
       Object.assign(dot.style, { left: d.cx - d.d / 2 + 'px', top: d.cy - d.d / 2 + 'px', width: d.d + 'px', height: d.d + 'px' });
       el.append(dot); dots.push(dot);
       gsap.set(dot, { autoAlpha: 0 });
     });
-    dotsOn = false;
   }
-  function dropDots(on) {
-    if (on === dotsOn || !dots.length) return;
-    dotsOn = on;
-    gsap.killTweensOf(dots);
-    if (!on) { gsap.to(dots, { autoAlpha: 0, y: -40, duration: .3, stagger: .05, ease: 'power2.in' }); return; }
-    dots.forEach((dot, i) => {
-      // 커서가 있던 자리(마우스를 안 움직였으면 화면 위쪽)에서 출발해 i 위로 떨어진다
-      const b = dot.getBoundingClientRect(), fx = mouse.moved ? mouse.x : b.left + b.width / 2, fy = mouse.moved ? mouse.y : -60;
-      const dx = (fx - (b.left + b.width / 2)) / s - (gsap.getProperty(dot, 'x') || 0), dy = (fy - (b.top + b.height / 2)) / s - (gsap.getProperty(dot, 'y') || 0);
-      gsap.timeline({ delay: i * .28 })
-        .fromTo(dot, { x: dx, y: dy, scale: .6, autoAlpha: 1 }, { x: 0, y: 0, scale: 1, duration: .5, ease: 'power2.in' })
-        .to(dot, { scaleX: 1.35, scaleY: .6, duration: .08, ease: 'power1.out' }) // 똥
-        .to(dot, { scaleX: 1, scaleY: 1, duration: .5, ease: 'elastic.out(1, .35)' });
-    });
+  // 점 하나 붙이기/떼기 (바뀐 점만 움직인다)
+  function setDot(i, on, delay = 0) {
+    const dot = dots[i];
+    if (!dot || !!dot.on === on) return;
+    dot.on = on;
+    gsap.killTweensOf(dot);
+    if (!on) { gsap.to(dot, { autoAlpha: 0, y: -40, duration: .3, delay, ease: 'power2.in' }); return; }
+    // 커서가 있던 자리(마우스를 안 움직였으면 화면 위쪽)에서 출발해 i 위로 떨어진다
+    const b = dot.getBoundingClientRect(), fx = mouse.moved ? mouse.x : b.left + b.width / 2, fy = mouse.moved ? mouse.y : -60;
+    const dx = (fx - (b.left + b.width / 2)) / s - (gsap.getProperty(dot, 'x') || 0), dy = (fy - (b.top + b.height / 2)) / s - (gsap.getProperty(dot, 'y') || 0);
+    gsap.timeline({ delay })
+      .fromTo(dot, { x: dx, y: dy, scale: .6, autoAlpha: 1 }, { x: 0, y: 0, scale: 1, duration: .26, ease: 'power2.in', immediateRender: false })
+      .to(dot, { scaleX: 1.35, scaleY: .6, duration: .06, ease: 'power1.out' }) // 똥
+      .to(dot, { scaleX: 1, scaleY: 1, duration: .4, ease: 'elastic.out(1, .35)' });
   }
+  const dotCount = () => dots.filter(d => d.on).length;
+  const allDots = on => dots.forEach((_, i) => setDot(on ? i : dots.length - 1 - i, on, i * .08)); // 뗄 때는 뒤에서부터 하나씩
+
+  /* Sustainability에서 잠깐 멈춤: 화면이 다 펼쳐진 자리에서, 점이 똥·똥·똥 붙는 동안(약 0.7초)만 스크롤을 멈춘다.
+     점이 다 붙으면 저절로 풀린다. 멈춘 동안 위로 올리면 바로 풀린다. 이미 점이 붙은 채로 다시 지나가면 멈추지 않는다 */
+  let held = false, touchY = null, touchAcc = 0, holdTimer = null;
+  const holdY = () => gTop + DOT_AT * vh;
+  const TOUCH_NEED = 50, STAGGER = .1; // 터치로 한 번 미는 양(px) · 점 사이 간격(초)
+  function hold() {
+    held = true;
+    lenis.scrollTo(holdY(), { immediate: true, force: true });
+    lenis.stop();
+    holdTimer?.kill(); holdTimer = gsap.delayedCall(3, () => release()); // 혹시 점이 안 붙어도 3초 뒤엔 풀린다
+  }
+  function fireDots() { // 글자가 다 올라오면 자동으로 똥·똥·똥, 다 붙으면 멈춤을 푼다
+    if (dotCount() < dots.length) dots.forEach((_, i) => setDot(i, true, i * STAGGER));
+    if (held) { holdTimer?.kill(); holdTimer = gsap.delayedCall(STAGGER * (dots.length - 1) + .45, () => release()); }
+  }
+  let armed = true; // 위로 풀고 나면, 멈춤 자리 위로 올라갔다 다시 내려올 때까지는 다시 멈추지 않는다
+  function release(up) {
+    if (!held) return;
+    held = false; holdTimer?.kill();
+    if (up) armed = false;
+    lenis.start();
+    lenis.scrollTo(scrollY, { immediate: true, force: true }); // 멈추기 전에 남아 있던 스크롤 목표를 지워, 풀린 뒤 한 번에 튀어 내려가지 않게
+  }
+  function releaseUp() { // 위로 올리는 입력: 풀면서 그 한 번만큼 바로 올라가게(입력이 버려지지 않게)
+    if (!held) return;
+    release(true);
+    lenis.scrollTo(scrollY - vh * .12);
+  }
+  function updateHold(y) {
+    if (!dots.length) return;
+    const h = holdY();
+    if (!lenis) { allDots(y >= h); return; } // 움직임 줄이기 설정: 멈추지 않고 한 번에
+    if (held) { if (Math.abs(y - h) > 4) release(true); return; } // 스크롤바를 끌어 옮긴 경우 등
+    if (y < h - vh * .02) { armed = true; if (dotCount()) allDots(false); return; }
+    if (dotCount() === dots.length || !armed) return;
+    if (y < h + vh * .3) { hold(); fireDots(); }   // 내려오다 멈춤 자리에 닿으면 멈추고 똥·똥·똥, 다 붙으면 저절로 풀린다
+    else allDots(true);              // 주소(#sustainability) 등으로 한 번에 지나온 경우는 점을 다 붙여 둔다
+  }
+  addEventListener('wheel', e => {
+    if (!held) return;
+    e.preventDefault(); e.stopPropagation();          // 멈춘 동안은 페이지가 움직이지 않게(내리는 입력은 무시, 올리면 풀림)
+    if (e.deltaY < 0) releaseUp();
+  }, { passive: false, capture: true });
+  addEventListener('keydown', e => {
+    if (!held) return;
+    const down = ['ArrowDown', 'PageDown', ' ', 'Spacebar', 'End'].includes(e.key), up = ['ArrowUp', 'PageUp', 'Home'].includes(e.key);
+    if (!down && !up) return;
+    e.preventDefault(); e.stopPropagation();
+    if (up) releaseUp();
+  }, { capture: true });
+  addEventListener('touchstart', e => { touchY = e.touches.length === 1 ? e.touches[0].clientY : null; touchAcc = 0; }, { passive: true, capture: true });
+  addEventListener('touchmove', e => {
+    if (!held || touchY === null) return;
+    e.preventDefault(); e.stopPropagation();
+    const y = e.touches[0].clientY; touchAcc += touchY - y; touchY = y;
+    if (touchAcc <= -TOUCH_NEED) { releaseUp(); touchY = null; }
+  }, { passive: false, capture: true });
   // 옆 글자의 잉크 끝에 닿으면 멈춘다. 처음부터 겹쳐 있던 글자는 지금 위치까지는 허용한다
   function range(i) {
     const lo = i ? home[i - 1].r + xs[i - 1] - home[i].l : -EDGE;
@@ -536,6 +621,7 @@
   function moveTo(i, x) {
     xs[i] = x;
     gsap.set(chs[i], { x });
+    snapTicks(); // 옮긴 글자의 눈금도 다시 픽셀에 맞춘다(겹침도 다시 판단)
   }
   function drag(el, i) {
     let id = null, sx = 0, bx = 0, lastDown = 0, lastX = 0;
@@ -627,7 +713,7 @@
     const u = Math.min(1, (v <= G_KEEP ? v : G_KEEP + (v - G_KEEP) * (G_REF - G_KEEP) / (LEN_G - G_HOLD - G_KEEP)) / G_REF);
     drawGrid((y - gTop) / vh + 1); // 격자 화면이 아래에서 올라오는 동안 선이 그어진다
     renderG(u);
-    dropDots(dotsOn ? u > .91 : u > .95); // 화면이 다 밝아진 뒤 스크롤하면 점이 붙고, 다시 올리면 떨어진다
+    updateHold(y);// Sustainability가 다 밝아진 자리에서 멈추고, 스크롤 한 번마다 점이 하나씩 붙는다
     renderI(clamp((y - iTop) / (LEN_I * vh)));
     // 상단바 색: 남색 구간에서는 흰색. 세 항목 중 Climate 칸이 남색일 때도 흰색
     const light = y >= iTop - 56 ? invI > .5 :y < aEnd + vh ? bandLight : y < gTop + LEN_G * vh ? !(y >= gTop && (u > .88)) : false;
@@ -638,7 +724,7 @@
 
   measure(); layout();
   ScrollTrigger.addEventListener('refreshInit', () => { measure(); layout(); });
-  ScrollTrigger.addEventListener('refresh', () => { cache(); frame(true); });
+  ScrollTrigger.addEventListener('refresh', () => { cache(); if (realTicks.length) snapTicks(); frame(true); });
   gsap.ticker.add(() => frame());
   cache(); frame(true);
   loadChain().catch(() => {
