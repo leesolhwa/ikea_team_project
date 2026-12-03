@@ -43,7 +43,7 @@ body.footer-peek #sitefooter{visibility:visible;transition-delay:0s}
    - 출구에 오면 화면 아래 가운데-오른쪽에서 고개를 내밀고 갸웃 + '?' 말풍선
    - 푸터(z 4) 뒤(z 3)에 있으면서 --footer-p 만큼 푸터 윗변과 같이 올라감 → 몸은 푸터에 가려지고 고개만 보임
    - 누르면 푸터가 한 번에 열림. 다 열리면 JS 가 .jumping 으로 바꿔 화면 좌표로 직접 움직임(뛰어내리기) */
-.jocae-peek{--pk-h:clamp(150px,23vh,240px);--jp-ink:#fff;position:fixed;z-index:3;left:64%;bottom:0;
+.jocae-peek{--pk-h:clamp(150px,23vh,240px);--jp-ink:#fff;position:fixed;z-index:3;left:57%;bottom:0;
   width:calc(var(--pk-h) * 512 / 560);height:var(--pk-h);margin:0 0 0 calc(var(--pk-h) * -256 / 560);
   padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;
   visibility:hidden;pointer-events:none;
