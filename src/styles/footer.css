@@ -95,6 +95,8 @@ body .jocae-peek.jumping .jp-pop,body.at-exit .jocae-peek.jumping .jp-pop{transf
 body .jocae-peek.jumping .jp-tilt{animation:none;transform-origin:50% 93%}
 .jocae-peek.front{z-index:5;--jp-ink:#fff}
 .jocae-peek.snap,.jocae-peek.snap .jp-pop{transition:none!important}
+/* 푸터가 닫혀 숨으러 뛰어간 뒤: 일단 화면 아래에 숨겨 두었다가 다시 '뾱' */
+body.at-exit .jocae-peek.tucked .jp-pop{transform:translateY(105%)}
 
 /* 푸터가 올라오는 만큼 미니맵도 같이 올라감 */
 body.footer-peek #minimap{bottom:calc(var(--footer-p) * var(--fh) + clamp(20px,4vh,52px));transition-duration:calc(var(--footer-duration,1s) * .75)}

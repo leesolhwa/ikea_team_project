@@ -4,6 +4,7 @@
    - 빼꼼 조캐를 누르면(클릭·탭·Enter) 남은 스크롤 없이 푸터가 한 번에 다 열림
    - 푸터가 다 열리면(클릭이든 스크롤 3번이든, app.js 가 FooterJocae.setOpen(true)) 빼꼼하던 그 자리에서 뿅 뛰어올라 푸터 안에 착지
    - 그 뒤로 커서의 가로 위치를 따라 푸터 아래 영역 안에서 걷고, 멈추면 랜덤 포즈
+   - 푸터가 다시 내려가면 폴짝 뛰어올랐다가 화면 아래로 쏙 숨고, 출구 자리에서 다시 '뾱' 빼꼼
    - 걷기는 assets/images/common/jocae/walk-1~8.svg (이동 거리 기준으로 프레임 진행), 포즈는 같은 폴더의 기존 SVG
    - 푸터가 열려 있는 동안에만 애니메이션 루프가 돌고, 닫히면 멈춥니다. */
 (function () {
@@ -150,6 +151,7 @@
     }
 
     let jump = null;   // 빼꼼 자리에서 뛰어오를 때의 출발점·도착점(화면 좌표)
+    const RIDE = 560, CROUCH = 150, JUMP = 700, LAND = 320;   // 푸터와 같이 올라옴 → 웅크림 → 점프 → 착지 (ms)
     function enter() {
       measure();
       if (reduce.matches) {
@@ -157,20 +159,53 @@
         setPush(1); show(IDLE_POSE, false); peek.classList.add('gone');
         return;
       }
-      enterStart = performance.now(); mode = 'enter'; jump = null;
+      // 숨으러 뛰어가던 중에 다시 열리면 기다리지 않고 지금 자리에서 바로 다시 뛰어듦
+      enterStart = performance.now() - (mode === 'exit' ? RIDE : 0);
+      mode = 'enter'; jump = null; exitJ = null;
       facing = faceTo = -1; turnT = 1;
       el.style.opacity = 0;
     }
-    function resetPeek() {
-      // 푸터가 내려가는 중에 바로 원래 자리(푸터 윗변 뒤)로 옮겨 둠 → 내려가는 푸터 뒤에서 다시 고개가 드러남
+    // 원래 자리(출구 화면 아래, 푸터 윗변 뒤)로 바로 옮겨 둠.
+    // tuck: 일단 화면 아래로 숨겨 둔 채로 옮긴 뒤 다시 '뾱' 올라오게
+    function resetPeek(tuck) {
       peek.classList.add('snap');
+      if (tuck) peek.classList.add('tucked');
       peek.classList.remove('jumping', 'front', 'gone', 'surprised');
       peek.style.cssText = ''; peekTilt.style.transform = '';
       peekShow(THINK);
       void peek.offsetWidth;
-      requestAnimationFrame(() => requestAnimationFrame(() => peek.classList.remove('snap')));
+      requestAnimationFrame(() => requestAnimationFrame(() => peek.classList.remove('snap', 'tucked')));
     }
-    function leave() { setPush(0); mode = 'hidden'; gesture = null; v = 0; el.style.opacity = 0; jump = null; resetPeek(); }
+
+    // 푸터가 닫히면: 푸터 안 조캐가 폴짝 뛰어올랐다가 화면 아래로 쏙 숨고 → 출구 자리에서 다시 '뾱'
+    const EXIT_MS = 650;
+    let exitJ = null, exitStart = 0;
+    function leave() {
+      setPush(0); gesture = null; v = 0; jump = null;
+      // 지금 보이는 조캐(푸터 안 조캐, 또는 뛰어드는 중인 빼꼼 조캐)의 화면 위치
+      const fromEl = el.style.opacity === '1' && mode !== 'hidden';
+      const from = fromEl ? el.getBoundingClientRect() : peek.classList.contains('jumping') && !peek.classList.contains('gone') ? peekPop.getBoundingClientRect() : null;
+      el.style.opacity = 0;
+      if (!from || reduce.matches) { mode = 'hidden'; resetPeek(); return; }
+
+      // 숨을 자리 = 빼꼼 조캐의 원래 자리에서 그림이 화면 아래로 다 내려간 곳 (잠깐 CSS 자리를 재 봄)
+      const css = peek.style.cssText, cls = peek.className;
+      peek.className = 'jocae-peek snap'; peek.style.cssText = '';
+      const rb = peek.getBoundingClientRect();
+      peek.className = cls; peek.style.cssText = css;
+      peek.classList.add('jumping', 'front', 'snap'); peek.classList.remove('gone', 'surprised');
+
+      const h0 = from.height, foot0 = from.top + h0 * GROUND / H, cx0 = from.left + from.width / 2;
+      const h1 = rb.height, foot1 = rb.top + h1 * 1.05 + h1 * GROUND / H, cx1 = rb.left + rb.width / 2;
+      // 포물선: 키의 0.6배쯤 폴짝 올랐다가 화면 아래로 떨어짐
+      const D = foot1 - foot0, K = h0 * 0.6;
+      const b = -2 * K - 2 * Math.sqrt(K * K + Math.max(0, D) * K), a = D - b;
+      exitJ = { h0, foot0, cx0, h1, cx1, a, b };
+      mode = 'exit'; exitStart = performance.now();
+      peekShow(CELEBRATE);
+      placePeek(cx0, foot0, h0);
+    }
+    const busy = () => mode === 'exit';
 
     // 빼꼼 조캐의 지금 모습(화면 좌표)에서 출발 → 푸터 안 걷는 자리(바로 아래쪽)로 도착
     function startJump() {
@@ -206,10 +241,21 @@
         return;
       }
 
+      if (mode === 'exit') {
+        // 푸터가 내려가는 동안: 폴짝 뛰어올랐다가 화면 아래로 쏙 → 다 숨으면 출구 자리에서 다시 '뾱'
+        const J = exitJ, u = clamp((now - exitStart) / EXIT_MS, 0, 1);
+        const h = J.h0 + (J.h1 - J.h0) * ease(u);
+        const cx = J.cx0 + (J.cx1 - J.cx0) * ease(u);
+        peekShow(u < 0.45 ? CELEBRATE : WELCOME);
+        peekTilt.style.transform = `scaleX(-1) rotate(${Math.sin(Math.PI * u) * 8}deg)`;
+        placePeek(cx, J.foot0 + J.b * u + J.a * u * u, h);
+        if (u >= 1) { mode = 'hidden'; exitJ = null; resetPeek(true); }
+        return;
+      }
+
       if (mode === 'enter') {
         // 빼꼼 조캐가 푸터와 같이 다 올라옴 → 웅크림 → 뿅 뛰어올라 푸터 안 걷는 자리에 착지
         const t = now - enterStart;
-        const RIDE = 560, CROUCH = 150, JUMP = 700, LAND = 320;
         flipEl.style.transform = 'scaleX(-1)';
         setPush(ease(clamp((t - RIDE) / (CROUCH + JUMP), 0, 1)));   // 메뉴가 원래처럼 왼쪽 위로 비켜 줌
 
@@ -338,7 +384,7 @@
     });
 
     new ResizeObserver(() => { measure(); if (mode === 'stage') { x = clamp(x, minX(), maxX()); tx = clamp(tx, minX(), maxX()); } }).observe(footer);
-    return { tick, enter, leave };
+    return { tick, enter, leave, busy };
   })();
 
   /* ---- 루프: 푸터가 열려 있거나 조캐가 움직이는 동안만 ---- */
@@ -346,7 +392,7 @@
   function frame(now) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     jocae.tick(now, dt);
-    raf = open ? requestAnimationFrame(frame) : 0;
+    raf = open || jocae.busy() ? requestAnimationFrame(frame) : 0;   // 닫힌 뒤에도 숨으러 뛰어가는 동안은 계속
   }
   function setOpen(v) {
     v = !!v;
@@ -357,7 +403,8 @@
       if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); }
     } else {
       jocae.leave();
-      cancelAnimationFrame(raf); raf = 0;
+      if (jocae.busy()) { if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } }
+      else { cancelAnimationFrame(raf); raf = 0; }
     }
   }
   window.FooterJocae = { setOpen };
