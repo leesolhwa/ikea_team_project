@@ -131,7 +131,7 @@
       el.style.width = w + 'px'; el.style.height = h + 'px';
       el.style.transform = 'translate3d(' + (cx - w / 2) + 'px,' + (footY - h * GROUND / H) + 'px,0)';
     }
-    function foot() { return fh - Math.max(24, fh * .06); }
+    function foot() { return fh - Math.max(110, fh * .19); }   // 발 위치: 화면 아래에서 19% 위 (일꾼 방식과 같게)
     function startGesture() {
       if (reduce) return;
       var pool = Object.keys(GESTURES).filter(function (n) { return n !== lastG; });
