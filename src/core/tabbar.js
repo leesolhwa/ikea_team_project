@@ -139,8 +139,9 @@
     cover.setAttribute('aria-hidden', 'true');
     cover.style.cssText = 'position:fixed;inset:0;z-index:2147482000;background:#fbfaf6;pointer-events:auto;clip-path:' + c(4);
     document.body.appendChild(cover);
-    var a = cover.animate([{ clipPath: c(4), offset: 0 }, { clipPath: c(4), offset: .1 }, { clipPath: c(r), offset: 1 }],
-      { duration: 1000, easing: 'cubic-bezier(.5,0,.28,1)', fill: 'forwards' });
+    // 누르자마자 바로 커짐 (예전: 0.1초 멈춘 뒤 1초에 걸쳐 커짐). 메인의 들어갈 때·돌아올 때 원과 같은 빠르기
+    var a = cover.animate([{ clipPath: c(4) }, { clipPath: c(r) }],
+      { duration: 550, easing: 'cubic-bezier(.35,0,.2,1)', fill: 'forwards' });
     a.onfinish = function () { location.href = url.href; };
   }
   addEventListener('pageshow', function (e) {   // 뒤로 가기로 다시 돌아온 경우 덮개 치움
