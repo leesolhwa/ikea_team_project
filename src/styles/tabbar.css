@@ -3,6 +3,10 @@
    높이는 --fp-head-h(48px). 각 페이지의 .topbar / .exit 스타일보다 우선하도록 [data-fp-tabbar] 를 붙여 씀 */
 /* 헤더 높이는 이 값 하나로(메인 '불 켜기' 줄·About 큰 글자 위치도 이 값을 따라감) */
 :root { --fp-head-h: 48px; }
+/* 페이지 사이 이동을 끊기지 않게 부드럽게 겹쳐 바꿈(크롬·엣지, 같은 주소 안에서만). 이 CSS를 쓰는 양쪽 페이지 모두 켜져야 동작 */
+@view-transition { navigation: auto; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .28s; animation-timing-function: ease-out; }
+@media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } }
 [data-fp-tabbar].fp-tabbar { position: fixed; inset: 0 0 auto; height: var(--fp-head-h); z-index: 60; color: #000c44; transition: color .4s; pointer-events: none; }
 [data-fp-tabbar].fp-tabbar[data-theme=light] { color: #fff; }
 /* 메인(Room Atlas): 사이트 테마 글자색, 인트로·푸터 때 숨김 전환 유지 (atlas.css) */

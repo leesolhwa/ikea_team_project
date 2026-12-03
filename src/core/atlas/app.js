@@ -358,6 +358,21 @@ const exitLink=document.createElementNS(svg.namespaceURI,'g');
 exitLink.innerHTML='<circle fill="transparent" cx="'+end[0]+'" cy="'+end[1]+'" r="1.55"/>';
 svg.append(exitLink);activate(exitLink,rooms.length,'출구로 이동');
 function schedule(){if(!frame)frame=requestAnimationFrame(draw)}
+// 지금 보고 있는 방의 상세페이지를 뒤에서 미리 열어 둡니다(크롬·엣지). 입장하면 새로 불러오지 않고 바로 보여 줌.
+// 3D Room은 파일이 커서(약 57MB) 미리 열지 않습니다. 방을 옮기면 이전 예약은 지우고 새 방으로 바꿉니다.
+const PRERENDER_SKIP=new Set(['3d-room']);let prerenderFor=-2,prerenderTimer=0;
+function prerenderRoom(){
+  if(index===prerenderFor||!HTMLScriptElement.supports?.('speculationrules'))return;
+  prerenderFor=index;clearTimeout(prerenderTimer);
+  document.getElementById('atlas-prerender')?.remove();
+  const room=rooms[index];if(!room?.page||PRERENDER_SKIP.has(room.id))return;
+  prerenderTimer=setTimeout(()=>{   // 방에 잠깐 머물렀을 때만(지나가는 방은 건너뜀)
+    if(index!==prerenderFor)return;
+    const s=document.createElement('script');s.type='speculationrules';s.id='atlas-prerender';
+    s.textContent=JSON.stringify({prerender:[{source:'list',urls:[new URL(room.page,location.href).href]}]});
+    document.head.append(s);
+  },400);
+}
 // 상단 탭바(main 모드)를 누르면 미니맵을 누른 것처럼 그 방으로
 const mainCue=document.getElementById('maincue');let cueDone=false,cueSince=0;
 // 스크롤 안내(마우스 아이콘): 첫 화면(About)은 첫 스크롤 전까지 바로 보이고, 다른 방은 도착 후 5초 동안 아무것도 안 하면(막혔을 때만) 다시 살짝 보임
@@ -377,6 +392,7 @@ function draw(){
   frame=0;if(dialog.open)return;
   const now=performance.now(),cam=withParallax(tourView(now),now);paintScene(cam);window.AtlasView.cam=cam;doors.style.visibility="hidden";
   if(!window.__atlasReady){window.__atlasReady=true;document.dispatchEvent(new Event('atlas:ready'))}   // 첫 장면이 그려짐 → 인트로가 기다리는 신호
+  if(!approach)prerenderRoom();
   if(approach||busy){guides.hidden=true;scene.removeAttribute('data-object-hover')}
   caption.hidden=!!approach||waitingSplash||index===rooms.length;const atExit=index===rooms.length&&!approach;
   document.body.classList.toggle('at-exit',atExit);
