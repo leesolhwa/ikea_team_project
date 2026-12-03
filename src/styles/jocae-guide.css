@@ -3,7 +3,6 @@
    조캐 몸은 3D 장면 안에 그려짐(jocae-guide.js). 여기는 자막·체크포인트만
    자막 글꼴: 영문 Alexandria, 한글 Pretendard (Pretendard 파일은 collection 폴더의 것을 함께 씀)
    ========================================================= */
-@font-face{font-family:'Pretendard';src:url('../../assets/images/collection/PretendardVariable.woff2') format('woff2');font-weight:100 900;font-display:swap}
 #jocae{--jc-bg:#030817;--jc-ink:#f2f3f7;position:fixed;inset:0;pointer-events:none;z-index:4;display:none}   /* 원형 전환(#wipe, 5) 아래 → 상세페이지로 갈 때 덮임 */
 html[data-theme=light] #jocae{--jc-bg:#ffffff;--jc-ink:#101e40}
 #jocae.on{display:block}
