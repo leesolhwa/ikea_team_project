@@ -11,10 +11,10 @@
   'use strict';
 
   var CFG = {
-    navyAt: 800,          // ① 풀컬러 → ② 다크블루 시작 (ms)
-    draftAt: 1400,        // ③ 설계도 시작
-    draftMin: 1900,       // 설계도(치수선까지)가 다 그려질 시간 (이보다 빨리 안 넘어감)
-    minDuration: 3300,    // 로딩이 빨라도 최소 이만큼은 보여줌
+    navyAt: 700,          // ① 풀컬러 → ② 다크블루 시작 (ms)
+    draftAt: 1250,        // ③ 설계도 시작
+    draftMin: 1500,       // 설계도(치수선까지)가 다 그려질 시간 (이보다 빨리 안 넘어감)
+    minDuration: 2700,    // 로딩이 빨라도 최소 이만큼은 보여줌 (예전 3300. 1800은 너무 급해서 2700으로)
     maxWait: 25000,       // 비상용: 무언가 끝내 안 불러와져도 이 시간이 지나면 넘어감 (평소엔 전부 로딩된 뒤에만 넘어감)
     lineHold: 750,        // ④ 치수선 지워지고 선만 남는 단계 길이
     dissolveDur: 1350,    // ⑤ 해체 전체 길이 (마지막 바깥 타원이 점으로 모일 때까지, intro.css 지연값과 맞춤)
@@ -45,6 +45,7 @@
   var BLOCK = ['wheel', 'keydown', 'touchstart', 'touchmove', 'pointerdown', 'click'];
   function blockInput(e) {
     skip = true;
+    if (e.type === 'pointerdown' || e.type === 'click' || e.type === 'touchstart') window.__skipAll = true;   // 클릭 한 번이면 스플래시·걷기까지 건너뜀
     e.stopImmediatePropagation();
     if (e.cancelable && (e.type === 'wheel' || e.type === 'touchmove' || e.type === 'keydown')) e.preventDefault();
   }

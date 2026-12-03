@@ -224,7 +224,7 @@ for(let leg=0;leg<corridors.length;leg++){
   }
   anchors.push(lengths.at(-1));
 }
-let approach=null, travel=anchors[index+1],holdUntil=0,mapTween=null;
+let approach=null, travel=anchors[index+1],holdUntil=0,mapTween=null,walkingIn=false;   // walkingIn: 입구→About 첫 진입 걷기 중
 const eye={...cameras[index]};
 function samplePath(d){
   let i=1;while(i<lengths.length-1&&lengths[i]<d)i++;
@@ -253,7 +253,7 @@ function immerse(v,a,t){
   v.roll=walkRoll;
 }
 function snapTo(i){
-  travel=anchors[i+1];approach=null;mapTween=null;Object.assign(eye,cameras[i]);eye.y=EYE;eye.roll=0;eye.wide=0;walkRoll=0;prevYaw=null;
+  travel=anchors[i+1];approach=null;walkingIn=false;mapTween=null;Object.assign(eye,cameras[i]);eye.y=EYE;eye.roll=0;eye.wide=0;walkRoll=0;prevYaw=null;
 }
 function tourView(now){
   if(approach){
@@ -298,7 +298,9 @@ function startWalk(direction,now){
   approach={from:travel,to,direction,start:now,duration};
   schedule();
 }
-function walkIn(){travel=0;Object.assign(eye,entrance);startWalk(1,performance.now());}
+function walkIn(){travel=0;Object.assign(eye,entrance);startWalk(1,performance.now());if(approach){approach.duration=window.__skipAll?300:Math.max(650,approach.duration/1.5);walkingIn=!window.__skipAll;}}   // 첫 진입은 1.5배 빠르게
+// 첫 진입 걷기 중에 클릭하면 바로 About 도착(0.25초 안에 마무리)
+addEventListener('pointerdown',()=>{if(walkingIn&&approach){walkingIn=false;approach={from:travel,to:approach.to,direction:1,start:performance.now(),duration:300};schedule();}},{capture:true});
 function goTo(next,direction=0){
   const now=performance.now();cueDone=true;
   const enteringFooter=next===rooms.length;
