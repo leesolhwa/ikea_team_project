@@ -132,11 +132,15 @@
       if (!team) return;
       if (cx == null) {
         if (teamOn === false) return;
-        teamOn = false; team.style.setProperty('--jx', '-9999px'); return;
+        teamOn = false; team.style.setProperty('--jx', '-9999px'); team.style.setProperty('--jg', 0); return;
       }
       teamOn = true;
-      team.style.setProperty('--jx', (cx - team.offsetLeft).toFixed(1) + 'px');
-      team.style.setProperty('--jy', (cy - team.offsetTop).toFixed(1) + 'px');
+      const lx = cx - team.offsetLeft, ly = cy - team.offsetTop;
+      // 이름 상자까지의 거리(안에 있으면 0) → 가까울수록 빛 번짐이 진해짐
+      const dx = Math.max(0, -lx, lx - team.offsetWidth), dy = Math.max(0, -ly, ly - team.offsetHeight);
+      team.style.setProperty('--jx', lx.toFixed(1) + 'px');
+      team.style.setProperty('--jy', ly.toFixed(1) + 'px');
+      team.style.setProperty('--jg', clamp(1 - Math.hypot(dx, dy) / (h * 0.9), 0, 1).toFixed(3));
       team.style.setProperty('--jr', (h * 1.05).toFixed(0) + 'px');
     }
     function stageRect(cx) { return { cx, foot: box.b - 6, h: size }; }
