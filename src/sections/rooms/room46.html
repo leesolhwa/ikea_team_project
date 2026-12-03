@@ -132,8 +132,9 @@ const ROOMS = [['거실', 9.87, 8.74, 1], ['주방', 10.14, 3.08, 1], ['안방',
   ['아기방', 1.7, 10.0, 1], ['서재', 4.97, 10.0, 1], ['현관', 3.62, 4.47, 1], ['공용욕실', 1.2, 4.45, 1], ['발코니', 15.9, 11.1, 1], ['다용도실', 6.1, 1.55, 0], ['팬트리', 5.7, 4.45, 0], ['복도', 3.3, 6.99, 0]];
 const RM = Object.fromEntries(ROOMS.map(r => [r[0], r]));
 // 방마다 서는 자리 하나: [x, z, 처음 바라보는 방향, (위아래 각도)]. 걸어 다니지 않고 이 자리들 사이만 오감 (그 방 가구가 가장 많이 보이는 트인 자리로 골랐음)
-const SPOT = { 거실: [10.73, 6.46, 0], 주방: [12.15, 5.45, -2.79], 안방: [16.21, 5.95, -.13], 파우더: [16.98, 4.44, 1.57, -.12], 드레스룸: [17.1, 3.15, 3.14, -.1], 부부욕실: [15.2, 4.47, -2.34, -.14], 아기방: [.9, 8.65, .59, -.2], 서재: [5.9, 8.65, -.61, -.14],
-  복도: [3.68, 6.84, .5], 현관: [3.62, 4.2, 0], 공용욕실: [1.75, 5.4, -2.65, -.14], 팬트리: [6.2, 4.45, -1.57, -.1], 다용도실: [7.53, 2.13, -1.75, -.12], 발코니: [15.05, 11.05, 1.4] };      // 작은 방은 문 바로 안쪽에서 방 안을 바라봄 (4번째 값: 살짝 내려다보는 각도)
+const SPOT = { 거실: [10.73, 6.46, 0], 주방: [8.75, 4.18, 2.36, -.1], 안방: [16.21, 5.95, -.13], 드레스룸: [17.1, 3.15, 3.14, -.1], 부부욕실: [15.2, 4.47, -2.34, -.14], 아기방: [.9, 8.65, .59, -.2], 서재: [5.9, 8.65, -.61, -.14],
+  복도: [3.68, 6.84, .5], 현관: [3.62, 4.2, 0], 공용욕실: [1.75, 5.4, -2.65, -.14], 다용도실: [7.53, 2.13, -1.75, -.12], 발코니: [15.05, 11.05, 1.4] };      // 작은 방은 문 바로 안쪽에서 방 안을 바라봄 (4번째 값: 살짝 내려다보는 각도)
+const ALIAS = { 파우더: '안방' };      // 서는 자리가 없는 방: 파우더는 지나가는 곳이라 문을 누르면 안방 자리로, 팬트리는 들어가지 않음(문 표시도 안 뜸)
 let TURN = null;      // 도착한 뒤 천천히 돌아볼 방향 (끌거나 버튼을 누르면 취소)
 // 문·트인 곳: [x, z, 'v'(세로벽: x 고정) | 'h'(가로벽: z 고정), 폭, 작은 쪽 방, 큰 쪽 방]  (평면도 벽 데이터에서 뽑음)
 const DOORS = [[6.55, 4.45, 'v', 1.2, '팬트리', '주방'], [13.2, 6.85, 'v', .99, '거실', '안방'], [15.6, 4.475, 'v', .88, '부부욕실', '파우더'], [1.75, 5.8, 'h', .88, '공용욕실', '복도'],
@@ -160,7 +161,7 @@ function route(a, b) { const prev = { [a]: null }, q = [a];      // 방→방 �
   while (q.length) { const r = q.shift(); if (r === b) break; for (const d of DOORS) { const o = d[4] === r ? d[5] : d[5] === r ? d[4] : null; if (o && !(o in prev)) { prev[o] = [r, d]; q.push(o); } } }
   if (!(b in prev)) return null; const out = []; for (let r = b; prev[r]; r = prev[r][0]) out.unshift([prev[r][1], r]); return out; }
 // 방 이름·미니맵: 지금 방 → (문들) → 그 방
-function flyTo(x, z) { const a = roomAt(pos.x, pos.z), b = roomAt(x, z), rt = route(a, b) || [], S = SPOT[b], T = new THREE.Vector3(S[0], EYE, S[1]), pts = [pos.clone()];      // 어디를 고르든 그 방의 정해진 자리로 감
+function flyTo(x, z) { const a = roomAt(pos.x, pos.z); let b = roomAt(x, z); if (!SPOT[b]) b = ALIAS[b]; if (!b) return; const rt = route(a, b) || [], S = SPOT[b], T = new THREE.Vector3(S[0], EYE, S[1]), pts = [pos.clone()];      // 어디를 고르든 그 방의 정해진 자리로 감
   for (const [d, to] of rt) { const n = d[2] === 'v' ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 0, 1), c = new THREE.Vector3(d[0], EYE, d[1]), tr = RM[to];
     if (n.dot(new THREE.Vector3(tr[1] - d[0], 0, tr[2] - d[1])) < 0) n.negate(); pts.push(c.clone().addScaledVector(n, -.55), c.clone().addScaledVector(n, .55)); }
   pts.push(T); goPath(pts, S); }
@@ -200,20 +201,20 @@ function fitPortals() { if (!SHELL) return; const meshes = []; SHELL.traverse(o 
 const tip = document.createElement('div'); tip.style.cssText = 'position:fixed;z-index:6;pointer-events:none;color:#fff;font:500 13px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.02em;text-shadow:0 1px 3px rgba(0,0,0,.8);opacity:0;transition:opacity .15s;white-space:nowrap';
 document.body.appendChild(tip);
 const josa = s => { const c = s.charCodeAt(s.length - 1) - 0xac00; return c >= 0 && c <= 11171 && c % 28 && c % 28 !== 8 ? '으로' : '로'; };      // 받침 있으면 '으로'
-const sideRoom = d => { const v = d[2] === 'v' ? pos.x - d[0] : pos.z - d[1]; return RM[v < 0 ? d[5] : d[4]]; };      // 문 건너편 방
+const sideRoom = d => { const v = d[2] === 'v' ? pos.x - d[0] : pos.z - d[1]; let r = v < 0 ? d[5] : d[4]; if (!SPOT[r]) { r = ALIAS[r]; if (!r || r === roomAt(pos.x, pos.z)) return null; } return RM[r]; };      // 문 건너편 방
 let HOV = null; const rc = new THREE.Raycaster(), ms = new THREE.Vector2();
-function hover(p, ev) { HOV = p; tip.style.opacity = p ? 1 : 0; cv.style.cursor = p ? 'pointer' : ''; if (p && ev) { tip.textContent = sideRoom(p.userData.d)[0] + josa(sideRoom(p.userData.d)[0]) + ' 가기'; tip.style.left = ev.clientX + 14 + 'px'; tip.style.top = ev.clientY + 12 + 'px'; } }
+function hover(p, ev) { if (p && !sideRoom(p.userData.d)) p = null; HOV = p; tip.style.opacity = p ? 1 : 0; cv.style.cursor = p ? 'pointer' : ''; if (p && ev) { tip.textContent = sideRoom(p.userData.d)[0] + josa(sideRoom(p.userData.d)[0]) + ' 가기'; tip.style.left = ev.clientX + 14 + 'px'; tip.style.top = ev.clientY + 12 + 'px'; } }
 function pickPortal(ev) { if (FLY) return null; ms.set(ev.clientX / innerWidth * 2 - 1, -ev.clientY / innerHeight * 2 + 1); rc.setFromCamera(ms, camera);
   const h = rc.intersectObjects(PORT, false)[0]; if (!h || h.distance > 14) return null;
   const o = camera.position.clone(), dir = rc.ray.direction.clone(); if (blocked(o, dir, h.distance - .15)) return null;      // 벽 너머 문은 안 잡음
-  return h.object; }
+  return sideRoom(h.object.userData.d) ? h.object : null; }
 cv.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && !drag) { const c = e; hover(pickPortal(c), c); hoverProd(HOV ? null : pickProd(c), c); } else if (drag) hoverProd(null); });
 let downAt = null; cv.addEventListener('pointerdown', e => { downAt = [e.clientX, e.clientY, performance.now()]; });
 cv.addEventListener('pointerup', e => { if (!downAt) return; const moved = Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]), quick = performance.now() - downAt[2] < 400; downAt = null;
   if (moved > 6 || !quick) return; const p = pickPortal(e); if (p) { walkTo(p.userData.d, sideRoom(p.userData.d)); return; }
   const q = e.pointerType === 'mouse' ? pickProd(e, true) : null; if (q === EGGO) { openEgg(); return; }      // 조케: 서연님 이스터에그 화면을 방 위에 바로 띄움
   if (q) { const P = infoOf(q), u = P.url || (/^\d{8}$/.test(P.no || '') ? 'https://www.ikea.com/kr/ko/search/?q=' + P.no : ''); if (u) window.open(u, '_blank', 'noopener'); } });      // 이케아 제품이 아닌 것(자체제작 TV)은 열지 않음      // 제품 페이지로 바로      // 짧게 누르면(끌지 않고) 그 문으로
-function stepPortals(dt) { for (const p of PORT) { const want = p === HOV ? 1 : 0, u = p.userData; u.a += (want - u.a) * Math.min(1, dt * 10); const noFace = sideRoom(u.d)[0] === '주방'; p.material.opacity = noFace ? 0 : u.a * .22; u.edge.material.opacity = noFace ? 0 : u.a * .8; /* '주방으로 가기'는 면 없이 글자만 */  } }
+function stepPortals(dt) { for (const p of PORT) { const want = p === HOV ? 1 : 0, u = p.userData; u.a += (want - u.a) * Math.min(1, dt * 10); const sr = sideRoom(u.d), noFace = !sr || sr[0] === '주방'; p.material.opacity = noFace ? 0 : u.a * .22; u.edge.material.opacity = noFace ? 0 : u.a * .8; /* '주방으로 가기'는 면 없이 글자만 */  } }
 // ---- 미니맵 (오른쪽 아래): 집을 위에서 한 번 찍어 두고, 내 자리·보는 방향을 그 위에 그림. 방 이름·지도를 누르면 그리로 이동
 const mmc = document.getElementById('mmc'), mx = mmc.getContext('2d'); let MM = null;
 function makeMM() { if (!SHELL) return; findHigh(); const bb = new THREE.Box3(), b2 = new THREE.Box3();
