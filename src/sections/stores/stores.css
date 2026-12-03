@@ -118,6 +118,7 @@
   opacity: 0; pointer-events: none;
 }
 .sec-stores .sf-pin:hover::after, .sec-stores .sf-pin:focus-visible::after, .sec-stores .sf-pin.is-sel::after { animation: sf-ping 1.8s ease-out infinite; }
+.sec-stores .sf-pin.no-ping::after { animation: none; }
 @keyframes sf-ping { 0% { inset: 0; opacity: .85; } 100% { inset: -32px; opacity: 0; } } /* 지름 10px → 74px, 선 굵기는 그대로 */
 .sec-stores .sf-pin i { display: none; }
 .sec-stores .sf-pin:hover, .sec-stores .sf-pin:focus-visible, .sec-stores .sf-pin.is-sel { --a: 1; outline: none; box-shadow: 0 0 0 7px var(--pg); }
@@ -162,9 +163,10 @@
 .sec-stores .sf-cpin {
   --pc: #0c3494; --pg: rgba(12, 52, 148, .16);
   width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: var(--pc);
-  box-shadow: 0 0 0 7px var(--pg), 0 0 0 18px rgba(12, 52, 148, .07);
+  /* --k = 지금 크기 비율(JS), --o = 바깥 연한 원 진하기(JS). 안쪽 둘레는 크기와 상관없이 늘 7px → 지도 점(고른 점)과 같은 모양에서 시작·끝 */
+  box-shadow: 0 0 0 calc(7px / var(--k, 1)) var(--pg), 0 0 0 18px rgba(12, 52, 148, calc(.07 * var(--o, 1)));
 }
-.sec-stores .sf-cpin.is-popup { --pc: #ffc800; --pg: rgba(255, 200, 0, .28); box-shadow: 0 0 0 7px var(--pg), 0 0 0 18px rgba(255, 200, 0, .12); }
+.sec-stores .sf-cpin.is-popup { --pc: #ffc800; --pg: rgba(255, 200, 0, .28); box-shadow: 0 0 0 calc(7px / var(--k, 1)) var(--pg), 0 0 0 18px rgba(255, 200, 0, calc(.12 * var(--o, 1))); }
 .sec-stores .sf-close {
   /* 매장 이름 바로 위(카드와 같은 세로줄): 지금 보고 있는 매장 정보와 한 덩어리로 읽히게 */
   position: absolute; z-index: 7; left: calc(560 * var(--u)); top: calc(548 * var(--v) - 64px);

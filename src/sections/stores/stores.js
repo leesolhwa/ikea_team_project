@@ -38,11 +38,45 @@ const CITY = {
 
 /** 스크롤 구간 (pin 0~1) */
 const T = {
-  wire: [0.02, 0.08], grow: [0.08, 0.16], spin: [0.16, 0.24], turn: [0.24, 0.33], reveal: [0.33, 0.45],
+  // 지구본 단계는 서로 겹쳐 이어진다: 커지면서 벌써 한반도 쪽으로 돌기 시작하고, 다 돌아갈 즈음 확대가 시작됨
+  // (차례로 하나씩 하면 멈춤 → 돎 → 뚝 멈춤 → 확대로 끊겨 보임)
+  // 제목이 벌어지는 동안 지구본이 커지고, 커지는 동안 한반도로 돌고, 도는 동안 확대가 시작됨 (모두 겹쳐서 동시에 진행)
+  wire: [0.01, 0.12], grow: [0.04, 0.24], spin: [0.16, 0.24], turn: [0.07, 0.36], reveal: [0.24, 0.46],
   first: [0.44, 0.47], dim: [0.47, 0.51], map: [0.49, 0.64],   // map = 평면 지도에서 매장 점을 고를 수 있는 구간
   family: [0.64, 0.72], list: [0.72, 0.99],
 };
 const GO = { location: 0.18, info: 0.56, family: 0.72 }; // 메뉴로 이동할 위치
+// 제목 ↔ 한반도 지도 자동 이동: 제목에서 한 번 내리면 지구본을 거쳐 지도까지, 지도에서 한 번 올리면 제목까지 저절로 간다
+// top = 이 위치 이하에서 내리면 시작, map = 도착 위치(지구본 클릭과 같은 자리), dur = 걸리는 시간(초)
+const AUTO = { top: 0.02, map: 0.53, dur: 2.8 };
+// 화면 안의 움직임(글자·지구본 크기·회전·확대·지도 점)이 진행도마다 얼마나 일어나는지 미리 재 둔 표.
+// 단계마다 따로 천천히 시작·멈추므로 진행도를 일정하게 밀면 중간중간 멈춘 듯 보인다 →
+// 움직임이 적은 곳은 빨리, 많은 곳은 천천히 지나가게 해서 전체 움직임이 한 번에 쭉 이어지게 한다
+let autoMap = null;
+function autoFlowToPin(u) {
+  if (!autoMap) {
+    const look = (p) => [
+      kf(p, storeKeys(250)), kf(p, WORLD_KEYS), kf(p, SIZE_KEYS),   // STORE · WORLDWIDE · 글자 크기
+      at(p, T.wire), ease.inOut(at(p, T.grow)), ease.inOut(at(p, T.turn)), ease.inOut(at(p, T.reveal)),
+      0.04 * at(p, T.first), 0.04 * at(p, T.dim),   // 지도·점이 나타나는 건 서서히 밝아지는 것뿐이라 비중을 낮춤 (끝에 멈춘 듯 오래 걸리지 않게)
+    ];
+    const N = 400, rows = [], cum = [0];
+    for (let i = 0; i <= N; i++) rows.push(look((AUTO.map * i) / N));
+    const span = rows[0].map((_, k) => Math.max(1e-6, Math.max(...rows.map((r) => r[k])) - Math.min(...rows.map((r) => r[k]))) / (k >= 7 ? 0.04 : 1)); // 7·8번 = 지도·점 밝아짐
+    for (let i = 1; i <= N; i++) cum.push(cum[i - 1] + 0.03 + rows[i].reduce((s, v, k) => s + Math.abs(v - rows[i - 1][k]) / span[k], 0) * N / 8);
+    autoMap = cum.map((c) => c / cum[N]);
+  }
+  const N = autoMap.length - 1;
+  let i = 0; while (i < N - 1 && autoMap[i + 1] < u) i++;
+  return (AUTO.map * (i + clamp((u - autoMap[i]) / Math.max(1e-9, autoMap[i + 1] - autoMap[i])))) / N;
+}
+/** 한 번에 쭉: 바로 출발해서 길게 미끄러지며 스르르 멈춤 (cubic-bezier .3, .1, .2, 1) */
+function flow(x) {
+  const B = (a, b, t) => 3 * a * t * (1 - t) ** 2 + 3 * b * t * t * (1 - t) + t ** 3;
+  let lo = 0, hi = 1;
+  for (let i = 0; i < 22; i++) { const m = (lo + hi) / 2; if (B(0.3, 0.2, m) < x) lo = m; else hi = m; }
+  return B(0.1, 1, (lo + hi) / 2);
+}
 
 // 한반도 지도 이미지 (지구본 정면과 같은 정사영, 3000 × 1400 시안 px, 2배 해상도)
 // 중심 (127.8°E, 36.5°N) = (1500, 700), 중심에서 경도 1도 = 150px
@@ -61,13 +95,26 @@ const KOREA = { lat: 36.5, lon: 127.8 };
 const EUROPE = { lat: 44, lon: 16 };   // 시안 3번 화면에서 정면에 보이는 곳
 const DEFAULT = 'pangyo';              // 시안 5번 화면: 처음 보이는 매장 카드
 const C = { ivory: '#fcfaf6', line: '#e6e3dd', grat: '#bdb6ab', navy: '#000c44', yellow: '#ffc800', ocean: '#f9f7f2', land: '#dddcd8', edge: '#bebbb5', krEdge: '#b2aea7' };
-/** 구간 값: keys = [[pin, 값], ...] 사이를 부드럽게 잇습니다 */
+// 제목 글자 위치(시안 px). 머무는 구간 없이 한 방향으로 계속 흘러가 지구본과 동시에 움직임
+// STORE 는 왼쪽 끝 기준 한 곡선으로: 처음엔 오른쪽 끝이 920(가운데 선 왼쪽)에 오게 → 벌어지며 490 → 319 → 115
+const storeKeys = (w) => [[T.wire[0], 920 - w], [T.wire[1], 490], [T.grow[1], 319], [T.reveal[1], 115]];
+const WORLD_KEYS = [[T.wire[0], 1000], [T.wire[1], 1100], [T.grow[1], 1462], [T.reveal[1], 1522]];
+const SIZE_KEYS = [[T.grow[0], 1], [T.grow[1], 0.5]];
+/** 구간 값: keys = [[pin, 값], ...] 사이를 부드럽게 잇습니다.
+ *  같은 방향으로 이어지는 중간 점에서는 멈추지 않고 그대로 지나감(STORE·WORLDWIDE 가 중간에 멈칫하지 않게). 처음·끝·방향이 바뀌는 점·머무는 구간에서만 멈춤 */
 function kf(p, keys) {
+  const n = keys.length;
   if (p <= keys[0][0]) return keys[0][1];
-  for (let i = 1; i < keys.length; i++) {
-    if (p <= keys[i][0]) return lerp(keys[i - 1][1], keys[i][1], ease.inOut(seg(p, keys[i - 1][0], keys[i][0])));
-  }
-  return keys[keys.length - 1][1];
+  if (p >= keys[n - 1][0]) return keys[n - 1][1];
+  let i = 1; while (p > keys[i][0]) i++;
+  const slope = (j) => (keys[j + 1][1] - keys[j][1]) / (keys[j + 1][0] - keys[j][0]);
+  const tan = (j) => { // 그 점을 지나는 속도 (단조 3차 보간)
+    if (j === 0 || j === n - 1) return 0;
+    const a = slope(j - 1), b = slope(j);
+    return a * b <= 0 ? 0 : (2 * a * b) / (a + b);
+  };
+  const [t0, v0] = keys[i - 1], [t1, v1] = keys[i], h = t1 - t0, s = (p - t0) / h;
+  return (2 * s ** 3 - 3 * s ** 2 + 1) * v0 + (s ** 3 - 2 * s ** 2 + s) * h * tan(i - 1) + (-2 * s ** 3 + 3 * s ** 2) * v1 + (s ** 3 - s ** 2) * h * tan(i);
 }
 const at = (p, [a, b]) => seg(p, a, b);
 function latLonToVec3(lat, lon, r) {
@@ -203,7 +250,7 @@ export class StoresSection extends BaseSection {
       const store = byId(b.dataset.id);
       const show = () => { if (this.cityOn) return; clearTimeout(this.hideT); this.pickStore(store); this.hovering = true; }; // 동네 지도 중엔 숨은 점에 반응 안 함
       const hide = () => this.hideCard();
-      b.addEventListener('pointerenter', () => { show(); this.loadCity(store.id); }); // 올려 둘 때 동네 지도 미리 불러옴
+      b.addEventListener('pointerenter', () => { show(); this.prepareCity(store).catch(() => {}); }); // 올려 둘 때 동네 지도 미리 만들어 둠
       b.addEventListener('focus', show);
       b.addEventListener('pointerleave', hide);
       b.addEventListener('blur', hide);
@@ -266,16 +313,57 @@ export class StoresSection extends BaseSection {
     this.pickStore(store);
     if (this.cityId === store.id) return;
     try {
-      const data = await this.loadCity(store.id);
+      const group = await this.prepareCity(store);
       if (this.cityStore !== store) return; // 불러오는 사이 다른 매장을 눌렀으면 버림
-      this.disposeCity();
-      this.city = this.buildCity(data, store);
-      this.cityId = store.id;
-      this.scene.add(this.city);
+      this.useCity(group, store);
     } catch (err) {
       console.warn('[stores] 동네 지도를 불러오지 못했습니다:', err);
       this.closeCity();
     }
+  }
+
+  /** 동네 3D 지도를 만들어 보관해 둠 (한 번 만든 매장은 다시 만들지 않음 → 누를 때 멈칫하지 않음) */
+  prepareCity(store) {
+    this.cities ??= new Map();       // 매장 id → 만들어지는 중이거나 다 만든 지도 (같은 매장을 두 번 만들지 않음)
+    this.cityGroups ??= new Set();   // 다 만든 지도 (정리할 때 씀)
+    if (!this.cities.has(store.id)) {
+      const gen = this.cityGen || 0;
+      const job = (async () => {
+        const group = await this.buildCity(await this.loadCity(store.id), store);
+        if (gen !== (this.cityGen || 0)) { group.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); }); throw new Error('stale'); } // 만드는 사이 페이지를 떠났으면 버림
+        group.visible = false;
+        this.scene.add(group);
+        this.cityGroups.add(group);
+        return group;
+      })();
+      job.catch(() => this.cities.get(store.id) === job && this.cities.delete(store.id));
+      this.cities.set(store.id, job);
+    }
+    return this.cities.get(store.id);
+  }
+
+  /** 보관해 둔 동네 지도 중 하나를 지금 보여 줄 지도로 */
+  useCity(group, store) {
+    if (this.city && this.city !== group) this.city.visible = false;
+    const u = group.userData;
+    this.city = group; this.cityId = store.id;
+    this.cityMats = u.mats; this.cityBuildings = u.buildings; this.cityMarks = [new THREE.Vector3(0, 0, 0)];
+    this.dom.city.innerHTML = `<span class="sf-cpin${store.type === 'popup' ? ' is-popup' : ''}"></span>`;
+    this.cityEls = [...this.dom.city.children];
+  }
+
+  /** 지도를 보고 있는 동안 쉬는 틈에 매장 동네 지도를 하나씩 미리 만들어 둠 */
+  prebuildCities() {
+    if (this.prebuilding) return;
+    this.prebuilding = true;
+    const queue = [...STORES];
+    const idle = window.requestIdleCallback || ((f) => setTimeout(f, 200));
+    const next = () => {
+      const store = queue.shift();
+      if (!store || !this.prebuilding) { this.prebuilding = false; return; }
+      this.prepareCity(store).catch(() => {}).finally(() => idle(next, { timeout: 1500 }));
+    };
+    idle(next, { timeout: 1500 });
   }
 
   closeCity() {
@@ -286,17 +374,25 @@ export class StoresSection extends BaseSection {
   }
 
   disposeCity() {
-    if (!this.city) return;
-    this.scene.remove(this.city);
-    this.city.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); });
+    this.prebuilding = false;
+    this.cityGen = (this.cityGen || 0) + 1; // 만드는 중인 지도는 다 만들어지면 버려짐
+    for (const group of this.cityGroups || []) {
+      this.scene.remove(group);
+      group.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); });
+    }
+    this.cityGroups?.clear();
+    this.cities?.clear();
     this.city = null;
     this.cityId = null;
   }
 
-  buildCity(data, store) {
+  /** 동네 지도 만들기. 한 번에 다 만들면 큰 동네(대구 등)는 0.2초 가까이 화면이 멈추므로, 조금씩 나눠 만들며 화면을 계속 그리게 함 */
+  async buildCity(data, store) {
+    let t0 = performance.now();
+    const breathe = async () => { if (performance.now() - t0 > 6) { await new Promise((r) => requestAnimationFrame(() => r())); t0 = performance.now(); } };
     const group = new THREE.Group();
-    this.cityMats = [];
-    this.cityBuildings = new THREE.Group(); // 건물이 하나도 없는 동네 대비
+    const mats = [];
+    let buildings = new THREE.Group(); // 건물이 하나도 없는 동네 대비
     // 반경이 멀어질수록 투명해지는 재질 (가장자리가 바탕으로 녹아듦, 뒤 격자선이 비침)
     const fadeMat = (mat) => {
       mat.transparent = true;
@@ -310,7 +406,7 @@ export class StoresSection extends BaseSection {
           .replace('#include <common>', '#include <common>\nvarying vec2 vCityXZ;\nuniform vec3 uFade;')
           .replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.a *= 1.0 - smoothstep(uFade.x, uFade.y, length(vCityXZ));');
       };
-      this.cityMats.push(mat);
+      mats.push(mat);
       return mat;
     };
     // 차분 부호화 풀기: "머리:x,y dx,dy ..." 를 ; 로 이어 붙인 문자열
@@ -326,9 +422,10 @@ export class StoresSection extends BaseSection {
     });
 
     // 바닥: 공원 → 하천 → 길 순서로 얇게 (건물보다 먼저 그려서 항상 건물 아래)
-    const flat = (str, color, order) => {
+    const flat = async (str, color, order) => {
       const geos = [];
       for (const [, pts] of decode(str, /^()(.*)$/)) {
+        await breathe();
         if (pts.length < 3) continue;
         const g = new THREE.ShapeGeometry(new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, -y))));
         g.rotateX(-Math.PI / 2);
@@ -339,10 +436,11 @@ export class StoresSection extends BaseSection {
       mesh.renderOrder = order;
       group.add(mesh);
     };
-    flat(data.g, CITY.park, 1);
-    flat(data.w, CITY.water, 2);
+    await flat(data.g, CITY.park, 1);
+    await flat(data.w, CITY.water, 2);
     const pos = [];
     for (const [c, pts] of decode(data.r, /^([a-z]?)(.*)$/)) {
+      await breathe();
       const w = (CITY.road_w[c] || 5) / 2;
       for (let i = 1; i < pts.length; i++) {
         const [ax, ay] = pts[i - 1], [bx, by] = pts[i];
@@ -361,6 +459,7 @@ export class StoresSection extends BaseSection {
     // 건물: 높이를 모르면 면적·종류로 짐작 (a = 아파트, h = 주택)
     const geos = [];
     for (const [head, pts] of decode(data.b, /^(\*?\d*[ah]?):(.*)$/)) {
+      await breathe();
       if (pts.length < 3) continue;
       const shape = pts.map(([x, y]) => new THREE.Vector2(x, -y));
       let h = parseInt(head.replace('*', ''), 10) || 0;
@@ -377,14 +476,10 @@ export class StoresSection extends BaseSection {
       const b = new THREE.Mesh(mergeAll(geos), fadeMat(new THREE.MeshLambertMaterial({ color: CITY.building })));
       b.renderOrder = 4;
       group.add(b);
-      this.cityBuildings = b; // 전환 때 바닥에서 솟아오름 (높이만 키움)
+      buildings = b; // 전환 때 바닥에서 솟아오름 (높이만 키움)
     }
-
-    // 화면 표시: 매장 점만 (지도와 같은 동그란 점). 역 이름은 매장 정보에 집중하도록 넣지 않음
-    const d = this.dom;
-    d.city.innerHTML = `<span class="sf-cpin${store.type === 'popup' ? ' is-popup' : ''}"></span>`;
-    this.cityMarks = [new THREE.Vector3(0, 0, 0)];
-    this.cityEls = [...d.city.children];
+    // 재질·건물은 지도마다 보관 (보여 줄 때 useCity 가 꺼내 씀). 화면 표시는 매장 점만 — useCity 에서
+    group.userData = { mats, buildings };
     return group;
   }
 
@@ -538,6 +633,7 @@ export class StoresSection extends BaseSection {
   }
 
   leave() {
+    if (this.auto) { this.auto = null; this.ctx.scroll.unlock('stores-auto'); }
     this.under.hidden = true;
     window.removeEventListener('keydown', this.onKey, true);
     this.closeCity();
@@ -570,6 +666,7 @@ export class StoresSection extends BaseSection {
       b.style.setProperty('--hit', `${Math.max(24, Math.min(120, near - 2)).toFixed(0)}px`);
     });
     this.mapAt = { k, cx, cy };
+    this.storeW = this.dom.w1.offsetWidth / (w / 1920); // STORE 글자 폭(시안 px)
     this.fitFamily();
   }
 
@@ -594,7 +691,31 @@ export class StoresSection extends BaseSection {
   }
 
   /* ---------------- 매 프레임 ---------------- */
+  /** 제목 ↔ 지도 자동 이동 (AUTO). 이동하는 동안은 스크롤 입력을 잠가 지도를 지나치지 않게 한다 */
+  autoPlay(pin, dt) {
+    const prev = this.prevPin ?? pin;
+    this.prevPin = pin;
+    const a = this.auto;
+    if (a) {
+      a.t = Math.min(1, a.t + dt / AUTO.dur);
+      const down = a.to > a.from, u = down ? flow(a.t) : 1 - flow(a.t);   // 올라갈 때도 같은 흐름을 거꾸로
+      const gap = (a.from - (down ? 0 : AUTO.map)) * (1 - ease.out(Math.min(1, a.t * 4))); // 시작 자리와 실제 위치의 작은 차이는 처음에 메움
+      this.ctx.scroll.scrollTo(autoFlowToPin(u) + gap, { immediate: true });
+      if (a.t >= 1) { this.auto = null; this.prevPin = a.to; this.ctx.scroll.unlock('stores-auto'); }
+      return;
+    }
+    const start = (to) => {
+      this.auto = { from: pin, to, t: 0 };
+      // 올라갈 때: 지구본 회전도 스크롤을 따라 거꾸로 풀리게 (시간으로 끝까지 돌려 두는 값을 비움 → 내려올 때와 똑같은 흐름을 거꾸로)
+      if (to < pin) this.turnT = 0;
+      this.ctx.scroll.lock('stores-auto'); this.ctx.scroll.scrollTo(pin, { immediate: true });
+    };
+    if (prev <= AUTO.top && pin > prev + 1e-4 && pin < AUTO.map) start(AUTO.map);                                   // 제목에서 내림
+    else if (pin < prev - 1e-4 && prev >= AUTO.map - 0.005 && prev <= AUTO.map + 0.03 && pin > AUTO.top) start(0); // 지도에서 올림
+  }
+
   update({ pin, dt, time }) {
+    if (!this.cityOn) this.autoPlay(pin, dt);
     this.pin = pin;
     const d = this.dom;
     const px = (v) => `calc(${v} * var(--u))`;
@@ -608,17 +729,14 @@ export class StoresSection extends BaseSection {
     const fam = ease.inOut(at(pin, T.family));
 
     // ---- 격자선 · 타이틀 (시안 좌표) ----
-    const v1 = kf(pin, [[T.wire[0], 960], [T.wire[1], 860], [T.grow[1], 560], [T.family[0], 560], [T.family[1], 250]]);
-    const v3 = kf(pin, [[T.wire[0], 960], [T.wire[1], 1060], [T.grow[1], 1360], [T.family[0], 1360], [T.family[1], 960]]);
-    d.v1.style.transform = `translateX(${px(v1)})`;
-    d.v2.style.transform = `translateX(${px(960)})`;
-    d.v3.style.transform = `translateX(${px(v3)})`;
+    d.v2.style.transform = `translateX(${px(960)})`; // 양옆 세로선(v1·v3)은 아래 지구본 계산 뒤에 지구본 가장자리에 맞춰 둠
 
-    const sz = kf(pin, [[T.wire[1], 1], [T.grow[1], 0.5]]);
-    const x1 = kf(pin, [[T.wire[0], 920], [T.wire[1], 490], [T.grow[1], 319], [T.reveal[0], 319], [T.reveal[1], 115]]);
-    const x2 = kf(pin, [[T.wire[0], 1000], [T.wire[1], 1100], [T.grow[1], 1462], [T.reveal[0], 1462], [T.reveal[1], 1522]]);
+    const sz = kf(pin, SIZE_KEYS);
+    const x1 = kf(pin, storeKeys(this.storeW || 250));
+    const x2 = kf(pin, WORLD_KEYS);
     // 첫 화면에서 Store의 오른쪽 끝과 Worldwide의 왼쪽 끝을 중앙선에서 같은 거리로 맞춘다.
-    d.w1.style.transform = `translate(calc(${x1} * var(--u) - ${100 * (1 - wire)}%), -50%) scale(${sz})`;
+    // STORE 도 WORLDWIDE 처럼 위치 곡선 하나로만 움직임 (두 움직임을 더하면 타이밍이 어긋나 덜컥거림)
+    d.w1.style.transform = `translate(${px(x1)}, -50%) scale(${sz})`;
     d.scrollCue.style.opacity = 1 - Math.min(1, pin / T.wire[0]);
     d.w2.style.transform = `translate(${px(x2)}, -50%) scale(${sz})`;
     const swap = ease.inOut(seg(pin, T.reveal[0], T.reveal[1] - 0.02));
@@ -643,6 +761,7 @@ export class StoresSection extends BaseSection {
     // 지구본 회전: 보이는 동안 늘 동쪽(한반도 쪽)으로 천천히 돌고, 한반도 구간에 들어오면 정면까지 이어서 돌아감.
     // 돌아가는 정도 = max(시간, 스크롤): 스크롤을 멈춰도 2.5초에 걸쳐 저절로 끝까지 돌고, 빨리 스크롤하면 그만큼 빨리 돎 → 멈칫·뚝뚝 없음
     this.turnT = clamp((this.turnT || 0) + (pin > T.turn[0] ? 1 : -1) * (dt / 2.5));
+    if (this.auto && this.auto.to < this.auto.from) this.turnT = 0; // 자동으로 올라가는 중: 회전은 스크롤만 따름
     const turnR = Math.max(turn, ease.inOut(this.turnT));
     const korea = yawFor(KOREA.lat, KOREA.lon);
     if (turnR <= 0) this.from = null;
@@ -663,8 +782,9 @@ export class StoresSection extends BaseSection {
     const t = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
     const { k: mk, cx: mx, cy: my } = this.mapAt;
     const unitPx = (MAP.r / R) * mk;                       // 확대 끝에서 지구본 1 단위 = 화면 px
-    const gapA = this.D0 * 0.86 - R, gapB = this.vh / 2 / (t * unitPx); // 카메라 ~ 한반도 표면 거리
-    const camD = reveal <= 0 ? lerp(this.D0, this.D0 * 0.86, turn) : R + gapA * Math.pow(gapB / gapA, reveal); // 일정한 속도로 확대
+    // 확대는 도는 중에 시작하므로, 그 순간의 거리에서 이어서 다가감 (끊김·튐 없이)
+    const gapA = lerp(this.D0, this.D0 * 0.86, turn) - R, gapB = this.vh / 2 / (t * unitPx); // 카메라 ~ 한반도 표면 거리
+    const camD = R + gapA * Math.pow(gapB / gapA, reveal); // 일정한 속도로 확대
     const startY = -(574 / 1080 - 0.5) * 2 * this.D0 * t;
     const endPx = this.vh / 2 / (gapB * t);
     this.tilt.position.set(
@@ -674,6 +794,14 @@ export class StoresSection extends BaseSection {
     );
     this.face.position.copy(this.tilt.position);
     this.face.scale.setScalar(s / Math.sqrt(Math.max(0.05, 1 - ((R * s) / camD) ** 2))); // 원근 보정
+
+    // 양옆 세로선: 늘 지구본의 화면 속 가장자리에 붙어 다님 (선이 따로 움직이면 지구본과 어긋나 앞뒤로 흔들려 보임)
+    // 선 지구본이 그려지며(wire) 가운데에서 벌어지고, 확대(reveal) 중엔 확대 직전 자리에 머물다가 FAMILY 에서 시안 자리(250·960)로
+    const edgeD = gapA + R;                                                  // 확대를 뺀 카메라 거리
+    const edgePx = (Math.tan(Math.asin(Math.min(0.99, (R * s) / edgeD))) / t) * (this.vh / 2);
+    const half = (edgePx / (this.vw / 1920)) * ease.inOut(wire);             // 시안 px
+    d.v1.style.transform = `translateX(${px(lerp(960 - half, 250, fam))})`;
+    d.v3.style.transform = `translateX(${px(lerp(960 + half, 960, fam))})`;
 
     const globeFade = 1 - ease.inOut(seg(reveal, 0.55, 0.95)); // 확대 끝: 바다·대륙 면·경위선은 사라지고 한반도 선만
     this.oceanMat.opacity = this.landMat.opacity = this.krLandMat.opacity = grow * globeFade;
@@ -712,6 +840,7 @@ export class StoresSection extends BaseSection {
     d.dots.style.setProperty('--pop', (pk > 0 ? back : 0).toFixed(3));
     // 매장 카드: 지도가 펼쳐져 있는 동안 늘 보임. 아무 점도 가리키지 않으면 광명점 정보(기본), 다른 점을 가리키면 그 매장
     const mapLive = pin > T.first[0] + 0.01 && pin < T.family[0] + 0.01;
+    if (mapLive && !this.auto && !this.cities?.size) this.prebuildCities(); // 지도에 도착하면 쉬는 틈에 동네 지도들을 미리 만들어 둠
     if (mapLive && !this.hovering && !this.cityOn && this.selected?.id !== 'gwangmyeong') this.pickStore(byId('gwangmyeong'));
     d.card.classList.toggle('is-on', mapLive);
     d.pins.forEach((b) => b.classList.toggle('is-sel', mapLive && b.dataset.id === this.selected?.id));
@@ -762,7 +891,11 @@ export class StoresSection extends BaseSection {
     d.reveal.style.pointerEvents = d.map.style.pointerEvents = t > 0 ? 'none' : '';
     d.close.classList.toggle('is-on', !!this.cityOn); // undefined 면 toggle 이 매 프레임 뒤집히므로 꼭 true/false 로
     d.krsvg.style.opacity = on ? '1' : '0';
-    d.pins.forEach((b) => { b.style.visibility = on && b.dataset.id === this.cityStore?.id ? 'hidden' : ''; });
+    d.pins.forEach((b) => {
+      const away = on && b.dataset.id === this.cityStore?.id;
+      b.style.visibility = away ? 'hidden' : '';
+      b.classList.toggle('no-ping', away); // 다시 보일 때 물결이 중간이 아니라 처음부터 퍼지게
+    });
     if (this.city) this.city.visible = on;
     // 조명: 3D 동네일 때만 그림자 약하게
     this.hemi.intensity = on ? CITY.hemi : 1.35;
@@ -824,7 +957,9 @@ export class StoresSection extends BaseSection {
       const off = !isPin && (cx * cx + (v.y * 1.4) ** 2 > 0.55 || v.z > 1);
       el.style.visibility = off ? 'hidden' : '';
       el.style.opacity = isPin ? '1' : st;
-      const k = isPin ? 0.5 + 0.5 * sm(0.5, 1) : 1; // 지도 점 크기에서 상세지도 점 크기로
+      // 지도 점 크기(10px + 둘레 7px)에서 상세지도 점 크기(14px)로. 처음·끝 모양이 지도 점과 똑같아야 바뀌는 순간 깜빡이지 않음
+      const k = isPin ? lerp(10 / 14, 1, sm(0.5, 1)) : 1;
+      if (isPin) { el.style.setProperty('--k', k.toFixed(4)); el.style.setProperty('--o', sm(0.5, 1).toFixed(3)); }
       el.style.transform = `translate(${((v.x * 0.5 + 0.5) * this.vw).toFixed(1)}px, ${((-v.y * 0.5 + 0.5) * this.vh).toFixed(1)}px) scale(${k})`;
     });
   }
