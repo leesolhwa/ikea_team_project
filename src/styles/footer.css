@@ -129,10 +129,14 @@ body.footer-peek .fp-tabbar--main{opacity:0;pointer-events:none}
   #sitefooter .ft-inner{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);padding:22px 0 0 20px}
   #sitefooter .ft-logo{width:150px}
   #sitefooter .ft-copy{position:static;margin:10px 0 14px;font-size:.875rem}
-  #sitefooter .ft-cols{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;padding-right:20px;transform:none}
-  #sitefooter .ft-col h2{font-size:15px;margin-bottom:6px}
-  #sitefooter .ft-col a{font-size:.875rem}
-  #sitefooter .ft-col ul{gap:2px}
+  /* 모바일: 상세 메뉴는 숨기고 대메뉴 5개만 한 줄씩 (누르기 쉬운 높이 48px, 사이에 얇은 선) */
+  #sitefooter .ft-cols{grid-template-columns:minmax(0,1fr);gap:0;padding-right:20px;transform:none;align-content:start}
+  #sitefooter .ft-col{border-top:1px solid rgba(255,255,255,.16)}
+  #sitefooter .ft-col:last-child{border-bottom:1px solid rgba(255,255,255,.16)}
+  #sitefooter .ft-col h2{font-size:1.125rem;margin:0}
+  #sitefooter .ft-col h2 a{display:flex;align-items:center;min-height:48px;white-space:nowrap}
+  #sitefooter .ft-col h2 br{display:none}
+  #sitefooter .ft-col ul{display:none}
   #sitefooter .ft-stage{min-height:110px}
   body.footer-peek #minimap{opacity:0;pointer-events:none}
   .jocae-peek{--pk-h:136px;left:68%}
