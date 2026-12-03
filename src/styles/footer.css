@@ -23,6 +23,15 @@ body.footer-peek #sitefooter{visibility:visible;transition-delay:0s}
 /* 팀원 이름: 오른쪽 아래에 아주 옅게 (조캐보다 뒤, 누르거나 고를 수 없음) */
 #sitefooter .ft-team{position:absolute;right:5%;bottom:clamp(28px,5vh,48px);margin:0;max-width:60%;text-align:right;
   font-size:12px;letter-spacing:.04em;line-height:1.5;color:rgba(255,255,255,.16);pointer-events:none;user-select:none}
+/* 조캐가 가까이 오면 조캐 둘레만 이름이 밝게 뜨고(글자 색), 뒤로 은은한 빛이 퍼짐(::before).
+   --jx·--jy: 조캐 몸 가운데(이름 상자 기준), --jr: 밝아지는 반경 — core/footer-jocae.js 가 매 프레임 넣음 */
+@supports ((-webkit-background-clip:text) or (background-clip:text)){
+  #sitefooter .ft-team{--jx:-9999px;--jy:50%;--jr:140px;color:transparent;
+    background:radial-gradient(circle var(--jr) at var(--jx) var(--jy),#fff 0%,rgba(255,255,255,.85) 30%,rgba(255,255,255,.16) 100%);
+    -webkit-background-clip:text;background-clip:text}
+  #sitefooter .ft-team::before{content:"";position:absolute;inset:-60px -80px;z-index:-1;pointer-events:none;
+    background:radial-gradient(circle calc(var(--jr) * .8) at calc(var(--jx) + 80px) calc(var(--jy) + 60px),rgba(255,255,255,.13),rgba(255,255,255,0) 100%)}
+}
 
 #sitefooter .ft-main{display:flex;flex-direction:column;min-height:0}
 /* --push: 조캐가 튀어나오면 메뉴가 왼쪽 위로 밀리며 간격이 좁아짐 (footer-jocae.js 가 0→1) */

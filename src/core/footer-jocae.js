@@ -13,6 +13,7 @@
   if (!footer) return;
   const stage = footer.querySelector('.ft-stage');
   const cols = footer.querySelector('.ft-cols');
+  const team = footer.querySelector('.ft-team');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const SRC = footer.dataset.jocaePath || './assets/images/common/jocae/';
   let open = false;
@@ -123,6 +124,20 @@
       el.style.width = w + 'px'; el.style.height = h + 'px';
       el.style.transform = `translate3d(${cx - w / 2}px, ${footY - h * GROUND / H}px, 0)`;
       el.style.opacity = op;
+      lightTeam(cx, footY - h * 0.45, h);
+    }
+    // 팀원 이름: 조캐 몸 가운데를 중심으로 둥글게 밝아짐 (CSS 가 --jx·--jy·--jr 로 그림)
+    let teamOn = null;
+    function lightTeam(cx, cy, h) {
+      if (!team) return;
+      if (cx == null) {
+        if (teamOn === false) return;
+        teamOn = false; team.style.setProperty('--jx', '-9999px'); return;
+      }
+      teamOn = true;
+      team.style.setProperty('--jx', (cx - team.offsetLeft).toFixed(1) + 'px');
+      team.style.setProperty('--jy', (cy - team.offsetTop).toFixed(1) + 'px');
+      team.style.setProperty('--jr', (h * 1.05).toFixed(0) + 'px');
     }
     function stageRect(cx) { return { cx, foot: box.b - 6, h: size }; }
     const minX = () => box.l + wOf(size) * 0.32;
@@ -185,7 +200,7 @@
       // 지금 보이는 조캐(푸터 안 조캐, 또는 뛰어드는 중인 빼꼼 조캐)의 화면 위치
       const fromEl = el.style.opacity === '1' && mode !== 'hidden';
       const from = fromEl ? el.getBoundingClientRect() : peek.classList.contains('jumping') && !peek.classList.contains('gone') ? peekPop.getBoundingClientRect() : null;
-      el.style.opacity = 0;
+      el.style.opacity = 0; lightTeam(null);
       if (!from || reduce.matches) { mode = 'hidden'; resetPeek(); return; }
 
       // 숨을 자리 = 빼꼼 조캐의 원래 자리에서 그림이 화면 아래로 다 내려간 곳 (잠깐 CSS 자리를 재 봄)
@@ -237,7 +252,7 @@
     function tick(now, dt) {
       if (!box) measure();
       if (mode === 'hidden') {           // 끝까지 열리기 전엔 일반 푸터
-        el.style.opacity = 0; setPush(0);
+        el.style.opacity = 0; setPush(0); lightTeam(null);
         return;
       }
 
