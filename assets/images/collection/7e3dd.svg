@@ -5,7 +5,7 @@
 <path id="Line 19" d="M1810 0.000497452L1810 990.001" stroke="#E6E3DD"/>
 </g>
 <path id="Line 20" d="M959.999 0.000497452L959.999 990" stroke="#E6E3DD"/>
-<line id="Line 13" y1="485.5" x2="1920" y2="485.5" stroke="#E6E3DD"/>
+<line id="Line 13" y1="50%" x2="1920" y2="50%" stroke="#E6E3DD"/>
 <line id="Line 21" y1="252.5" x2="1920" y2="252.5" stroke="#E6E3DD"/>
 </g>
 </svg>

@@ -6,8 +6,36 @@ gridLayer.append(fixed[0]);
 const badge=find(overlay,'top_right');function move(){const sx=innerWidth/1920,sy=innerHeight/(detail?1080:990);
   // Keep glyphs uniformly scaled inside the responsive design canvas.
   const fontScale = Math.min(sx, sy);
-  stage.style.setProperty("--photo-scale-x", fontScale / sx);
-  stage.style.setProperty("--photo-scale-y", fontScale / sy);
+  const cardWidthScale = innerWidth < 1440 ? Math.max(760, innerWidth) / 1440 : Math.max(1, sx);
+  const photoScale = detail ? fontScale : Math.min(cardWidthScale, sy);
+  if (!detail) {
+    const captionProgress = Math.max(0, Math.min(1, (innerWidth - 801) / (1200 - 801)));
+    const captionRatio = innerWidth <= 760 ? 1 : (16 + 4 * captionProgress) / 20;
+    const captionScale = `${captionRatio / sx} ${captionRatio / sy}`;
+    stage.style.setProperty("--caption-scale", captionScale);
+    overlay.style.setProperty("--caption-scale", captionScale);
+    const barScale = Math.max(23.75 / 48, Math.min(1, innerWidth / 960));
+    // Offset both centers by the change in the card and bar half-heights.
+    const referenceCardScale = Math.min(960 / 1440, sy);
+    const cardHalfHeight = (538.38 - 2.02) / 2;
+    const barHalfHeight = 71.924 / 2;
+    const barOffset = innerWidth >= 960 ? 0 : (
+      cardHalfHeight * (photoScale - referenceCardScale) +
+      barHalfHeight * (barScale - 1)
+    ) / sy;
+    stage.style.setProperty("--bar-offset", barOffset + "px");
+    overlay.style.setProperty("--bar-offset", barOffset + "px");
+    stage.style.setProperty("--bar-scale-x", barScale / sx);
+    stage.style.setProperty("--bar-scale-y", barScale / sy);
+    overlay.style.setProperty("--bar-scale-y", barScale / sy);
+    const row = find(frames[current], "name");
+    const active = row.children[current];
+    const center = active.offsetLeft + active.offsetWidth / 2;
+    row.style.left = `calc(50% - ${center}px)`;
+    row.style.transformOrigin = `${center}px center`;
+  }
+  stage.style.setProperty("--photo-scale-x", photoScale / sx);
+  stage.style.setProperty("--photo-scale-y", photoScale / sy);
   stage.style.setProperty("--detail-width", width() + "px");
   document.documentElement.style.setProperty("--text-scale-x", fontScale / sx);
   document.documentElement.style.setProperty("--text-scale-y", fontScale / sy);
@@ -79,7 +107,8 @@ async function transitionDetail(n, opening) {
   }
   function foldCards() {
     return Promise.all(masks.map(mask => play(mask, [
-      {clipPath: getComputedStyle(mask).clipPath}, {clipPath: collapsedClips[mask.dataset.card]}
+      {clipPath: getComputedStyle(mask).clipPath},
+      {clipPath: collapsedClips[mask.dataset.card], translate: '0px 0px'}
     ], 750).finished));
   }
   function stretchLine() {
@@ -190,28 +219,23 @@ function updateYellowLines() {
     drawn -= item.length;
   }
 }
-function displayFrame(n,d,opening=false){stopOpeningCards();scrollTarget = 0; previousTick = 0; wheelDistance = 0;const previousFrame = detail ? null : frames[current];cancelAnimationFrame(raf);current=(n+5)%5;detail=d;pos=0;gate=false;detailScrollHint.classList.toggle('is-visible', d);frames.forEach((f,i)=>f.hidden=i!==current+(d?5:0));let f=frames[current+(d?5:0)];const titleRow = !d && find(f, "name");
+// Each source row places the active title third. Align all rows in PS → Christmas order.
+const collections = frames.slice(0, 5);
+collections.forEach((frame, index) => {
+  const row = find(frame, "name");
+  const titles = [...row.children];
+  const first = (2 - index + titles.length) % titles.length;
+  row.append(...titles.slice(0, first));
+});
+function displayFrame(n,d,opening=false){stopOpeningCards();scrollTarget = 0; previousTick = 0; wheelDistance = 0;const previousFrame = detail ? null : frames[current];cancelAnimationFrame(raf);current=n;detail=d;pos=0;gate=false;detailScrollHint.classList.toggle('is-visible', d);frames.forEach((f,i)=>f.hidden=i!==current+(d?5:0));let f=frames[current+(d?5:0)];const titleRow = !d && find(f, "name");
   if (titleRow) {
-    if (!titleRow.dataset.loop) {
-      const titles = [...titleRow.children];
-      const copy = item => {
-        const clone = item.cloneNode(true);
-        clone.setAttribute("aria-hidden", "true");
-        return clone;
-      };
-      titleRow.prepend(...titles.map(copy));
-      titleRow.append(...titles.map(copy));
-      titleRow.dataset.loop = "true";
-    }
     const midpoint = item => item.offsetLeft + item.offsetWidth / 2;
-    const selected = midpoint(titleRow.children[7]);
+    const selected = midpoint(titleRow.children[current]);
     titleRow.style.translate = "none";
-    titleRow.style.left = "calc(50% - " + selected + "px)";
     titleRow.getAnimations().forEach(animation => animation.cancel());
     if (previousFrame && previousFrame !== f && !reduced) {
       const previous = frames.indexOf(previousFrame);
-      const steps = ((current - previous + 7) % 5) - 2;
-      const origin = midpoint(titleRow.children[7 - steps]);
+      const origin = midpoint(titleRow.children[previous]);
       titleRow.animate([
         { transform: "translateX(" + (selected - origin) + "px)" },
         { transform: "translateX(0)" }
@@ -260,7 +284,12 @@ function step(delta, fresh) {
     if (fresh || Math.sign(delta) !== Math.sign(wheelDistance)) wheelDistance = 0;
     wheelDistance += delta;
     if (Math.abs(wheelDistance) >= 30 && performance.now() >= lock) {
-      show(current + Math.sign(delta), false);
+      const next = current + Math.sign(delta);
+      if (next < 0 || next >= collections.length) {
+        wheelDistance = 0;
+        return;
+      }
+      show(next, false);
       lock = performance.now() + 450 / entrySpeed;
     }
     return;
