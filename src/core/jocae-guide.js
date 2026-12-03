@@ -28,7 +28,7 @@
     'about':        { l1: 'Hej! 우리 집에 온 걸 환영해요',      pose: '11-welcome',       at: [6.45, 0, 12.7],   side: -1, atM: [5.96, 0, 12.7] },   // 소파 앞 러그
     'ikea-ps':      { l1: '여기는 쇼룸이에요, 천천히 둘러봐요', pose: '09-present-right', at: [7.53, .45, 2.71], side: 1, atM: [6.99, .45, 2.71] },   // 의자 좌판 앞 끝 위 (가운데에 서면 앞 모서리 선이 몸 앞을 지나가서 앞 끝에)
     '3d-room':      { l1: '여기는 제 침실이에요',               pose: '13-point-up',      at: [16.25, .82, 3.05], side: 1 },   // 침대 위
-    'store-family': { l1: '여기는 패밀리 라운지예요',           pose: '01-marine',        at: [23.92, 0, 11.44], side: 1 },    // 잡지꽂이 오른쪽 옆, 조금 띄워서
+    'store-family': { l1: '여기는 패밀리 라운지예요',           pose: '01-marine',        at: [23.82, 0, 11.45], side: 1 },    // 잡지꽂이 오른쪽 옆, 조금 띄워서
     'restaurant':   { l1: '배고프죠? 여기는 키친이에요',        pose: '09-present-right', at: [22.35, .77, 2.78], side: 1, face: -1 }   // 식탁 위 미트볼 쟁반 오른쪽. 음식 쪽(왼쪽)을 가리키고 자막은 오른쪽
   };
   var SIZE = .34;                    // 조캐 키(m)
@@ -172,7 +172,8 @@
       h *= 1 - eio(seg(e, .35, 1)); sx *= 1 + .3 * seg(e, .35, 1);
       if (exitT > SC_EXIT + .05) { FIG = null; sub.style.opacity = 0; finish(); return; }
     }
-    FIG = { p: p, sprite: C.pose, flip: C.face || (C.side > 0 ? 1 : -1), tilt: tilt, alpha: alpha, h: h, sx: sx, level: 1 };   // 원본 포즈는 오른쪽을 봄 → 자막 쪽을 보게
+    var SIDE = C.side;
+    FIG = { p: p, sprite: C.pose, flip: C.face || (SIDE > 0 ? 1 : -1), tilt: tilt, alpha: alpha, h: h, sx: sx, level: 1 };   // 원본 포즈는 오른쪽을 봄 → 자막 쪽을 보게
 
     // ③ 조캐 옆 두 줄 자막 (설명은 타자 치듯, 빠르게). 조캐 머리 옆에 붙음
     var head = project([AT[0], AT[1] + SIZE * .93, AT[2]], c), foot = project(AT, c);
@@ -189,11 +190,20 @@
         sub.style.textAlign = 'center';
         sub.style.transform = 'translateY(' + ((1 - kk) * 6) + 'px)';
       } else {
-      var left = C.side > 0 ? head[0] + figW * .55 + gap : head[0] - figW * .55 - gap - sw;
+      // PC: 오른쪽 자막이 미니맵에 닿으면 미니맵 앞에서 줄바꿈(자막은 조캐 옆 그대로)
+      var mm = document.getElementById('minimap'), wrapW = 0;
+      if (innerWidth > 700 && SIDE > 0 && mm) {
+        var mr = mm.getBoundingClientRect(), x0 = head[0] + figW * .55 + gap, room = mr.left - 16 - x0;
+        if (state.fullW == null) { sub.style.whiteSpace = 'nowrap'; sub.style.maxWidth = ''; var sp = sub.querySelector('span'), keep = sp.textContent; sp.textContent = TX; state.fullW = sub.offsetWidth; sp.textContent = keep; }
+        if (x0 + state.fullW > mr.left - 16 && head[1] + 60 > mr.top) wrapW = Math.max(150, room);
+      }
+      sub.style.whiteSpace = wrapW ? 'normal' : ''; sub.style.maxWidth = wrapW ? wrapW + 'px' : ''; sub.style.wordBreak = wrapW ? 'keep-all' : '';
+      sw = sub.offsetWidth;
+      var left = SIDE > 0 ? head[0] + figW * .55 + gap : head[0] - figW * .55 - gap - sw;
       left = Math.max(12, Math.min(innerWidth - sw - 12, left));
       sub.style.left = left + 'px'; sub.style.top = (head[1] - 2) + 'px';
-      sub.style.textAlign = C.side > 0 ? 'left' : 'right';
-      sub.style.transform = 'translateX(' + ((1 - kk) * -8 * C.side) + 'px)';
+      sub.style.textAlign = SIDE > 0 ? 'left' : 'right';
+      sub.style.transform = 'translateX(' + ((1 - kk) * -8 * SIDE) + 'px)';
       }
       sub.style.opacity = kk;
     } else sub.style.opacity = 0;
