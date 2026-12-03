@@ -186,7 +186,7 @@ const J = (() => {
   let gesture = null, gStart = 0, settling = false, settleTo = 0, nextIdle = 0, lastG = '', travelled = 0;
   let pointerAt = -1e9, nextWander = 0, lock = null, lockAt = 0, pose = WELCOME, lean = 0, hop = 0, ready = false;
   const minX = () => W * .05 + wOf(size) * .32, maxX = () => W * .95 - wOf(size) * .4;
-  const foot = () => H - Math.max(24, H * .06);
+  const foot = () => H - Math.max(110, H * .19);   // 발 위치: 화면 아래에서 19% 위 (너무 바닥에 붙어 보이지 않게)
   function startGesture() {
     if (reduce) return;
     const pool = Object.keys(GESTURES).filter(n => n !== lastG), name = pool[Math.floor(Math.random() * pool.length)];
