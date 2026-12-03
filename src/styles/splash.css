@@ -9,12 +9,12 @@ html.splash-active,html.splash-active body{overflow:hidden}
 #fp-skip:hover{border-color:#ffffffaa}
 #fp-skip:focus-visible{outline:2px solid #fff;outline-offset:3px}
 #fp-skip i{position:absolute;left:0;bottom:0;height:2px;width:0;background:#fff;opacity:.6}
-#fp-cue{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:9998;display:flex;flex-direction:column;align-items:center;gap:8px;color:#eef0f6;font-size:13px;opacity:0;transition:opacity .5s;pointer-events:none}
+#fp-cue{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:9998;display:flex;flex-direction:column;align-items:center;gap:8px;color:#eef0f6;font-size:.875rem;opacity:0;transition:opacity .5s;pointer-events:none}
 #fp-cue span{display:none;display:block;width:22px;height:34px;border:1.5px solid #ffffffaa;border-radius:12px;position:relative}
 #fp-cue span::after{content:"";position:absolute;left:50%;top:7px;width:3px;height:7px;margin-left:-1.5px;border-radius:2px;background:#fff;animation:fpwheel 1.4s ease-in-out infinite}
 @keyframes fpwheel{0%{transform:translateY(0);opacity:1}70%{transform:translateY(9px);opacity:0}100%{opacity:0}}
 #fp-cue.gone, #fp-skip.gone{opacity:0!important;pointer-events:none!important}
 @media (prefers-reduced-motion:reduce){#fp-cue span::after{animation:none}}
-#fp-skip{font-family:Arial,"Malgun Gothic",sans-serif}
+#fp-skip{font-family:Alexandria,Pretendard,"Malgun Gothic",sans-serif}
 /* Skip 버튼은 쓰지 않음: 화면 아무 데나 클릭하면 바로 About 으로 */
 #fp-skip{display:none!important}

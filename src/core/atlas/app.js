@@ -404,7 +404,7 @@ function setTitle(title){
   const a=$('enter');if(a.dataset.title===title)return;a.dataset.title=title;
   const lines=TITLE_LINES[title]||[title],box=document.createElement('span');box.className='cap-lines';
   lines.forEach((t,i)=>{if(i)box.append(document.createElement('br'));box.append(t)});
-  const arrow=document.createElement('span');arrow.className='cap-arrow';arrow.setAttribute('aria-hidden','true');arrow.textContent='↗';box.append(arrow);   // 화살표는 마지막 줄 오른쪽 위에
+  const arrow=document.createElement('span');arrow.className='cap-arrow';arrow.setAttribute('aria-hidden','true');arrow.innerHTML='<svg viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square"><path d="M2.5 13.5 13 3M5 3h8v8"/></svg>';box.append(arrow);   // 화살표: 마지막 줄 오른쪽 위, 글꼴이 아닌 선으로 그림(글꼴 섞임 방지)
   a.replaceChildren(box);
 }
 let touchY=null;

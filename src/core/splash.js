@@ -255,7 +255,7 @@ function drawMini(c,R,wallA,marks,th,lw){ // R: minimap units -> screen, affine 
     const big=n===1;c.fillStyle=big?col('act'):col('pt');
 
     c.beginPath();c.arc(x,y,(big?25:19)*s,0,7);c.fill();c.shadowBlur=0});
-  c.fillStyle=col('label');c.font='500 77px system-ui,-apple-system,sans-serif';c.textBaseline='middle';   // 메인 미니맵 라벨과 같은 크기(1.4)·자리
+  c.fillStyle=col('label');c.font='500 77px Alexandria,Pretendard,sans-serif';c.textBaseline='middle';   // 메인 미니맵 라벨과 같은 크기(1.4)·자리
   M.labels.forEach(([x,y,t,a],i)=>{const s=seg(marks,[.35+i*.1,.65+i*.1]);if(s<=0)return;c.globalAlpha=MINI_FA*(s);c.textAlign=a==='middle'?'center':(a||'center');const L=t.split('\n');L.forEach((s,k)=>c.fillText(s,x,y+(k-(L.length-1)/2)*88))});   // \n = 줄바꿈(줄 간격 88)
   c.globalAlpha=MINI_FA*(1);
 }
@@ -292,7 +292,7 @@ function drawLogo(tg,pan){
     ctx.beginPath();ctx.rect(20*fx,18*fy,1880*fx,1042*fy);
     for(let i=1;i<8;i++){const x=240*i*fx;ctx.moveTo(x,0);ctx.lineTo(x,18*fy);ctx.moveTo(x,1060*fy);ctx.lineTo(x,VH)}
     for(let i=1;i<8;i++){const y=135*i*fy;ctx.moveTo(0,y);ctx.lineTo(20*fx,y);ctx.moveTo(1900*fx,y);ctx.lineTo(VW,y)}
-    ctx.stroke();ctx.font=`${11*dpr}px system-ui,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.stroke();ctx.font=`${11*dpr}px Alexandria,Pretendard,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';
     'HGFEDCBA'.split('').forEach((c,i)=>{const x=(120+240*i)*fx;ctx.fillText(c,x,9*fy);ctx.fillText(c,x,1070*fy)});
     for(let i=0;i<8;i++){const y=(67.5+135*i)*fy;ctx.fillText(8-i,10*fx,y);ctx.fillText(8-i,1910*fx,y)}
     ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1}

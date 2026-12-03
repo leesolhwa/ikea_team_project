@@ -10,7 +10,7 @@ html.intro-active #intro { display: block; }
 
 #intro {
   /* Pretendard 가 설치돼 있으면 사용, 없으면 시스템 글꼴 (추가 다운로드 없음) */
-  --intro-font: 'Pretendard', 'Helvetica Neue', Arial, sans-serif;
+  --intro-font: Alexandria, Pretendard, sans-serif;
   position: fixed;
   inset: 0;
   z-index: 9999;
