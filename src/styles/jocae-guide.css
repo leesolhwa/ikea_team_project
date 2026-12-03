@@ -7,7 +7,7 @@
 html[data-theme=light] #jocae{--jc-bg:#ffffff;--jc-ink:#101e40}
 #jocae.on{display:block}
 html.jocae-ready .cap-desc{display:none}                   /* 설명글은 조캐 자막이 대신 말함 */
-#jocae .jc-sub{position:absolute;opacity:0;color:var(--jc-ink);font:500 15px/1.55 Alexandria,Pretendard,sans-serif;letter-spacing:-.01em;white-space:nowrap;
+#jocae .jc-sub{position:absolute;opacity:0;color:var(--jc-ink);font:500 15px/1.35 Alexandria,Pretendard,sans-serif;letter-spacing:-.01em;white-space:nowrap;
   /* 글자 뒤 그림자: 예전의 절반(두께·번짐·진하기) */
   text-shadow:0 0 1px var(--jc-bg),1px 1px 0 var(--jc-bg),-1px -1px 0 var(--jc-bg),1px -1px 0 var(--jc-bg),-1px 1px 0 var(--jc-bg),0 0 3px var(--jc-bg),0 0 5px var(--jc-bg),0 0 8px var(--jc-bg)}
 #jocae .jc-sub::before{content:'';position:absolute;inset:-5px -7px;z-index:-1;border-radius:40px;background:var(--jc-bg);opacity:.39;filter:blur(7px)}
@@ -18,4 +18,4 @@ html[data-theme=light] #jocae .jc-sub b{color:#0058a3}   /* 밝은 화면에선 
 #jocae .jc-cp:after{content:'';position:absolute;inset:-1px;border-radius:50%;border:1.5px solid #FAD917;transform:scale(var(--r,0));opacity:var(--ra,0)}
 .jc-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 /* 휴대폰(700px 이하): 두 줄 자막(인사+설명)을 조캐 머리 위 가운데에. 화면보다 길면 설명 줄이 줄바꿈 */
-@media(max-width:700px){#jocae .jc-sub{white-space:normal;max-width:calc(100vw - 24px);font-size:14px;line-height:1.5;word-break:keep-all}#jocae .jc-sub b{font-size:15px;margin-bottom:2px}#jocae .jc-sub i{height:14px}}
+@media(max-width:700px){#jocae .jc-sub{white-space:normal;max-width:calc(100vw - 24px);font-size:14px;line-height:1.35;word-break:keep-all}#jocae .jc-sub b{font-size:15px;margin-bottom:2px}#jocae .jc-sub i{height:14px}}
