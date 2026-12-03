@@ -20,17 +20,25 @@
   var label = el.querySelector('b');
   var SEL = 'a[href],button:not([disabled]),[role=button],[role=link]:not([aria-disabled=true]),summary,label[for],select,[data-cursor],#minimap .room-floor,#minimap .room-hit,#opening';
   var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var mx = -100, my = -100, px = -100, py = -100, shown = false, cur = null, last = 0, first = true;
+  var mx = -100, my = -100, px = -100, py = -100, shown = false, cur = null, curHead = false, last = 0, first = true;
   function target(node) {
     if (!node || node === document || !node.closest) return null;
     if (node.closest('.fp-cursor-off')) return null;
     return node.closest(SEL);
   }
+  // 헤더 줄 안에 마우스가 있으면 'Click' 글자를 숨기고 점만 보임 (메뉴 글자와 겹치지 않게)
+  // 헤더는 빈 곳이 아래 화면(메인 공간 등)으로 클릭이 통과하므로, 요소가 아니라 마우스 높이로 판정
+  function inHead() {
+    var head = document.querySelector('[data-fp-tabbar]');
+    if (!head) return false;
+    var r = head.getBoundingClientRect();
+    return r.height > 0 && my >= r.top && my < r.bottom;
+  }
   function update(node) {
-    var t = target(node);
-    if (t === cur) return;
-    cur = t;
-    var text = t ? (t.getAttribute('data-cursor') !== null ? t.getAttribute('data-cursor') : 'Click') : '';
+    var t = target(node), h = inHead();
+    if (t === cur && h === curHead) return;
+    cur = t; curHead = h;
+    var text = t && !h ? (t.getAttribute('data-cursor') !== null ? t.getAttribute('data-cursor') : 'Click') : '';
     if (text && /^click$/i.test(text)) text = 'Click';
     if (text) label.textContent = text;
     el.classList.toggle('is-link', !!t);
