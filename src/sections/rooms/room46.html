@@ -361,11 +361,25 @@ function splitByBox(o, bx) { const g = o.geometry, P = g.attributes.position, I 
   for (let t = 0; t < I.count; t += 3) { const i0 = I.getX(t), i1 = I.getX(t + 1), i2 = I.getX(t + 2); a.fromBufferAttribute(P, i0).applyMatrix4(o.matrixWorld); b.fromBufferAttribute(P, i1).applyMatrix4(o.matrixWorld); c.fromBufferAttribute(P, i2).applyMatrix4(o.matrixWorld); a.add(b).add(c).multiplyScalar(1 / 3); (bx.containsPoint(a) ? out : keep).push(i0, i1, i2); }
   if (!out.length) return null; const g2 = g.clone(); g2.setIndex(out); g.setIndex(keep); const m = new THREE.Mesh(g2, o.material); m.matrixAutoUpdate = false; m.matrix.copy(o.matrixWorld); m.name = o.name + '_조각'; scene.add(m); m.updateMatrixWorld(true); return m; }
 const B3 = (x0, y0, z0, x1, y1, z1) => new THREE.Box3(new THREE.Vector3(x0, y0, z0), new THREE.Vector3(x1, y1, z1));
-const GLASS = [];
+const GLASS = [{ mesh: '방_안방북', box: B3(13.285, -.01, 3.032, 14.72, 2.02, 3.048), color: 0xdfe9ea, opacity: .16 }, { mesh: '방_안방북', box: B3(15.44, -.01, 2.25, 15.51, 2.02, 3.045), color: 0xdfe9ea, opacity: .16 }];      // 부부욕실 샤워부스 고정 유리판 + 열려 있는 문 유리판: 회색 불투명으로 구워져 있어서 건너편이 보이는 투명 유리로 바꿈 (틀은 그대로)
 const SHEEN = [{ ax: 'x', at: [4.77, 4.92], a0: 3.18, a1: 5.72, y0: .03, y1: 2.87, alpha: .38 }];      // 중문 유리: 구운 모양은 그대로 두고 양쪽 면에 옅게 비치게만 함      // 유리로 바꿀 자리 목록 (중문·샤워부스: 자리 확인 뒤 채움)
 function setupExtras() { scene.updateMatrixWorld(true);
   { const gl = []; scene.traverse(o => { if (o.isMesh && o.material && o.material.name === '웹_유리' && o.geometry.index) gl.push(o); }); for (const o of gl) for (const bx of [B3(13.15, 1.0, 3.05, 13.6, 2.1, 4.35), B3(0.0, 1.0, 3.8, 0.45, 2.1, 5.1)]) { const m = splitByBox(o, bx); if (m) m.visible = false; } }      // 욕실 세면대 상부장을 감싼 유리 상자는 없앰 (나무 문만 남김)
   { const m = new THREE.Mesh(new THREE.BoxGeometry(.64, .09, 1.28), [0xa89e8f, 0xa89e8f, 0xbeb4a5, 0x978d7e, 0xb0a697, 0xb0a697].map(c => new THREE.MeshBasicMaterial({ color: c }))); m.position.set(2.935, .285, 10.855); m.name = '아기침대_매트리스'; m.raycast = () => {}; scene.add(m); }      // 아기 침대 매트리스: 구운 모델에 빠져 있어서 웹에서 얹음
+  // 욕실 상부장 2개: 원래 모델의 몸통 판(옆판·윗판·밑판·중간판)이 유리 재질로 잘못 들어가 있어 숨겨져 있었고, 남은 문짝은 용량 줄일 때 선이 뭉개졌음
+  //   → 원래 치수 그대로 몸통 판, 문 두 짝, 손잡이를 반듯하게 다시 얹음. 문 아래는 원래대로 열린 수납 칸(밑판~중간판 사이, 위에 간접등). 기존 문짝·손잡이는 새 문 안에 들어가 가려짐
+  for (const [dx, dz, c] of [[0, 0, [199, 191, 177]], [13.175, -.75, [187, 180, 164]]]) {      // [공용욕실 기준에서 옮길 거리 x, z, 구워진 문 색]
+    const G = new THREE.Group(); G.name = '욕실상부장'; const hx = k => (Math.min(255, Math.round(c[0] * k)) << 16) | (Math.min(255, Math.round(c[1] * k)) << 8) | Math.min(255, Math.round(c[2] * k));
+    const box = (x0, x1, y0, y1, za, zb, cs) => { const m = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, y1 - y0, zb - za), [cs[0], cs[0], cs[2], cs[3], cs[1], cs[1]].map(q => new THREE.MeshBasicMaterial({ color: q }))); m.position.set((x0 + x1) / 2 + dx, (y0 + y1) / 2, (za + zb) / 2 + dz); m.raycast = () => {}; G.add(m); };      // cs: [앞, 옆, 위, 밑] 색
+    const board = [hx(.97), hx(.9), hx(.86), hx(.8)];
+    for (const [za, zb] of [[4.0, 4.016], [4.884, 4.9]]) box(.105, .265, .98, 1.916, za, zb, board);      // 옆판 2장 (밑으로 10cm 늘림)
+    box(.105, .265, 1.899, 1.916, 4.016, 4.884, board);      // 윗판
+    box(.105, .265, .98, .996, 4.016, 4.884, [hx(.97), hx(.9), hx(1.12), hx(.8)]);      // 밑판 (윗면 = 수납 칸 바닥, 간접등을 받아 밝게). 원래보다 10cm 내려 수납 칸 입구를 15cm로 키움 (사용자 요청: 너무 낮음)
+    box(.105, .25, 1.216, 1.232, 4.016, 4.884, [hx(.9), hx(.9), hx(.86), hx(1.2)]);      // 중간판 (밑면 = 수납 칸 천장)
+    box(.105, .25, 1.232, 1.899, 4.016, 4.884, [hx(.5), hx(.9), hx(.86), hx(.86)]);      // 문 뒤 몸통 (문 틈으로만 보여서 어둡게)
+    for (const [za, zb] of [[4.0, 4.4485], [4.4515, 4.9]]) box(.265, .283, 1.1505, 1.916, za, zb, [hx(1), hx(.9), hx(.86), hx(.8)]);      // 문 두 짝, 사이 틈 3mm. 몸통 앞면 전체(옆판·윗판 끝까지)를 덮는 크기 (사용자 요청: 문만 작아 보임)
+    // 손잡이는 달지 않음 (사용자가 준 참고 사진: 손잡이 없이 문 두 짝이 앞면 전체를 덮는 깔끔한 흰 장). 원래 있던 손잡이는 새 문 안에 들어가 안 보임
+    scene.add(G); }
   const tm = scene.getObjectByName('방_IK_D139'); if (tm) tm.material = new THREE.MeshBasicMaterial({ color: 0xc9d2d4, side: THREE.DoubleSide });      // 중문 옆 긴 거울: 반사를 안 쓸 때는 고른 거울색으로
   for (const gl of GLASS) { const o = scene.getObjectByName(gl.mesh); if (!o) continue; const m = splitByBox(o, gl.box); if (!m) continue; m.material = new THREE.MeshBasicMaterial({ color: gl.color, transparent: true, opacity: gl.opacity, depthWrite: false, side: THREE.DoubleSide }); m.material.name = '웹_유리'; m.renderOrder = 2; m.raycast = () => {};
     if (FX && gl.reflect) { const bb = new THREE.Box3().setFromObject(m), sz = bb.getSize(new THREE.Vector3()), ctr = bb.getCenter(new THREE.Vector3()), ax = sz.x < sz.z ? 'x' : 'z', ot = ax === 'x' ? 'z' : 'x';      // 유리에 옅게 비침 (양쪽 면)
@@ -409,7 +423,7 @@ function setupExtras() { scene.updateMatrixWorld(true);
     const hist = new Map(); for (const f of fr) { const k = Math.round(f[0] / .003); hist.set(k, (hist.get(k) || 0) + f[1]); } let bk = 0, ba = 0; for (const [k, v] of hist) if (v > ba) { ba = v; bk = k; }      // 가장 넓은 앞면(문짝 앞판)의 깊이. 손잡이는 더 튀어나와 있어서 제외
     for (const f of fr) if (Math.abs(Math.round(f[0] / .003) - bk) <= 1) { bb.expandByPoint(f[2]); bb.expandByPoint(f[3]); bb.expandByPoint(f[4]); }
     if (bb.isEmpty()) continue; const fx = bb.max.x - .006, w = fx - wallX, h = bb.max.y - bb.min.y, d = bb.max.z - bb.min.z; if (w < .03) continue;
-    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), [0xe6e1d8, 0xe6e1d8, 0xefebe3, 0xcbc5ba, 0xdcd7cd, 0xdcd7cd].map(col => new THREE.MeshBasicMaterial({ color: col }))); m.position.set(wallX + w / 2, (bb.min.y + bb.max.y) / 2, (bb.min.z + bb.max.z) / 2); m.name = '상부장_몸통'; m.raycast = () => {}; scene.add(m); }
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), [0xe6e1d8, 0xe6e1d8, 0xefebe3, 0xcbc5ba, 0xdcd7cd, 0xdcd7cd].map(col => new THREE.MeshBasicMaterial({ color: col }))); m.position.set(wallX + w / 2, (bb.min.y + bb.max.y) / 2, (bb.min.z + bb.max.z) / 2); m.name = '상부장_몸통'; m.raycast = () => {}; m.visible = false; scene.add(m); }      // 예전에 얹었던 흰 몸통 상자는 숨김 — 위의 '욕실상부장'(몸통·문·손잡이)이 대신함
   { const H = EGGH, Hp = H * 1120 / 925, Wp = Hp * 1024 / 1120, g = new THREE.Group(), fig = new THREE.Group(); g.position.set(EGGPOS[0], 0, EGGPOS[1]); g.name = '조케'; g.visible = false;      // 조캐: 기차 레일 안쪽 바닥에 서 있음. 누르면 이스터에그 화면
     const glow = false, body = jocae3d(H); fig.add(body);      /* 3D 조캐: 발끝이 바닥에 닿게, 살짝 비스듬히 서서 두께가 보이게 */
     const sc = document.createElement('canvas'); sc.width = sc.height = 128; { const q = sc.getContext('2d'), gr = q.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.45, 'rgba(255,255,255,.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); q.fillStyle = gr; q.fillRect(0, 0, 128, 128); }
