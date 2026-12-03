@@ -181,11 +181,18 @@
     sub.querySelector('i').style.opacity = (n < TX.length || Math.floor(t2 * 2.2) % 2) && exitT == null ? 1 : 0;
     if (head && foot && t2 > 0) {
       var figW = (foot[1] - head[1]) * .75, sw = sub.offsetWidth, gap = 26;   // 자막(뒤 그림자 포함)이 조캐 팔·몸을 덮지 않게 넉넉히 띄움
+      if (innerWidth <= 700) {   // 휴대폰: 옆자리가 좁아 인사 한 줄만 조캐 머리 위 가운데에
+        var ml = Math.max(12, Math.min(innerWidth - sw - 12, head[0] - sw / 2));
+        sub.style.left = ml + 'px'; sub.style.top = (head[1] - sub.offsetHeight - 12) + 'px';
+        sub.style.textAlign = 'center';
+        sub.style.transform = 'translateY(' + ((1 - kk) * 6) + 'px)';
+      } else {
       var left = C.side > 0 ? head[0] + figW * .55 + gap : head[0] - figW * .55 - gap - sw;
       left = Math.max(12, Math.min(innerWidth - sw - 12, left));
       sub.style.left = left + 'px'; sub.style.top = (head[1] - 2) + 'px';
       sub.style.textAlign = C.side > 0 ? 'left' : 'right';
       sub.style.transform = 'translateX(' + ((1 - kk) * -8 * C.side) + 'px)';
+      }
       sub.style.opacity = kk;
     } else sub.style.opacity = 0;
   }
@@ -238,7 +245,7 @@
   // 지금 방 앞에 서 있는지(걷는 중·상세화면·인트로·스플래시가 아님)
   function atRoom() {
     try {
-      return !off && innerWidth > 700 && !approach && !busy && !dialog.open && !waitingSplash && index < rooms.length && !caption.hidden &&
+      return !off && !approach && !busy && !dialog.open && !waitingSplash && index < rooms.length && !caption.hidden &&
         !document.getElementById('intro') && !document.getElementById('fp-splash') &&
         !document.documentElement.classList.contains('splash-active');
     } catch (e) { return false; }

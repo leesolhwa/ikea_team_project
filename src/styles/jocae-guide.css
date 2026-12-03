@@ -17,5 +17,5 @@ html[data-theme=light] #jocae .jc-sub b{color:#0058a3}   /* 밝은 화면에선 
 #jocae .jc-cp{position:absolute;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:#FAD917;opacity:0;transform:scale(var(--s,1));box-shadow:0 0 12px 3px rgba(255,218,0,.55)}
 #jocae .jc-cp:after{content:'';position:absolute;inset:-1px;border-radius:50%;border:1.5px solid #FAD917;transform:scale(var(--r,0));opacity:var(--ra,0)}
 .jc-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-@media(max-width:700px){#jocae{display:none!important}}   /* 휴대폰은 조캐·소개 글 모두 숨김(소개 글은 atlas.css) */
-@media(min-width:601px) and (max-width:700px){html.jocae-ready .cap-desc{display:block}}   /* 조캐가 숨는 601~700px에서는 소개 글을 다시 보여줌 */
+/* 휴대폰(700px 이하): 조캐는 나오고, 자막은 인사 한 줄만 머리 위에 (방 설명·타자 커서는 숨김) */
+@media(max-width:700px){#jocae .jc-sub span,#jocae .jc-sub i{display:none}#jocae .jc-sub b{font-size:14px;margin:0}}
