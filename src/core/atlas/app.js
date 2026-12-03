@@ -5,7 +5,7 @@ var exitPushes=0,FOOTER_PUSHES=3,footerSnap=0; // 출구에 도착한 뒤 푸터
 const rooms=[
   {id:'about',name:'About',ko:'거실',page:'./src/sections/about/about-ikea.html',text:'왼쪽 거실에서 탐색을 시작합니다. 소파와 낮은 테이블 너머로 안쪽 전시 공간이 이어집니다.',items:['소파와 플로어 램프가 놓인 휴식 공간','창가를 따라 이어지는 작은 좌석들']},
   {id:'ikea-ps',name:'IKEA Collection',ko:'컬렉션 전시실',page:'./src/sections/collection/collection.html',text:'거실 뒤편의 전시실입니다. 선반 앞에는 휜 합판으로 좌석과 등받이를 연결한 의자가 놓여 있습니다.',items:['벽면을 따라 놓인 오픈 선반','낮은 전시대 위의 의자와 조명']},
-  {id:'3d-room',name:'3D room',ko:'침실',page:'./src/sections/rooms/room46.html',text:'중앙 통로에서 안쪽으로 들어온 침실입니다. 반쯤 열린 미닫이문 사이로 침대와 협탁이 보입니다.',items:['낮은 침대와 패브릭 침구','침대 옆 협탁과 조명']},
+  {id:'3d-room',name:'3D Room',ko:'침실',page:'./src/sections/rooms/room46.html',text:'중앙 통로에서 안쪽으로 들어온 침실입니다. 반쯤 열린 미닫이문 사이로 침대와 협탁이 보입니다.',items:['낮은 침대와 패브릭 침구','침대 옆 협탁과 조명']},
   {id:'store-family',name:'Location & Family',ko:'패밀리 라운지',page:'./src/sections/stores/store-family.html',text:'도면 오른쪽 앞에 자리한 라운지입니다. 좌석 옆 랙에는 이케아 매장을 그린 매거진이 꽂혀 있고, 옆 출입구를 지나면 다이닝으로 이어지는 복도에 닿습니다.',items:['매장 안내와 IKEA Family를 담은 매거진','라운지 좌석 옆의 독서등']},
   {id:'restaurant',name:'Restaurant',ko:'키친 & 다이닝',page:'./src/sections/food/restaurant.html',text:'오른쪽 뒤편의 식탁과 주방입니다. 의자 사이와 조리대 앞을 오가며 식탁 위 펜던트와 벽면 수납장을 다른 각도로 볼 수 있습니다.',items:['여섯 자리가 있는 긴 식탁','벽면 조리대와 상부 수납장']}
 ];
@@ -158,7 +158,7 @@ let index=Math.max(0,rooms.findIndex(room=>room.id===initialRoom)),detailIndex=-
 const cameras=[
  {name:'About',x:4.25,z:15,yaw:.62},
  {name:'IKEA Collection',x:8.9,z:.40,yaw:-2.45},
- {name:'3D room',x:16.45,z:5.12,yaw:-.36},
+ {name:'3D Room',x:16.45,z:5.12,yaw:-.36},
  {name:'Location & Family',x:22.65,z:11.55,yaw:1.40},
  {name:'Restaurant',x:20.35,z:5.55,yaw:.42}
 ];
@@ -178,10 +178,11 @@ const tour=[start,[11.25,15.88],[4.26,15.88],mapPoints[0],[4.26,8.33],[8.88,8.33
 const svg=$('minimap');
 const path=pts=>'M'+pts.map(p=>p.join(' ')).join(' L');
 
-const MAP_LABEL={'ikea-ps':'IKEA Collection','3d-room':'3D Room','store-family':'L&amp;F Store'};   // 미니맵에 쓰는 짧은 이름 (탭바·상세페이지 이름과 맞춤)
+const MAP_LABEL={'about':'About','ikea-ps':'IKEA\nCollection','3d-room':'3D Room','store-family':'Location\n&amp; Family','restaurant':'Restaurant'};   // 미니맵 이름(섹션 이름 통일, \n = 줄바꿈)
+const mapLabel=(t,x)=>{const L=t.split('\n');return L.map((s,k)=>'<tspan x="'+x+'" dy="'+(k?1.15:-(L.length-1)*.575)+'em">'+s+'</tspan>').join('');};
 svg.innerHTML='<defs><radialGradient id="checkpoint-glow"><stop offset="0" stop-opacity=".60"/><stop offset="38%" stop-opacity=".46"/><stop offset="58%" stop-opacity=".21"/><stop offset="80%" stop-opacity=".07"/><stop offset="100%" stop-opacity="0"/></radialGradient></defs><path class="wall outer" d="'+MAP_OUTER.map(path).join(' ')+'"/><path class="wall inner" d="'+MAP_INNER.map(path).join(' ')+'"/><path class="route" d="'+path(tour)+'"/><path class="arrow" transform="translate('+end.join(' ')+')" d="M-.37 -.5 L0 0 L.37 -.5"><title>동선 끝</title></path>'+
 '<circle class="start-symbol" cx="'+start[0]+'" cy="'+start[1]+'" r=".26"><title>동선 시작</title></circle>'+
-MAP_PINS.map(([x,z],i)=>'<g class="checkpoint" data-i="'+i+'" transform="translate('+x+' '+z+')"><circle fill="transparent" r="1.5"/><circle class="halo" r="1.12"/><circle class="pin" r=".30"/><text class="num" style="text-anchor:'+MAP_LABELS[i][2]+'" x="'+(MAP_LABELS[i][0]-x).toFixed(2)+'" y="'+(MAP_LABELS[i][1]-z).toFixed(2)+'">'+(MAP_LABEL[rooms[i].id]||rooms[i].name)+'</text></g>').join('');
+MAP_PINS.map(([x,z],i)=>'<g class="checkpoint" data-i="'+i+'" transform="translate('+x+' '+z+')"><circle fill="transparent" r="1.5"/><circle class="halo" r="1.12"/><circle class="pin" r=".30"/><text class="num" style="text-anchor:'+MAP_LABELS[i][2]+'" x="'+(MAP_LABELS[i][0]-x).toFixed(2)+'" y="'+(MAP_LABELS[i][1]-z).toFixed(2)+'">'+mapLabel(MAP_LABEL[rooms[i].id]||rooms[i].name,(MAP_LABELS[i][0]-x).toFixed(2))+'</text></g>').join('');
 const stops=[
   [6.58,15.04,5.70,.90,11.70],[8.88,4.40,7.15,1.3,2.85],
   [14.72,5.54,16.98,1.13,2.45],[24.12,13.57,23.53,1.05,11.25],
@@ -699,3 +700,10 @@ new ResizeObserver(schedule).observe(world);theme();syncDetail();if(index===0&&i
 
 // 사용성 테스트용 숨은 키: M을 누르면 이동 중 벽 줄눈·밀도 효과를 끄고 켭니다(어지럽다는 참가자용).
 addEventListener('keydown',e=>{if((e.key==='m'||e.key==='M')&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!(e.target instanceof HTMLInputElement)){calm=!calm;schedule();}});
+
+// 모바일: '미니맵 열기' 버튼으로 미니맵 펼치기/접기 (방을 고르면 자동으로 접힘)
+(()=>{const b=document.getElementById('mm-toggle');if(!b)return;
+  const set=o=>{document.body.classList.toggle('mm-open',o);b.setAttribute('aria-expanded',o?'true':'false');b.setAttribute('aria-label',o?'미니맵 닫기':'미니맵 열기');};
+  b.addEventListener('click',()=>set(!document.body.classList.contains('mm-open')));
+  document.getElementById('minimap')?.addEventListener('click',()=>{if(matchMedia('(max-width:760px)').matches)setTimeout(()=>set(false),50);});
+})();
