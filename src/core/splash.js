@@ -19,35 +19,38 @@ const S={"plumbX":695.81,"layers":{"u3":{"origin":[-29.41,69.22],"seed":[695.8,1
 const PRE={splashAt:0};   // the intro (separate) hands over a single centre line; the splash starts from it
 const LOGO={"ellipses": [[959.5, 539.5, 137.04, 340.02, 90.0], [959.5, 539.5, 133.04, 336.06, 90.0], [959.5, 539.5, 128.52, 332.06, 90.0]], "letters": {"I": [[695, 479], [694, 598], [752, 598], [752, 480]], "K": [[782, 480], [782, 598], [840, 598], [841, 552], [870, 598], [940, 598], [896, 532], [896, 530], [931, 481], [931, 479], [872, 479], [841, 524], [839, 479]], "E": [[948, 479], [947, 598], [1057, 598], [1057, 565], [1005, 564], [1006, 551], [1049, 551], [1048, 524], [1006, 524], [1005, 512], [1057, 511], [1057, 479]], "A": [[1107, 479], [1067, 598], [1113, 598], [1120, 578], [1157, 578], [1165, 598], [1225, 598], [1183, 480]], "Atri": [[1139, 516], [1128, 552], [1151, 552]], "R": [[1212, 487], [1212, 502], [1213, 503], [1213, 497], [1218, 496], [1223, 503], [1220, 498], [1222, 494], [1222, 489], [1220, 487]]}, "reg": [1217.08, 494.73, 15.02], "vline": [959.5, 672, 1060]};
 const NAVY='#000c44';
-const TL={reel:[.2,.8],drop:[.86,2.0],pan:[1.2,2.4],tail:[2.2,2.7],lineEnd:2.35,cascade:.3,cue:3.15};   // 로고 타원이 아래 중앙점으로 다 모이는 순간(약 1초)에 바로 선이 이어 내려감 (빈 시간 없음)   // the intro's centre line is the first construction line: the two iso axes cross it at 2F, the drawing grows from there, the construction lines fade   // intro hands over a full-height centre line; it reels into 2F and the drawing starts there
-const DRAW={dur:1.5,soft:.06};   // continuous wavefront from the start point; fresh strokes fade in so the front reads soft             // drafting order: long lines first (outlines → walls → furniture), each traced from the start point outward   // the thread reaches 2F, the floors below follow in a cascade   // splash time starts at PRE.splashAt
+const TL={reel:[.1,.45],drop:[.4,1.6],thru:[1.6,4.2],pan:[.5,1.5],tail:[1.55,2.3],lineEnd:1.0,cascade:.15,cue:1.0};   /* 선 하나가 내려와 4개 도면의 시작점을 차례로 꿰며 지나가고, 지나가는 순간 그 층 도면이 그 점에서 그려짐(thru) → 꼬리가 따라 들어가 사라짐 */   // 로고 타원이 아래 중앙점으로 다 모이는 순간(약 1초)에 바로 선이 이어 내려감 (빈 시간 없음)   // the intro's centre line is the first construction line: the two iso axes cross it at 2F, the drawing grows from there, the construction lines fade   // intro hands over a full-height centre line; it reels into 2F and the drawing starts there
+const DRAW={dur:1.9,soft:.06};   // continuous wavefront from the start point; fresh strokes fade in so the front reads soft             // drafting order: long lines first (outlines → walls → furniture), each traced from the start point outward   // the thread reaches 2F, the floors below follow in a cascade   // splash time starts at PRE.splashAt
 /* ===== scroll-driven sequence (0 → 1) ===== */
-const SP={
-  guidesIn:[0,.06],                 // four outside guides appear
-  mergeA:[.04,.18],                 // plans slide into their 3D floors along the guides
-  mergeB:[.14,.32],                 // 2F lands on 1F
-  hold:9,                        // scroll stops here once (HOLD_SEC) to show the building
-  showcase:[.31,.44],               // slow push-in while holding
-  guidesOut:[.33,.42],
-  ikea:[.30,.355,.42,.47],
-  flash:[.30,.36],
-  elevate:[.38,.62],                // camera angle rises to straight overhead
-  spin:[.46,.72],                   // camera turns to the minimap orientation
-  toTop:[.44,.6],                   // 평면 선 → 2층 탑뷰(05) 선으로 교차
-  others:[.38,.52],                 // 3D layers and 1F fade while the camera rises
-  mm:[9,9],                     // the full minimap lands on the top view at 100%: walls, zone, route, points
-  shrink:[.6,.98],                  // 회전이 끝나 가는 동안 이미 천천히 줄기 시작해서 멈춤 없이 한 번에 미니맵 자리까지 (단계 끊김 없음)
-  simplify:[.72,.97],               // 정방향이 된 뒤부터 작은 선이 빠지고 얇아짐
+const SP={   /* 자동 재생 1.3초~5.2초: 위·아래 두 선이 그리는 동안(~1초) 네 층이 같이 접혀 하나로 → 완성 건물 잠깐 → 위로 돌며 미니맵으로 축소 */
+  guidesIn:[0,.04],
+  step1:[0,.15],                    // 그리면서 위에서부터 계단식으로 접힘: 2층 → 2층 평면
+  step2:[.045,.195],                //   → 1층  (구간을 크게 겹쳐서 멈칫 없이 한 번에 부드럽게 이어짐)
+  step3:[.09,.24],                  //   → 1층 평면 (카메라가 따라가서 화면 가운데로 모임)
+  mergeA:[0,.24],
+  mergeB:[0,.24],
+  hold:9,                        // (멈춤 없음)
+  showcase:[.2,.31],               // 완성된 건물을 잠깐 보여줌
+  guidesOut:[.15,.24],
+  ikea:[.24,.26,.29,.31],
+  flash:[.24,.29],
+  elevate:[.31,.66],                // 카메라가 위로
+  spin:[.31,.68],                   // + 미니맵 방향으로 돌고
+  toTop:[.35,.57],                  // 평면 선 → 2층 탑뷰(05) 선으로 교차
+  others:[.31,.5],
+  mm:[9,9],
+  shrink:[.38,.97],                  // + 미니맵 자리로 축소
+  simplify:[.57,.95],
   bgFade:[.8,1]
 };
 const HOLD_SEC=1.3;
-const FLASH_SEC=1.8,FLASH_AT=.31;
+const FLASH_SEC=.8,FLASH_AT=.26;
 let flashStart=null;
 const _q=new URLSearchParams(location.search);
 const GLOW={u3:_q.get('gb')?'#'+_q.get('gb'):'#c4e2ff',g3:_q.get('gy')?'#'+_q.get('gy'):'#fff3b8'};
 const SCROLL_PX=3000;   // wheel distance for the whole sequence
 // 자동 재생: 도면이 다 그려진 뒤(start초) dur초 동안 끝까지 저절로 진행. 스크롤 없이 보고, 원하면 Skip.
-const AUTO={start:4.6,dur:7.5};let skipped=false,revealed=false,started=false;
+const AUTO={start:1.9,dur:3.9};   /* 선이 도면을 그리는 도중(1.0초~)부터 바로 네 층이 접히기 시작 → 그리기와 접기가 겹쳐 짧아짐 */   /* 예전 start 4.6·dur 7.5: 기다림을 없애고, 장면들을 겹쳐 한 번에 접히듯 진행(속도는 여유 있게, 시작·끝은 부드럽게) */let skipped=false,revealed=false,started=false;
 const LOOK={line:'#e9edf6',solidW:1.25,planW:.75,planA:.3,topW:1.6,guide:'#d2cdc6',bg:'#000622'};
 const IKEA_COLORS=false;   // set false to drop the blue/yellow facade
 const IKEA={blue:'#0058A3',yellow:'#FFDB00',wallH:{u3:90,g3:88},band:12};
@@ -97,9 +100,14 @@ const setT=(c,A)=>c.setTransform(A[0],A[3],A[1],A[4],A[2],A[5]);
 
 /* ---------- scene geometry ---------- */
 function offsets(p){
-  const a=eio(seg(p,SP.mergeA)),b=eio(seg(p,SP.mergeB)),o={};
-  for(const k of ORDER){const A=S.mergeA[k]||[0,0],F=S.merge[k];
-    o[k]=[lerp(0,A[0],a)+lerp(0,F[0]-A[0],b),lerp(0,A[1],a)+lerp(0,F[1]-A[1],b)]}
+  /* 계단식 접기: 위에서부터 차례로 내려와 쌓임(화면에서는 카메라가 따라가서 가운데로 모임)
+     ① 2층 → 2층 평면 ② (2층+2층 평면) → 1층 ③ 셋이 같이 → 1층 평면 */
+  const F=S.merge,R={};for(const k of ORDER)R[k]=[F[k][0]-F.gp[0],F[k][1]-F.gp[1]];
+  const s1=eio(seg(p,SP.step1)),s2=eio(seg(p,SP.step2)),s3=eio(seg(p,SP.step3));
+  const d1=[R.u3[0]-R.up[0],R.u3[1]-R.up[1]],d2=[R.up[0]-R.g3[0],R.up[1]-R.g3[1]],d3=R.g3;
+  const m={u3:[s1,s2,s3],up:[0,s2,s3],g3:[0,0,s3],gp:[0,0,0]};
+  const g=eio(seg(p,SP.elevate)),o={};   // 다 접힌 뒤 카메라가 움직일 때 원래 합친 위치로 자연스럽게 넘겨줌
+  for(const k of ORDER){const [a,b,c]=m[k];o[k]=[a*d1[0]+b*d2[0]+c*d3[0]+g*F.gp[0],a*d1[1]+b*d2[1]+c*d3[1]+g*F.gp[1]]}
   return o;
 }
 /* camera move on the drawing: first the angle rises (vertical foreshortening relaxes),
@@ -129,7 +137,7 @@ function camera(p,o,V){   // one continuous move: frame the stack as it merges -
   const K0=fit(union(ORDER.map(k=>shift(S.layers[k].bbox,zero[k]))),view,pad),cx0=K0.wc[0];K0.wc[0]=S.plumbX;
   if(p<=0)return{C:K0,K0};
   const mT=ess(seg(p,[SP.mergeA[0],SP.mergeB[1]]));
-  let C=fit(union(ORDER.map(k=>shift(S.layers[k].bbox,o[k]))),view,pad*lerp(1,1.5,mT));   // follows the floors, never crops
+  let C=fit(union(ORDER.map(k=>shift(S.layers[k].bbox,o[k]))),view,pad*lerp(1,1.5,mT));   // 카메라가 층들을 따라가서 건물이 화면 가운데로 모이며 합쳐짐
   C.wc[0]+=(S.plumbX-cx0)*(1-mT);
   const ev=ess(seg(p,[SP.elevate[0],SP.spin[1]]));
   if(ev>0){
@@ -147,7 +155,26 @@ function camera(p,o,V){   // one continuous move: frame the stack as it merges -
 function tipY(t,K0){const top=K0.wc[1]-K0.sc[1]/K0.s,end=S.layers.u3.seed[1];
   const e=x=>{x=clamp(x);return .5-.5*Math.cos(Math.PI*x)};
   return lerp(top,end,e((t-TL.lineStart)/(TL.lineEnd-TL.lineStart)))}
-function startTimes(K0){const t0=TL.lineEnd;return{u3:t0,up:t0+TL.cascade,g3:t0+2*TL.cascade,gp:t0+3*TL.cascade}}
+const SEEDF=(()=>{const y=ORDER.map(k=>S.layers[k].seed[1]),a=y[0],b=y[y.length-1];const f={};ORDER.forEach((k,i)=>f[k]=(y[i]-a)/(b-a));return f})();   // 각 층 시작점이 선 위 어디쯤인지(0~1)
+/* 펜 한 줄: 로고에서 내려온 선이 2층 외곽선에 닿아 그대로 외곽선을 따라 한 바퀴 그리고, 모서리에서 다음 층으로 넘어가 또 한 바퀴…
+   선이 도면 위를 가로지르지 않고, 선 자체가 도면(외곽선)이 됨. 층 안쪽 선들은 펜이 그 층을 도는 동안 같이 채워짐 */
+const PEN=(()=>{
+  const out={};
+  for(const k of ORDER){const L=S.layers[k],big=L.paths.reduce((a,b)=>b[1]>a[1]?b:a);const pts=[];
+    const t=big[3].match(/[MLCZ]|-?[\d.]+/gi);let i=0,cmd='';
+    while(i<t.length){if(/[MLCZ]/i.test(t[i])){cmd=t[i].toUpperCase();i++;if(cmd==='Z')continue}
+      if(cmd==='C'){i+=4;pts.push([+t[i]+L.origin[0],+t[i+1]+L.origin[1]]);i+=2}else{pts.push([+t[i]+L.origin[0],+t[i+1]+L.origin[1]]);i+=2}}
+    out[k]=pts}
+  const near=(pts,q)=>pts.reduce((bi,p,i)=>Math.hypot(p[0]-q[0],p[1]-q[1])<Math.hypot(pts[bi][0]-q[0],pts[bi][1]-q[1])?i:bi,0);
+  const loops={},mk=(k,q)=>{const pts=out[k],s0=near(pts,q);loops[k]=[...pts.slice(s0),...pts.slice(0,s0),pts[s0]];return loops[k][0]};
+  {let q=mk('u3',S.layers.u3.seed);mk('up',q);}                                           // 위에서 내려오는 선: 2층 → 2층 평면
+  {const g=S.layers.gp;let q=mk('gp',[g.seed[0],g.bbox[3]+1e4]);mk('g3',q);}             // 아래에서 올라오는 선: 1층 평면 → 1층
+  const len=a=>a.reduce((s,p,i)=>i?s+Math.hypot(p[0]-a[i-1][0],p[1]-a[i-1][1]):0,0);
+  const GAP=.2,DUR=1.0,st={},du={},ll={};   // 위 선·아래 선이 동시에 출발. 각 펜은 닿은 점에서 양쪽으로 갈라져 그림
+  for(const [k,j] of [['u3',0],['up',1],['gp',0],['g3',1]]){st[k]=TL.thru[0]+j*GAP;du[k]=DUR;ll[k]=len(loops[k])}
+  return{loops,st,du,ll,GAP,from:{up:'u3',g3:'gp'}};
+})();
+function startTimes(K0){return PEN.st}
 
 /* ---------- solid floors: occlusion + IKEA facade ---------- */
 let SIL={};
@@ -176,7 +203,14 @@ function drawLayer(c,k,A,U,alpha,wpx,tint){
     if(U<=ch.minS)break;
     for(let i=ch.i0;i<ch.i1;i++){const q=ly.paths[i],f=(U-q.s)/(q.e-q.s);
       if(f>=1)c.stroke(q.p);
-      else if(f>0){c.globalAlpha=alpha*Math.min(1,(U-q.s)/DRAW.soft);c.setLineDash(q.rev?[0,q.L*(1-f),q.L*f,q.L]:[q.L*f,q.L*2]);c.stroke(q.p);c.setLineDash([]);c.globalAlpha=alpha}}
+      else if(f>0){c.globalAlpha=alpha*Math.min(1,(U-q.s)/DRAW.soft);
+        if(k!=='tp'){c.globalAlpha=alpha*ess(f)*Math.min(1,(U-q.s)/DRAW.soft);c.stroke(q.p);c.globalAlpha=alpha;continue}   // 안쪽 선은 삐죽삐죽 자라지 않고 부드럽게 나타남
+        if(q.c!=null){const L=q.pl,r=f*(q.cl?L/2:Math.max(q.c,L-q.c)),segs=[];let a=q.c-r,b=q.c+r;   // 닿은 점에서 양쪽으로
+          if(q.cl){if(a<0){segs.push([L+a,L]);a=0}if(b>L){segs.push([0,b-L]);b=L}}else{a=Math.max(0,a);b=Math.min(L,b)}
+          segs.push([a,b]);segs.sort((x,y)=>x[0]-y[0]);const dash=[0];let pos=0;for(const [x,y] of segs){dash.push(Math.max(0,x-pos),Math.max(0,y-Math.max(x,pos)));pos=Math.max(pos,y)}dash.push(L*2);
+          c.setLineDash(dash)}
+        else c.setLineDash(q.rev?[0,q.L*(1-f),q.L*f,q.L]:[q.L*f,q.L*2]);
+        c.stroke(q.p);c.setLineDash([]);c.globalAlpha=alpha}}
   }
 }
 /* upper plan while shrinking: lines fade out by size as the plan gets smaller (details first, outer walls last) */
@@ -271,7 +305,7 @@ function drawLogo(tg,pan){
 
 /* ---------- frame ---------- */
 function render(t,p){
-  const tg=t+p*40;                       // scrolling early runs the prelude and drawing forward
+  const tg=t+(skipped?p*40:0);           // 건너뛸 때만 그리기를 앞당김(자동 재생 중엔 펜이 제 속도로 그림. 예전엔 진행도만큼 그리기가 확 빨라졌음)
   const td=tg-PRE.splashAt;              // splash time
   const ink=1;
   // 인트로에서 넘어올 때: 로고 선이 모인 점에서 선이 아래로 내려가고, 화면(카메라)이 그 선을 따라 내려가며 도면이 아래에서 올라옴
@@ -290,7 +324,7 @@ function render(t,p){
   const mmA=seg(p,SP.mm);
   const tint={u3:{color:GLOW.u3,amp},g3:{color:GLOW.g3,amp}};   // 2F blue, 1F yellow — thin, like the restaurant highlight
   for(const k of[...ORDER].reverse()){
-    const D=eo((td-st[k])/DRAW.dur)*1.0001,A=mul(CV,layerW(k,o));
+    const D=ess((td-st[k]-PEN.du[k]*.3)/(PEN.du[k]*1.1))*1.0001   /* 안쪽 선은 펜이 외곽을 3할쯤 돈 뒤부터 뒤따라 채워짐 */,A=mul(CV,layerW(k,o));
     if(k==='g3')paintFloor('g3',A,0,ik);
     if(k==='up')paintFloor('u3',mul(CV,layerW('u3',o)),occ,ik);
     if(k==='up'&&p>SP.shrink[0]&&D>=1)drawUpTop(ctx,A,0,ess(seg(p,SP.simplify)),LOOK.topW);
@@ -306,9 +340,37 @@ function render(t,p){
    if(false&&bot-top>.5){ctx.lineCap='butt';ctx.globalAlpha=.9;ctx.strokeStyle=LOOK.line;ctx.lineWidth=1*dpr;
      ctx.beginPath();ctx.moveTo(x,top);ctx.lineTo(x,bot);ctx.stroke();ctx.lineCap='round';ctx.globalAlpha=1}
    // 로고 선이 모인 점에서 선이 아래로 뻗어 내려가 도면 시작점에 닿고, 꼬리가 따라 들어가면 도면이 그려지기 시작
-   if(ip){const ax=ip[0]*dpr,ay=ip[1]*dpr-pan*VH,h=eo(seg(td,TL.drop)),tl=eio(seg(td,TL.tail));
-     if(h>0&&tl<1){const y0=lerp(ay,y,tl),y1=lerp(ay,y,h);ctx.lineCap='round';ctx.globalAlpha=.95;ctx.strokeStyle=LOOK.line;ctx.lineWidth=1.3*dpr;
-       ctx.beginPath();ctx.moveTo(lerp(ax,x,tl),y0);ctx.lineTo(lerp(ax,x,h),y1);ctx.stroke();ctx.globalAlpha=1}}}
+   {const P=(k,q)=>ap(CV,q[0]+o[k][0],q[1]+o[k][1]);
+    /* 레스토랑 섹션 선처럼: 빛(머리)이 지나간 자리에만 옅은 선이 남고, 머리 뒤로는 흰 잔상(투명 → 흰색 그라데이션)이 따라옴. 글로우·빛점 없음 */
+    const TR=150*dpr;   // 잔상 길이
+    const pen=(pts,alpha,live)=>{if(pts.length<2)return;
+      ctx.lineCap='round';ctx.lineJoin='round';
+      ctx.globalAlpha=.55*alpha;ctx.strokeStyle=LOOK.line;ctx.lineWidth=1*dpr;ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)ctx.lineTo(pts[i][0],pts[i][1]);ctx.stroke();
+      if(!live)return;
+      const tr=[pts[pts.length-1]];let d=0;   // 머리에서 뒤로 TR 만큼
+      for(let i=pts.length-1;i>0&&d<TR;i--){const a=pts[i],b=pts[i-1],l=Math.hypot(a[0]-b[0],a[1]-b[1]);if(d+l>=TR){const f=(TR-d)/l;tr.push([lerp(a[0],b[0],f),lerp(a[1],b[1],f)]);d=TR;break}tr.push(b);d+=l}
+      const h=tr[0],t=tr[tr.length-1];if(Math.hypot(h[0]-t[0],h[1]-t[1])<1)return;
+      const g=ctx.createLinearGradient(t[0],t[1],h[0],h[1]);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(.6,'rgba(255,255,255,.22)');g.addColorStop(1,'rgba(255,255,255,1)');
+      ctx.strokeStyle=g;ctx.beginPath();ctx.moveTo(tr[0][0],tr[0][1]);for(let i=1;i<tr.length;i++)ctx.lineTo(tr[i][0],tr[i][1]);
+      ctx.globalAlpha=alpha;ctx.lineWidth=1.4*dpr;ctx.stroke()};
+    // ① 위에서 천천히 내려오는 선(로고 점 → 2층) + 동시에 아래에서 올라오는 선(화면 아래 → 1층 평면)
+    const s0=P('u3',PEN.loops.u3[0]),b0=P('gp',PEN.loops.gp[0]);
+    {const h=ess(seg(td,TL.drop)),fade=1-seg(td,[TL.thru[0]+.1,TL.thru[0]+.5]);
+      if(h>0&&fade>0){
+        if(ip){const ax=ip[0]*dpr,ay=ip[1]*dpr-pan*VH;pen([[ax,ay],[lerp(ax,s0[0],h),lerp(ay,s0[1],h)]],fade,h<1)}
+        pen([[b0[0],VH],[b0[0],lerp(VH,b0[1],h)]],fade,h<1)}}
+    // ② 층마다 닿은 점에서 양쪽으로 갈라져 외곽선을 따라감. 위 선은 2층 → 2층 평면, 아래 선은 1층 평면 → 1층으로 이어짐
+    ORDER.forEach(k=>{const L=PEN.loops[k],t=td-PEN.st[k];
+      const pk=PEN.from[k];if(pk){const f=clamp((td-(PEN.st[k]-PEN.GAP))/PEN.GAP),fade=1-seg(td,[PEN.st[k]+.15,PEN.st[k]+.5]);
+        if(f>0&&fade>0){const a=P(pk,PEN.loops[pk][0]),b=P(k,L[0]);pen([a,[lerp(a[0],b[0],f),lerp(a[1],b[1],f)]],fade,f<1)}}
+      if(t<=0)return;const fade=1-seg(td,[PEN.st[k]+PEN.du[k]+.05,PEN.st[k]+PEN.du[k]+.4]);if(fade<=0)return;   // 다 돌면 도면 선(drawLayer)으로 넘겨주고 사라짐
+      const upto=PEN.ll[k]/2*ess(clamp(t/PEN.du[k])),live=t<PEN.du[k];
+      for(const LL of [L,[...L].reverse()]){let d=0,p0=P(k,LL[0]);const pts=[p0];   // 닿은 점에서 양쪽으로 한 줄씩
+        for(let i=1;i<LL.length;i++){const seglen=Math.hypot(LL[i][0]-LL[i-1][0],LL[i][1]-LL[i-1][1]);
+          if(d+seglen>=upto){const f=(upto-d)/seglen,p1=P(k,LL[i]);pts.push([lerp(p0[0],p1[0],f),lerp(p0[1],p1[1],f)]);break}
+          d+=seglen;p0=P(k,LL[i]);pts.push(p0)}
+        pen(pts,fade,live)}});
+    ctx.globalAlpha=1}}
   /* guides: short dashed connectors in the gaps between floors, corner to corner; they shrink away as the floors meet */
   const gIn=eio(seg(p,SP.guidesIn)),gOut=1-seg(p,SP.guidesOut);
   if(gIn>0&&gOut>0){
@@ -380,7 +442,11 @@ addEventListener('keydown',e=>{if(done)return;e.stopImmediatePropagation();
   if(['ArrowDown','PageDown',' '].includes(e.key)){e.preventDefault();nudge(SCROLL_PX*.07)}
   else if(['ArrowUp','PageUp'].includes(e.key)){e.preventDefault();nudge(-SCROLL_PX*.07)}
   else if(e.key==='Escape')skip()},{capture:true});
-function skip(){if(!done){held=true;holdUntil=0;PT=1;skipped=true}}
+function skip(){if(!done){held=true;holdUntil=0;PT=1;P=1;skipped=true;window.__skipAll=true}}   // 클릭하면 바로 끝(미니맵 자리로), 뒤이은 걷기도 바로   // 건너뛰면 뒤이은 입구→About 걷기도 바로
+// 화면 아무 데나 클릭(터치)하면 남은 연출을 건너뛰고 바로 입장
+addEventListener('pointerdown',e=>{if(!done&&!e.target.closest?.('#fp-skip'))skip()},{capture:true});
+// 인트로 중에 이미 클릭했으면 스플래시도 바로 건너뜀(한 번 클릭 = 끝까지)
+addEventListener('intro:skipall',()=>skip());document.addEventListener('intro:handoff',()=>{if(window.__skipAll)skip()});
 skipBtn.addEventListener('click',skip);
 
 window.__splashRender=(t,p,fs)=>{flashStart=fs==null?null:fs;render(t,p)};
@@ -391,14 +457,14 @@ let clk=0,lastN=0;   // 재생 시계: 한 프레임이 늦게 그려져도(메�
 function frame(){
   const n=now(),fdt=lastN?Math.min(n-lastN,1/30):1/60;lastN=n;clk+=fdt;
   const tt=clk;
-  if(!skipped){const k=clamp((tt-AUTO.start)/AUTO.dur);PT=k;}
-  P+=(PT-P)*(1-Math.pow(1-(skipped?.07:.18),fdt*60));if(Math.abs(PT-P)<.0005)P=PT;   // 화면 주사율(60·120Hz)과 상관없이 같은 빠르기
+  if(!skipped){const k=clamp((tt-AUTO.start)/AUTO.dur);PT=k;}   // 다 그려지면 바로 접히기 시작(기다림 없음), 끝은 천천히 내려앉듯(급해 보이지 않게)
+  P+=(PT-P)*(1-Math.pow(1-(skipped?.12:.18),fdt*60));if(Math.abs(PT-P)<.0005)P=PT;   // 화면 주사율(60·120Hz)과 상관없이 같은 빠르기
   if(flashStart==null&&P>=FLASH_AT)flashStart=tt;
   if(P<FLASH_AT-.1)flashStart=null;
   render(tt,P);
   // 배경이 걷히기 시작하는 순간 메인에 알려서, 화면이 드러나는 동안 이미 걸어 들어가고 있게 함
   // 메인 화면이 걷기 시작하면 무거운 3D 그리기가 매 프레임 같이 돌아서 미니맵으로 줄어드는 도면이 덜컹거림 → 도면이 미니맵에 거의 도착한 뒤(.94)에 걷기 시작
-  if(!revealed&&P>=.94){revealed=true;dispatchEvent(new CustomEvent('splash:reveal'))}
+  if(!revealed&&P>=.9){revealed=true;dispatchEvent(new CustomEvent('splash:reveal'))}
   if(P>=.999){finish();return}
   raf=requestAnimationFrame(frame);
 }
@@ -409,16 +475,22 @@ function finish(){
   splash.remove();skipBtn.remove();cue.remove();document.documentElement.classList.remove('splash-active');
   dispatchEvent(new CustomEvent('splash:done'));
 }
-function play(){done=false;held=false;holdUntil=0;flashStart=null;P=PT=0;t0=now();clk=0;lastN=0;raf=requestAnimationFrame(frame)}
+function play(){done=false;held=false;holdUntil=0;flashStart=null;P=PT=skipped?1:0;t0=now();clk=0;lastN=0;raf=requestAnimationFrame(frame)}   // 시작 전에 이미 건너뛰었으면 바로 끝까지
 addEventListener('resize',resize);
 
 /* ---------- init ---------- */
+const _mp=document.createElementNS('http://www.w3.org/2000/svg','path');   // 선 길이 재기용(화면에 안 붙음)
 try{
   for(const k of[...ORDER,'tp']){
     const Dm=S.layers[k].Dmax;
-    let paths=S.layers[k].paths.map(([t0,L,rev,d,w,rk])=>({t0,L,rev,w,rk,p:new Path2D(d)}));
+    let paths=S.layers[k].paths.map(([t0,L,rev,d,w,rk],i)=>({t0,L,rev,w,rk,i,p:new Path2D(d)}));
     const byL=[...paths].sort((a,b)=>a.L-b.L);byL.forEach((q,i)=>q.lr=i/(byL.length-1));
     for(const q of paths){q.s=q.t0/Dm;q.e=(q.t0+q.L)/Dm}
+    if(k!=='tp'&&isFinite(Dm)){   // 긴 선: 시작점(seed)에 가장 가까운 곳에서 양쪽으로 뻗어 나가며 그려짐(선 끝에서가 아니라)
+      const sx=S.layers[k].seed[0]-S.layers[k].origin[0],sy=S.layers[k].seed[1]-S.layers[k].origin[1];
+      for(const q of paths){if(q.L<60)continue;const d=S.layers[k].paths[q.i][3];_mp.setAttribute('d',d);const L=_mp.getTotalLength();if(!(L>0))continue;
+        const n=Math.min(160,Math.max(12,Math.round(L/12)));let bc=0,bd=1e18;for(let j=0;j<=n;j++){const pt=_mp.getPointAtLength(L*j/n),dd=(pt.x-sx)**2+(pt.y-sy)**2;if(dd<bd){bd=dd;bc=L*j/n}}
+        q.c=bc;q.cl=/Z\s*$/i.test(d);q.pl=L;const reach=q.cl?L/2:Math.max(bc,L-bc);q.e=(q.t0+reach)/Dm}}
     paths.sort((a,b)=>a.s-b.s);
     const chunks=[];let end=0;
     for(let i=0;i<paths.length;i+=CHUNK){const i1=Math.min(paths.length,i+CHUNK),path=new Path2D();let minS=1e12,maxE=0;
