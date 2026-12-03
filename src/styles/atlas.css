@@ -157,7 +157,7 @@ body.footer-peek #minimap-hint,body.at-exit #minimap-hint,body:has(dialog[open])
 
 /* 터치 화면: 마우스 아이콘 대신 '위로 밀기' 화살표(위로 올라가며 사라짐 반복) */
 @media(hover:none) and (pointer:coarse){
-  #maincue{bottom:calc(clamp(144px,38vw,190px) + 48px)}
+  #maincue{bottom:100px}   /* 방 이름(두 줄이어도 아래에서 약 84px까지) 바로 위 */
   #maincue i{width:16px;height:16px;border:0;border-radius:0;border-top:2px solid currentColor;border-left:2px solid currentColor;transform:rotate(45deg);animation:swipe-cue 1.6s ease-in-out infinite}
   #maincue i::after{display:none}
 }
