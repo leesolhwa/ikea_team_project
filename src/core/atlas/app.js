@@ -563,8 +563,9 @@ function enter(e,dest,hash=''){
   const radius=Math.ceil(Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y)))+2;
   const circle=r=>'circle('+r+'px at '+x+'px '+y+'px)';
   wipe.hidden=false;
-  activeMotion=wipe.animate([{clipPath:circle(4),offset:0},{clipPath:circle(4),offset:.1},{clipPath:circle(radius),offset:1}],
-    {duration:1100,easing:'cubic-bezier(.5,0,.28,1)',fill:'both'});
+  // 누르자마자 바로 커짐 (예전: 0.1초 멈춘 뒤 1.1초에 걸쳐 커져서 느리게 느껴짐)
+  activeMotion=wipe.animate([{clipPath:circle(4)},{clipPath:circle(radius)}],
+    {duration:550,easing:'cubic-bezier(.35,0,.2,1)',fill:'both'});
   activeMotion.onfinish=()=>{
     // 별도 페이지가 있는 방은 예전 상세 화면을 띄우지 않고 원형 전환이 끝나면 바로 이동합니다.
     if(page){finish();return}
@@ -688,16 +689,17 @@ new ResizeObserver(schedule).observe(world);theme();syncDetail();if(index===0&&i
   if(reduced.matches||dialog.open){done();return}
   // 첫 장면이 실제로 그려진 뒤에 오므리기 시작 (불러오는 중에 시작하면 프레임이 끊겨 덜컹거림)
   const whenReady=fn=>{if(window.__atlasReady)fn();else document.addEventListener('atlas:ready',()=>fn(),{once:true})};
-  whenReady(()=>setTimeout(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{
+  // 첫 장면이 그려진 다음 프레임에 바로 시작 (예전: 0.12초 + 두 프레임을 더 기다림)
+  whenReady(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{
     const r=opening.getBoundingClientRect();
     const x=r.width?r.left+r.width/2:innerWidth/2,y=r.height?r.top+r.height/2:innerHeight/2;
     const radius=Math.ceil(Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y)))+2;
     const circle=v=>'circle('+v+'px at '+x+'px '+y+'px)';
     wipe.hidden=false;document.documentElement.classList.remove('atlas-returning');
     const motion=wipe.animate([{clipPath:circle(radius),offset:0},{clipPath:circle(0),offset:1}],
-      {duration:1000,easing:'cubic-bezier(.5,0,.28,1)',fill:'both'});   // 들어갈 때 원이 커지던 것과 같은 빠르기·곡선을 거꾸로
+      {duration:550,easing:'cubic-bezier(.35,0,.2,1)',fill:'both'});   // 들어갈 때 원이 커지던 것과 같은 빠르기·곡선을 거꾸로
     motion.onfinish=()=>{motion.cancel();wipe.hidden=true};
-  })),120));
+  })));
 })();
 
 // 사용성 테스트용 숨은 키: M을 누르면 이동 중 벽 줄눈·밀도 효과를 끄고 켭니다(어지럽다는 참가자용).
