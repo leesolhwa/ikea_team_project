@@ -30,7 +30,8 @@ h1, h2, h3 { font-weight: inherit; }
 /* 1~3 */
 .stage-a { background: var(--paper); }
 .stage-a .lines .diag, .stage-a .lines .h574 { will-change: transform; }
-.hero-top { left: 50%; top: 0; width: 1920px; height: 300px; margin-left: -960px; transform-origin: 50% 0; transform: scale(var(--s)); position: absolute; pointer-events: none; }
+/* 흰 헤더(48px)에 가리지 않게 ABOUT IKEA 큰 글자를 헤더 아래에서 시작 */
+.hero-top { left: 50%; top: var(--fp-head-h, 56px); width: 1920px; height: 300px; margin-left: -960px; transform-origin: 50% 0; transform: scale(var(--s)); position: absolute; pointer-events: none; }
 .hero span { position: absolute; top: -48px; font: 300px/1 Alexandria, sans-serif; letter-spacing: -18px; white-space: nowrap; will-change: transform; }
 /* 처음엔 ABOUT이 두껍고 IKEA가 얇다가, 스크롤하면 굵기·색이 맞바뀐다(가변 굵기).
    ABOUT은 오른쪽 끝(시안의 얇은 ABOUT 끝 = 1117)을 기준으로 두어 굵어져도 IKEA와 간격이 유지된다 */

@@ -421,7 +421,7 @@ function revealLayer(){
   if(MODE!==1&&MODE!==5)return;
   // 프레임 터널은 방 안이 아니라 통로 쪽(문 바깥)에만 세웁니다. 가구 위로 겹치지 않게.
   portalTunnel(11.25,18.9,0,1,2.3,2.0);
-  // 섹션 도착 화면을 가리는 터널(3D room·Store & Family·Restaurant 문 앞)은 세우지 않습니다.
+  // 섹션 도착 화면을 가리는 터널(3D Room·Location & Family·Restaurant 문 앞)은 세우지 않습니다.
   doorways.forEach((d,i)=>{if(i>=2)return;const D=2.4,W=Math.min(d.width-.1,2.1);portalTunnel(d.x-d.nx*(D/2+.05),d.z-d.nz*(D/2+.05),d.nx,d.nz,W,D);});
   portalTunnel(11.5,4.72,1,0,1.95,3.2);portalTunnel(12.9,4.96,1,0,1.95,1.5);portalTunnel(26.9,5.55,1,0,1.3,2.4);
   portalTunnel(24.2,5.65,1,0,1.8,3.0);

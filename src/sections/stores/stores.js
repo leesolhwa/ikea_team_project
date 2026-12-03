@@ -1,4 +1,4 @@
-// STORE & FAMILY — 피그마 시안(S&F_store, S&F_family)
+// Location & Family — 피그마 시안(예전 이름 S&F_store, S&F_family 프레임)
 //
 // 스크롤 흐름 (구간 값은 아래 T 에서 한 번에 조정)
 //  1. 타이틀      STORE WORLDWIDE → 글자가 벌어지며 선 지구본(원 + 세로 타원)
@@ -106,7 +106,7 @@ const shortName = (s) => s.name.replace(/^이케아 (팝업 )?/, '');
 export class StoresSection extends BaseSection {
   static meta = {
     id: 'stores',
-    title: 'Store & Family',
+    title: 'Location & Family',
     subtitle: '매장 찾기 · IKEA Family',
     owner: '팀원 D',
     color: '#d8d2c2',
@@ -150,7 +150,7 @@ export class StoresSection extends BaseSection {
         <i class="sf-vl v1"></i><i class="sf-vl v2"></i><i class="sf-vl v3"></i>
       </div>
 
-      <nav class="sf-layer sf-nav" aria-label="Store & Family 진행">
+      <nav class="sf-layer sf-nav" aria-label="Location & Family 진행">
         <span class="sf-navbg"></span>
         <span class="sf-bar"></span>
         <button type="button" data-go="${GO.location}" style="left:calc(560 * var(--u))">Store location</button>

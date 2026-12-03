@@ -1,10 +1,10 @@
-// Store & Family 상세페이지 실행기.
+// Location & Family 상세페이지 실행기.
 // 메인(Room Atlas)의 store-family 방에서 이 페이지(store-family.html)로 들어옵니다.
 // 섹션 코드(stores.js)는 예전 창문 뼈대와 같은 규약(BaseSection, update 진행도, this.ctx)으로 그대로 돌아갑니다.
 // 렌더러·스크롤은 공통 모듈(Stage, ScrollController)을 그대로 씁니다.
 import { Stage } from '../../core/stage.js';
 import { ScrollController } from '../../core/scroll.js';
-import { StoresSection } from './stores.js';
+import { StoresSection } from './stores.js?v=20261203';
 
 const root = document.querySelector('.sf-page');
 const noop = () => {};
@@ -54,7 +54,7 @@ const loop = (now) => {
 };
 requestAnimationFrame(loop);
 
-// 나가기: 맨 끝에서 더 내리면 메인의 Store & Family 방으로.
+// 나가기: 맨 끝에서 더 내리면 메인의 Location & Family 방으로.
 // 들어올 때 원이 커지던 것의 반대로 메인이 아이보리 원을 오므림 (원 색은 다크/라이트 모드와 무관)
 let leaving = false;
 function leaveToRoom() {
