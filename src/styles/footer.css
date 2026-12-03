@@ -1,7 +1,8 @@
 /* 메인 푸터 + 조캐
    - 출구에서 앞으로 한 번 내릴 때마다 1/3씩 올라오고, 3번째에 다 열림 (app.js 의 exitPushes)
    - 3번을 못 채우고 멈추면 다시 내려감
-   - 다 열리면 조캐가 오른쪽에서 튀어나와 인사 → 뛰어내려 커서를 따라 걸음 (core/footer-jocae.js) */
+   - 출구에 오면 조캐가 화면 아래에서 빼꼼(누르면 푸터가 한 번에 열림)
+   - 다 열리면 빼꼼하던 조캐가 뿅 뛰어올라 푸터 안에 착지 → 커서를 따라 걸음 (core/footer-jocae.js) */
 :root{--fh:clamp(400px,38vh,520px);--footer-p:0}
 
 #sitefooter{position:fixed;left:0;right:0;bottom:0;z-index:4;height:var(--fh);box-sizing:border-box;
@@ -18,6 +19,23 @@ body.footer-peek #sitefooter{visibility:visible;transition-delay:0s}
 #sitefooter .ft-brand{position:relative;padding-right:6%}
 #sitefooter .ft-logo{display:block;width:min(100%,580px);height:auto;margin-left:-1.5%}
 #sitefooter .ft-copy{position:absolute;left:0;bottom:clamp(28px,5vh,48px);margin:0;font-size:16px;color:#003c74}
+
+/* 팀원 이름: 오른쪽 아래에 아주 옅게 (조캐보다 뒤, 누르거나 고를 수 없음) */
+#sitefooter .ft-team{position:absolute;right:5%;bottom:clamp(28px,5vh,48px);margin:0;max-width:60%;text-align:right;
+  font-size:12px;letter-spacing:.04em;line-height:1.5;color:rgba(255,255,255,.16);pointer-events:none;user-select:none}
+/* 조캐가 가까이 오면 조캐 둘레만 이름이 밝게 뜨고(글자 색), 뒤로 은은한 빛이 퍼짐(::before).
+   --jx·--jy: 조캐 몸 가운데(이름 상자 기준), --jr: 밝아지는 반경 — core/footer-jocae.js 가 매 프레임 넣음 */
+@supports ((-webkit-background-clip:text) or (background-clip:text)){
+  #sitefooter .ft-team{--jx:-9999px;--jy:50%;--jr:140px;color:transparent;
+    background:radial-gradient(circle var(--jr) at var(--jx) var(--jy),#fff 0%,rgba(255,255,255,.85) 30%,rgba(255,255,255,.16) 100%);
+    -webkit-background-clip:text;background-clip:text}
+  /* 빛 번짐: 조캐를 중심으로 한 동그란 판, 가장자리에서 완전히 투명해져 경계선이 생기지 않음.
+     --jg(0~1): 조캐가 이름에 가까운 정도 → 멀면 안 보임 */
+  #sitefooter .ft-team::before{content:"";position:absolute;left:0;top:0;z-index:-1;pointer-events:none;
+    width:calc(var(--jr) * 1.6);height:calc(var(--jr) * 1.6);
+    transform:translate(calc(var(--jx) - var(--jr) * .8),calc(var(--jy) - var(--jr) * .8));
+    background:radial-gradient(closest-side,rgba(255,255,255,.13),rgba(255,255,255,0));opacity:var(--jg,0)}
+}
 
 #sitefooter .ft-main{display:flex;flex-direction:column;min-height:0}
 /* --push: 조캐가 튀어나오면 메뉴가 왼쪽 위로 밀리며 간격이 좁아짐 (footer-jocae.js 가 0→1) */
@@ -37,6 +55,65 @@ body.footer-peek #sitefooter{visibility:visible;transition-delay:0s}
 #sitefooter .jocae-flip,#sitefooter .jocae-body{position:absolute;inset:0;transform-origin:50% 93%}
 #sitefooter .jocae img{position:absolute;inset:0;width:100%;height:100%;opacity:0;user-select:none;-webkit-user-drag:none}
 #sitefooter .jocae img.on{opacity:1}
+
+/* 빼꼼 조캐 (core/footer-jocae.js)
+   - 출구에 오면 화면 아래 가운데-오른쪽에서 고개를 내밀고 갸웃 + '?' 말풍선
+   - 푸터(z 4) 뒤(z 3)에 있으면서 --footer-p 만큼 푸터 윗변과 같이 올라감 → 몸은 푸터에 가려지고 고개만 보임
+   - 누르면 푸터가 한 번에 열림. 다 열리면 JS 가 .jumping 으로 바꿔 화면 좌표로 직접 움직임(뛰어내리기) */
+.jocae-peek{--pk-h:clamp(150px,23vh,240px);--jp-ink:#fff;position:fixed;z-index:3;left:57%;bottom:0;
+  width:calc(var(--pk-h) * 512 / 560);height:var(--pk-h);margin:0 0 0 calc(var(--pk-h) * -256 / 560);
+  padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;
+  visibility:hidden;pointer-events:none;
+  transform:translate3d(0,calc(var(--footer-p) * var(--fh) * -1),0);
+  transition:transform calc(var(--footer-duration,1s) * .75) cubic-bezier(.3,1.22,.5,1),visibility 0s .4s}
+html[data-theme=light] .jocae-peek{--jp-ink:#0058a3}
+body.at-exit .jocae-peek{visibility:visible;transition-delay:0s,0s}
+body .jocae-peek.gone,body:has(dialog[open]) .jocae-peek{visibility:hidden;transition:none}
+.jocae-peek:focus{outline:none}
+.jocae-peek:focus-visible .jp-pop{outline:2px solid #ffd800;outline-offset:2px;border-radius:12px}
+
+/* 고개 내밀기: 출구에 오면 잠깐 뒤 '뾱'(살짝 넘쳤다 돌아옴), 떠나면 쏙 */
+.jocae-peek .jp-pop{position:absolute;inset:0;display:block;pointer-events:auto;transform:translateY(105%);
+  transition:transform .3s cubic-bezier(.5,0,1,.6)}
+body.at-exit .jocae-peek .jp-pop{transform:translateY(46%);transition:transform .5s cubic-bezier(.34,1.8,.6,1) .35s}
+body.at-exit .jocae-peek:hover .jp-pop,body.at-exit .jocae-peek:focus-visible .jp-pop{transform:translateY(39%);transition-duration:.25s;transition-delay:0s}
+body.at-exit .jocae-peek.surprised .jp-pop{transform:translateY(32%);transition-duration:.2s;transition-delay:0s}
+
+/* 갸웃갸웃 (원본 그림은 오른쪽을 봄 → 뒤집어서 화면 가운데 쪽을 봄) */
+.jocae-peek .jp-tilt{position:absolute;inset:0;transform-origin:50% 62%;transform:scaleX(-1)}
+body.at-exit .jocae-peek .jp-tilt{animation:jp-hmm 3.4s ease-in-out .7s infinite}
+body .jocae-peek.surprised .jp-tilt{animation:none;transform:scaleX(-1)}
+@keyframes jp-hmm{
+  0%,100%{transform:scaleX(-1) rotate(0)}
+  14%,58%{transform:scaleX(-1) rotate(12deg)}
+  70%{transform:scaleX(-1) rotate(-3deg)}
+  80%{transform:scaleX(-1) rotate(0)}
+}
+.jocae-peek i{position:absolute;inset:0;opacity:0;background:var(--jp-ink);
+  -webkit-mask:var(--src) center/100% 100% no-repeat;mask:var(--src) center/100% 100% no-repeat}
+.jocae-peek i.on{opacity:1}
+
+/* '?' 말풍선: 머리 왼쪽 위에서 잠깐 떴다 사라짐을 되풀이 */
+.jocae-peek .jp-q{position:absolute;left:6%;top:3%;display:grid;place-items:center;width:1.75em;height:1.75em;border-radius:50%;
+  background:#fff;color:#0058a3;border:2px solid #0058a3;font:500 clamp(17px,2.2vh,23px)/1 Alexandria,"Pretendard",sans-serif;
+  opacity:0;transform:scale(.3);transform-origin:80% 100%;pointer-events:none}
+body.at-exit .jocae-peek .jp-q{animation:jp-q 3.4s ease .9s infinite}
+body .jocae-peek.surprised .jp-q,body .jocae-peek.jumping .jp-q{animation:none;opacity:0}
+@keyframes jp-q{
+  0%{opacity:0;transform:scale(.3)}
+  9%{opacity:1;transform:scale(1.12)}
+  15%,52%{opacity:1;transform:scale(1)}
+  62%,100%{opacity:0;transform:scale(.6)}
+}
+
+/* 뛰어내리는 동안: JS 가 화면 좌표로 직접 놓음. 푸터 위로 넘어오면(.front) 푸터 앞, 선은 흰색 */
+.jocae-peek.jumping{left:0;top:0;bottom:auto;margin:0;transition:none;visibility:visible}
+body .jocae-peek.jumping .jp-pop,body.at-exit .jocae-peek.jumping .jp-pop{transform:none;transition:none;pointer-events:none}
+body .jocae-peek.jumping .jp-tilt{animation:none;transform-origin:50% 93%}
+.jocae-peek.front{z-index:5;--jp-ink:#fff}
+.jocae-peek.snap,.jocae-peek.snap .jp-pop{transition:none!important}
+/* 푸터가 닫혀 숨으러 뛰어간 뒤: 일단 화면 아래에 숨겨 두었다가 다시 '뾱' */
+body.at-exit .jocae-peek.tucked .jp-pop{transform:translateY(105%)}
 
 /* 푸터가 올라오는 만큼 미니맵도 같이 올라감 */
 body.footer-peek #minimap{bottom:calc(var(--footer-p) * var(--fh) + clamp(20px,4vh,52px));transition-duration:calc(var(--footer-duration,1s) * .75)}
@@ -58,4 +135,12 @@ body.footer-peek .fp-tabbar--main{opacity:0;pointer-events:none}
   #sitefooter .ft-col ul{gap:2px}
   #sitefooter .ft-stage{min-height:110px}
   body.footer-peek #minimap{opacity:0;pointer-events:none}
+  .jocae-peek{--pk-h:136px;left:68%}
+  #sitefooter .ft-team{right:20px;bottom:14px;max-width:calc(100% - 40px);font-size:10.5px}
+}
+/* 움직임 줄이기: 뾱·갸웃·말풍선 깜빡임 없이 가만히 (푸터와 같이 올라오는 것만) */
+@media(prefers-reduced-motion:reduce){
+  .jocae-peek .jp-pop,body.at-exit .jocae-peek .jp-pop{transition:none}
+  body.at-exit .jocae-peek .jp-tilt{animation:none;transform:scaleX(-1) rotate(10deg)}
+  body.at-exit .jocae-peek .jp-q{animation:none;opacity:1;transform:none}
 }

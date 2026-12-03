@@ -97,7 +97,6 @@
       heroAbout.style.fontWeight = Math.round(mix(800, 100, sw)); heroAbout.style.color = tone(sw);
       heroIkea.style.fontWeight = Math.round(mix(100, 800, sw)); heroIkea.style.color = tone(1 - sw);
     }
-    topbar.style.transform = `translate3d(0, ${252 * s * (1 - k1)}px, 0)`;
     // Ingvar…: 스크롤을 시작하면 한 줄씩 세로선 뒤에서 나온다
     // 첫 화면이 비어 보이지 않게: 들어오자마자 스크롤 없이도 Ingvar 네 줄이 차례로 나온다(introK). 스크롤하면 그대로 이어서 진행
     ingvarLines.forEach((el, i) => {
