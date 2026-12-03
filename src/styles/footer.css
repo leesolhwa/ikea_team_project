@@ -125,23 +125,27 @@ body.footer-peek .fp-tabbar--main{opacity:0;pointer-events:none}
   #sitefooter .ft-col ul{gap:4px}
 }
 @media(max-width:760px){
-  :root{--fh:min(600px,94svh)}
+  :root{--fh:min(500px,90svh)}   /* 대메뉴만 남아서 높이도 줄임 */
   #sitefooter .ft-inner{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);padding:22px 0 0 20px}
   #sitefooter .ft-logo{width:150px}
-  #sitefooter .ft-copy{position:static;margin:10px 0 14px;font-size:.875rem}
+  #sitefooter .ft-brand{position:static;padding:0 0 16px}
+  /* 저작권은 맨 아래, 팀원 이름은 그 바로 위 */
+  #sitefooter .ft-copy{position:absolute;left:20px;right:20px;bottom:14px;margin:0;font-size:.875rem}
   /* 모바일: 상세 메뉴는 숨기고 대메뉴 5개만 한 줄씩 (누르기 쉬운 높이 48px, 사이에 얇은 선) */
   #sitefooter .ft-cols{grid-template-columns:minmax(0,1fr);gap:0;padding-right:20px;transform:none;align-content:start}
   #sitefooter .ft-col{border-top:1px solid rgba(255,255,255,.16)}
   #sitefooter .ft-col:last-child{border-bottom:1px solid rgba(255,255,255,.16)}
   #sitefooter .ft-col h2{font-size:1.125rem;margin:0}
-  #sitefooter .ft-col h2 a{display:flex;align-items:center;min-height:48px;white-space:nowrap}
+  #sitefooter .ft-col h2 a{display:flex;align-items:center;min-height:44px;white-space:nowrap}
   #sitefooter .ft-col h2 br{display:none}
   #sitefooter .ft-col ul{display:none}
   #sitefooter .ft-stage{min-height:110px}
   body.footer-peek #minimap{opacity:0;pointer-events:none}
   .jocae-peek{--pk-h:136px;left:68%}
-  #sitefooter .ft-team{right:20px;bottom:14px;max-width:calc(100% - 40px);font-size:10.5px}
+  #sitefooter .ft-team{right:20px;bottom:40px;max-width:calc(100% - 40px);font-size:10.5px}
 }
+/* 아주 좁은 폰: 저작권이 두 줄이 되므로 팀원 이름을 그만큼 위로 */
+@media(max-width:380px){#sitefooter .ft-team{bottom:62px}}
 /* 움직임 줄이기: 뾱·갸웃·말풍선 깜빡임 없이 가만히 (푸터와 같이 올라오는 것만) */
 @media(prefers-reduced-motion:reduce){
   .jocae-peek .jp-pop,body.at-exit .jocae-peek .jp-pop{transition:none}
