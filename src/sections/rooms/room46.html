@@ -458,6 +458,16 @@ function setupExtras() { scene.updateMatrixWorld(true);
     for (let k = 0; k < P.count; k += 3) { a.fromBufferAttribute(P, k).applyMatrix4(o.matrixWorld); b.fromBufferAttribute(P, k + 1).applyMatrix4(o.matrixWorld); d.fromBufferAttribute(P, k + 2).applyMatrix4(o.matrixWorld);
       b.sub(a); d.sub(a); b.cross(d).normalize(); b.y = Math.abs(b.y); ROOMWHITE(b, c, [.87, .855, .83]); for (let q = k; q < k + 3; q++) { col[q * 3] = c.r; col[q * 3 + 1] = c.g; col[q * 3 + 2] = c.b; } }
     g.setAttribute('color', new THREE.BufferAttribute(col, 3)); o.geometry = g; o.material = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }); } }
+  for (const nm of ['D123', 'D124']) { const o = scene.getObjectByName('방_IK_' + nm); if (!o) continue;      /* TONSTAD 톤스타드 다용도수납장 2개(현관): 문짝에 밝은 삼각형 얼룩이 구워져 있어서, 면마다 위·옆만 보고(뒤집힌 면 무시) 거실 흰 가구 톤으로 다시 칠함. 음영은 아래 SHADE에서 */
+    const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry; const P = g.attributes.position, col = new Float32Array(P.count * 3), a = new THREE.Vector3(), b = new THREE.Vector3(), d = new THREE.Vector3(), c = new THREE.Color();
+    for (let k = 0; k < P.count; k += 3) { a.fromBufferAttribute(P, k).applyMatrix4(o.matrixWorld); b.fromBufferAttribute(P, k + 1).applyMatrix4(o.matrixWorld); d.fromBufferAttribute(P, k + 2).applyMatrix4(o.matrixWorld);
+      b.sub(a); d.sub(a); b.cross(d).normalize(); const sx = Math.abs(b.x); b.y = Math.abs(b.y); ROOMWHITE(b, c, [.503, .435, .328]);      /* 현관은 거실보다 어둡고 누런 조명이라, 원래 구운 그림의 밝기·색감(현관 벽과 같은 수준)에 맞춤 */ if (sx > .7) c.multiplyScalar(.74);      /* 문·서랍 사이 홈의 옆벽은 어둡게: 문짝 나뉜 선이 보이게 */ for (let q = k; q < k + 3; q++) { col[q * 3] = c.r; col[q * 3 + 1] = c.g; col[q * 3 + 2] = c.b; } }
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3)); o.geometry = g; o.material = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }); }
+  { const a1 = scene.getObjectByName('방_IK_D124'), a2 = scene.getObjectByName('방_IK_D123'); if (a1 && a2) {      /* 톤스타드 두 개가 맞닿는 이음선(앞면·윗면) */
+    const b1 = new THREE.Box3().setFromObject(a1), b2 = new THREE.Box3().setFromObject(a2), x = (b1.max.x + b2.min.x) / 2, zf = Math.min(b1.min.z, b2.min.z), z1 = Math.max(b1.max.z, b2.max.z), yt = Math.min(b1.max.y, b2.max.y), yb = Math.max(b1.min.y, b2.min.y) + .02;
+    const sm = new THREE.MeshBasicMaterial({ color: new THREE.Color().setRGB(52 / 255, 45 / 255, 33 / 255) });
+    const top = new THREE.Mesh(new THREE.BoxGeometry(.0035, .0012, z1 - zf), sm); top.position.set(x, yt + .0004, (zf + z1) / 2); scene.add(top);
+    const fr = new THREE.Mesh(new THREE.BoxGeometry(.0035, yt - yb, .0012), sm); fr.position.set(x, (yt + yb) / 2, zf - .0004); scene.add(fr); } }
   { const o = scene.getObjectByName('방_IK_D158'); if (o) { const g = o.geometry; g.computeVertexNormals(); const P = g.attributes.position, N = g.attributes.normal, col = new Float32Array(P.count * 3), v = new THREE.Vector3(), n = new THREE.Vector3(), nm3 = new THREE.Matrix3().getNormalMatrix(o.matrixWorld), bb = new THREE.Box3().setFromObject(o), c = new THREE.Color();      // DOCKSTA 독스타 테이블: 구운 색이 탁하고 어두워서 다시 칠함. 흰색은 방의 다른 흰 가구와 같은 톤(ROOMWHITE)으로
     for (let k = 0; k < P.count; k++) { v.fromBufferAttribute(P, k).applyMatrix4(o.matrixWorld); n.fromBufferAttribute(N, k).applyMatrix3(nm3).normalize(); const y = v.y - bb.min.y; ROOMWHITE(n, c); if (y < .03) c.multiplyScalar(.94); col[k * 3] = c.r; col[k * 3 + 1] = c.g; col[k * 3 + 2] = c.b; }
     g.setAttribute('color', new THREE.BufferAttribute(col, 3)); o.material = new THREE.MeshBasicMaterial({ vertexColors: true, side: o.material.side }); } }
@@ -479,7 +489,7 @@ function setupExtras() { scene.updateMatrixWorld(true);
     const sh = new THREE.Mesh(g2, glass); sh.matrixAutoUpdate = false; sh.matrix.copy(o.matrixWorld); sh.renderOrder = 3; sh.raycast = () => {}; scene.add(sh); }
   { /* 새로 칠한 흰 가구(알프비데·가르나네스·글라돔·독스타·발트사르)에 가구 자체 음영을 넣어 밋밋한 면 느낌을 없앰.
        ① 위에 자기 몸이 덮고 있는 곳(아래 선반, 상판 밑 기둥·다리)은 덮인 정도만큼 부드럽게 어둡게 ② 아래로 갈수록 살짝 어둡게. 바닥 그림자는 넣지 않음 */
-    const SHADE = o => { const g = o.geometry, C = g.attributes.color; if (!C) return; const P = g.attributes.position, nV = P.count, W = new Float32Array(nV * 3), v = new THREE.Vector3();
+    const SHADE = (o, cover = true) => { const g = o.geometry, C = g.attributes.color; if (!C) return; const P = g.attributes.position, nV = P.count, W = new Float32Array(nV * 3), v = new THREE.Vector3();
       for (let k = 0; k < nV; k++) { v.fromBufferAttribute(P, k).applyMatrix4(o.matrixWorld); W[k * 3] = v.x; W[k * 3 + 1] = v.y; W[k * 3 + 2] = v.z; }
       const I = g.index, nT = I ? I.count / 3 : nV / 3, vi = t => I ? [I.getX(t * 3), I.getX(t * 3 + 1), I.getX(t * 3 + 2)] : [t * 3, t * 3 + 1, t * 3 + 2];
       let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, y0 = 1e9, y1 = -1e9; const used = new Uint8Array(nV);
@@ -498,10 +508,10 @@ function setupExtras() { scene.updateMatrixWorld(true);
       const H = Math.max(.05, y1 - y0);
       for (let k = 0; k < nV; k++) { if (!used[k]) continue; const x = W[k * 3], y = W[k * 3 + 1], z = W[k * 3 + 2]; let cov = 0;
         for (const [dx, dz] of OF) { const gx = Math.round((x + dx - x0) / cs), gz = Math.round((z + dz - z0) / cs); if (gx < 0 || gz < 0 || gx >= nx || gz >= nz) continue; const gap = HM[gx * nz + gz] - y; if (gap > .03) cov += 1 - .45 * Math.min(1, gap / .6); }      // 가까이 덮일수록 진하게, 멀리 덮이면 옅게
-        cov /= OF.length; const t = (y - y0) / H, f = (1 - .62 * cov) * (.66 + .34 * Math.min(1, t * 1.2)) * (NC[k] ? .86 + .14 * (NY[k] / NC[k]) : 1);
+        cov /= OF.length; if (!cover) cov = 0; const t = (y - y0) / H, f = (1 - .62 * cov) * (.66 + .34 * Math.min(1, t * 1.2)) * (NC[k] ? .86 + .14 * (NY[k] / NC[k]) : 1);
         C.setXYZ(k, C.getX(k) * f, C.getY(k) * f, C.getZ(k) * f); }
       C.needsUpdate = true; };
-    for (const nm of ['D148', 'D119', 'D120', 'D116', 'D158', 'D161', 'D162']) { const o = scene.getObjectByName('방_IK_' + nm); if (o && o.geometry && o.material && o.material.vertexColors) { try { SHADE(o); } catch (e) { console.warn('음영 넣기 실패', nm, e); } } } }
+    for (const nm of ['D148', 'D119', 'D120', 'D116', 'D158', 'D161', 'D162', 'D123', 'D124']) { const o = scene.getObjectByName('방_IK_' + nm); if (o && o.geometry && o.material && o.material.vertexColors) { try { SHADE(o, !/D12[34]/.test(nm)); } catch (e) { console.warn('음영 넣기 실패', nm, e); } } } }
   { const o = scene.getObjectByName('방_IK_D137'), im = o && o.material.map && o.material.map.image; if (im && o.geometry.index) { try {      // TOBIAS 투명 의자: 구울 때 투명한 등받이·좌판이 새까맣게 나와서, 그 면만 떼어 비치는 재질로 바꿈 (크롬 다리는 구운 그대로)
       const cvs = document.createElement('canvas'); cvs.width = im.width; cvs.height = im.height; const q = cvs.getContext('2d', { willReadFrequently: true }); q.drawImage(im, 0, 0); const D = q.getImageData(0, 0, cvs.width, cvs.height).data, g = o.geometry, U = g.attributes.uv, I = g.index, keep = [], glass = [], fy = o.material.map.flipY;
       for (let t = 0; t < I.count; t += 3) { const i0 = I.getX(t), i1 = I.getX(t + 1), i2 = I.getX(t + 2), u = (U.getX(i0) + U.getX(i1) + U.getX(i2)) / 3, w = (U.getY(i0) + U.getY(i1) + U.getY(i2)) / 3, px = Math.min(cvs.width - 1, Math.max(0, Math.floor(u * cvs.width))), py = Math.min(cvs.height - 1, Math.max(0, Math.floor((fy ? 1 - w : w) * cvs.height))), k = (py * cvs.width + px) * 4;
