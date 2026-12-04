@@ -513,6 +513,29 @@ function setupExtras() { scene.updateMatrixWorld(true);
              /* 구운 그림은 화면에서 색 보정을 거치므로 똑같이 맞춤 */
         for (let q = t * 3; q < t * 3 + 3; q++) { col[q * 3] = c[0]; col[q * 3 + 1] = c[1]; col[q * 3 + 2] = c[2]; } }
     g.setAttribute('color', new THREE.BufferAttribute(col, 3)); o.geometry = g; o.material = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }); } }
+  { const o = scene.getObjectByName('방_IK_D125'), C0 = o && o.geometry.attributes.color; if (C0) {      /* 복도 에케트 문짝 테두리: 문짝 둘레에 틈 그림자(어두운 가는 선)와 안쪽으로 옅어지는 띠를 그려 문이 살짝 떠 있는 깊이감을 줌 */
+    const P = o.geometry.attributes.position, nT = P.count / 3, a = new THREE.Vector3(), b = new THREE.Vector3(), d = new THREE.Vector3(), W = []; let fx = -1e9;
+    for (let k = 0; k < P.count; k++) { a.fromBufferAttribute(P, k).applyMatrix4(o.matrixWorld); W.push(a.clone()); }
+    const FR = []; for (let t = 0; t < nT; t++) { const [p0, p1, p2] = [W[t * 3], W[t * 3 + 1], W[t * 3 + 2]], nn = p1.clone().sub(p0).cross(p2.clone().sub(p0)); const ar = nn.length() / 2; nn.normalize(); if (Math.abs(nn.x) > .95) { FR.push([t, ar]); fx = Math.max(fx, (p0.x + p1.x + p2.x) / 3); } }
+    const front = FR.filter(([t]) => (W[t * 3].x + W[t * 3 + 1].x + W[t * 3 + 2].x) / 3 > fx - .004);      // 맨 앞 면(문짝·테두리)
+    let y0 = 9, y1 = -9, z0 = 99, z1 = -99; for (const [t] of front) for (let q = t * 3; q < t * 3 + 3; q++) { y0 = Math.min(y0, W[q].y); y1 = Math.max(y1, W[q].y); z0 = Math.min(z0, W[q].z); z1 = Math.max(z1, W[q].z); }
+    const G = .005, ny = Math.ceil((y1 - y0) / G) + 1, nz = Math.ceil((z1 - z0) / G) + 1, M = new Uint8Array(ny * nz), FT = new Int32Array(ny * nz).fill(-1);      // 맨 앞 면을 5mm 칸에 찍어 봄
+    for (const [t] of front) { const [p0, p1, p2] = [W[t * 3], W[t * 3 + 1], W[t * 3 + 2]], den = (p1.z - p2.z) * (p0.y - p2.y) + (p2.y - p1.y) * (p0.z - p2.z); if (Math.abs(den) < 1e-12) continue;
+      for (let gy = Math.floor((Math.min(p0.y, p1.y, p2.y) - y0) / G); gy <= Math.ceil((Math.max(p0.y, p1.y, p2.y) - y0) / G); gy++) for (let gz = Math.floor((Math.min(p0.z, p1.z, p2.z) - z0) / G); gz <= Math.ceil((Math.max(p0.z, p1.z, p2.z) - z0) / G); gz++) {
+        if (gy < 0 || gz < 0 || gy >= ny || gz >= nz) continue; const py = y0 + gy * G, pz = z0 + gz * G, l1 = ((p1.z - p2.z) * (py - p2.y) + (p2.y - p1.y) * (pz - p2.z)) / den, l2 = ((p2.z - p0.z) * (py - p2.y) + (p0.y - p2.y) * (pz - p2.z)) / den;
+        if (l1 >= -.02 && l2 >= -.02 && 1 - l1 - l2 >= -.02) { M[gy * nz + gz] = 1; FT[gy * nz + gz] = t; } } }
+    const R = 5, E = new Uint8Array(ny * nz);      // 2.5cm 깎기: 칸 테두리(가는 띠)는 사라지고 문짝(넓은 판)만 남음
+    for (let gy = R; gy < ny - R; gy++) for (let gz = R; gz < nz - R; gz++) { let ok = 1; for (let dy = -R; dy <= R && ok; dy++) for (let dz = -R; dz <= R; dz++) if (!M[(gy + dy) * nz + gz + dz]) { ok = 0; break; } E[gy * nz + gz] = ok; }
+    const seen = new Uint8Array(ny * nz), doors = []; for (let st = 0; st < ny * nz; st++) { if (!E[st] || seen[st]) continue; const qq = [st]; seen[st] = 1; let a0 = 1e9, a1 = -1, b0 = 1e9, b1 = -1, cnt = 0, tt = FT[st];
+      while (qq.length) { const c = qq.pop(), gy = Math.floor(c / nz), gz = c % nz; cnt++; a0 = Math.min(a0, gy); a1 = Math.max(a1, gy); b0 = Math.min(b0, gz); b1 = Math.max(b1, gz); for (const nb of [c - 1, c + 1, c - nz, c + nz]) if (nb >= 0 && nb < ny * nz && E[nb] && !seen[nb] && Math.abs((nb % nz) - gz) <= 1) { seen[nb] = 1; qq.push(nb); } }
+      if (cnt > 400) doors.push({ y0: y0 + (a0 - R) * G, y1: y0 + (a1 + R) * G, z0: z0 + (b0 - R) * G, z1: z0 + (b1 + R) * G, t: tt }); }
+    let nd = 0; for (const e of doors) { const h = e.y1 - e.y0, w = e.z1 - e.z0; nd++;
+      const dc = new THREE.Color(C0.getX(e.t * 3), C0.getY(e.t * 3), C0.getZ(e.t * 3)), x = fx + .0009, gp = .0018, yc = (e.y0 + e.y1) / 2, zc = (e.z0 + e.z1) / 2;
+      const line = new THREE.MeshBasicMaterial({ color: dc.clone().multiplyScalar(.42) }), band = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: .07, depthWrite: false });
+      const add = (m, sy, sz, y, z, dx) => { const q = new THREE.Mesh(new THREE.PlaneGeometry(sz, sy), m); q.rotation.y = Math.PI / 2; q.position.set(x + dx, y, z); q.raycast = () => {}; scene.add(q); };
+      for (const s2 of [-1, 1]) { add(line, gp, w + gp * 2, s2 < 0 ? e.y0 : e.y1, zc, 0); add(line, h + gp * 2, gp, yc, s2 < 0 ? e.z0 : e.z1, 0); }      // 문 둘레 틈 그림자
+      for (const bw of [.004, .008]) for (const s2 of [-1, 1]) { add(band, bw, w - .002, s2 < 0 ? e.y0 + bw / 2 + .001 : e.y1 - bw / 2 - .001, zc, .0002); add(band, h - .002 - bw * 2, bw, yc, s2 < 0 ? e.z0 + bw / 2 + .001 : e.z1 - bw / 2 - .001, .0002); }      // 문 가장자리 안쪽으로 옅어지는 띠(모서리 두께감)
+    } o.userData.doors = nd; } }
   for (const nm of ['D054', 'D082']) { const o = scene.getObjectByName('방_IK_' + nm), mp = o && o.material && o.material.map, im = mp && mp.image; if (!im || !o.geometry.attributes.uv) continue;      /* NISSAFORS 니사포르스 트롤리(복도·주방): 원래 색감은 그대로 두고 얼룩만 정리. 판(선반·기둥)마다 원래 구운 색의 가운데 값으로 고르게 칠함. 맨 위 그물 매트(어두운 무늬)는 원래 그림 그대로. 음영은 아래 SHADE에서 */
     const cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height; const cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(im, 0, 0); const px = cx.getImageData(0, 0, cv.width, cv.height).data;
     const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry, P = g.attributes.position, U = g.attributes.uv, nT = P.count / 3, a = new THREE.Vector3(), b = new THREE.Vector3(), d = new THREE.Vector3();
