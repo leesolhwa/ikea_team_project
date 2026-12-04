@@ -255,7 +255,7 @@ function drawMM(t) { const dt = Math.min(.05, (t - lastT) / 1000); lastT = t; st
   if (!MMIMG) ROOMS.forEach(rm => { if (!rm[3]) return; const [x, y] = toMM(rm[1], rm[2]);      /* 받은 그림에는 방 이름이 있어서 글자는 안 겹쳐 씀 */ mx.lineWidth = 3; mx.strokeStyle = 'rgba(0,0,0,.55)'; mx.strokeText(rm[0], x, y); mx.fillStyle = rm[0] === cr ? '#ffd76a' : 'rgba(255,255,255,.9)'; mx.fillText(rm[0], x, y); });
   const [px_, py_] = toMM(pos.x, pos.z), fx = Math.sin(yaw), fy = Math.cos(yaw), L = W < 200 ? 22 : 34, A = .55;      // 보는 방향 부채꼴 + 내 자리
   const g = mx.createRadialGradient(px_, py_, 0, px_, py_, L); g.addColorStop(0, MMIMG ? 'rgba(255,255,255,.65)' : 'rgba(255,215,106,.6)'); g.addColorStop(1, MMIMG ? 'rgba(255,255,255,0)' : 'rgba(255,215,106,0)');
-  const ang = Math.atan2(fy, fx); mx.fillStyle = g; mx.beginPath(); mx.moveTo(px_, py_); mx.arc(px_, py_, L, ang - A, ang + A); mx.closePath(); mx.fill();
+  const ang = Math.atan2(fy, fx); if (!MMIMG) { mx.fillStyle = g; mx.beginPath(); mx.moveTo(px_, py_); mx.arc(px_, py_, L, ang - A, ang + A); mx.closePath(); mx.fill(); }      /* 받은 그림 미니맵에서는 부채꼴 없이 점만 */
   mx.beginPath(); mx.arc(px_, py_, 5 + Math.sin(t / 300) * .8, 0, Math.PI * 2); mx.fillStyle = MMIMG ? '#ffffff' : '#ffd76a'; mx.fill(); if (!MMIMG) { mx.lineWidth = 2; mx.strokeStyle = '#1b1f2a'; mx.stroke(); } }      /* 받은 그림처럼 흰 점 */
 mmc.addEventListener('pointerdown', e => { e.stopPropagation(); if (!MM) return; const rc_ = mmc.getBoundingClientRect(), cx = (e.clientX - rc_.left) / MM.k, cy = (e.clientY - rc_.top) / MM.k;
   let hit = null; ROOMS.forEach(rm => { if (!rm[3]) return; const [x, y] = toMM(rm[1], rm[2]); if (Math.abs(x - cx) < 26 && Math.abs(y - cy) < 9) hit = rm; });
