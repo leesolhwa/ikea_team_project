@@ -204,21 +204,33 @@ let drawMap = function () { mg.clearRect(0, 0, 380, 380); const S = 380 / 9.4, o
 
 // ── 미니맵(항상 보임, 오른쪽 위): 위에서 내려다본 실제 방 화면 + 방 이름 + 내 위치·바라보는 방향
 { const st = document.createElement('style'); st.textContent = '#map{top:auto!important;right:14px!important;bottom:14px!important;left:auto!important;width:min(calc(300px * var(--ui, 1)),34vw)!important;background:transparent!important;border-radius:0!important;padding:0!important;box-shadow:none!important;pointer-events:none} #map canvas{display:block;width:100%;filter:drop-shadow(0 4px 14px rgba(0,0,0,.28))} #ptl{position:fixed;z-index:30;pointer-events:none;color:#fff;font:500 13px system-ui,sans-serif;letter-spacing:.06em;text-shadow:0 1px 6px rgba(0,0,0,.6);opacity:0;transition:opacity .15s}'; document.head.appendChild(st);
-  mc.width = 460; mc.height = 320; }
+  mc.width = 920; mc.height = 640; }
 const MAPV = { img: null, x0: -0.3, z0: -0.3, w: 9.2, h: 6.4 };
-function mapShot() { try {
-  const W = 460, H = 320, oc = new THREE.OrthographicCamera(-MAPV.w / 2, MAPV.w / 2, MAPV.h / 2, -MAPV.h / 2, 0.5, 40);
-  oc.position.set(MAPV.x0 + MAPV.w / 2, 20, MAPV.z0 + MAPV.h / 2); oc.up.set(0, 0, -1); oc.lookAt(MAPV.x0 + MAPV.w / 2, 0, MAPV.z0 + MAPV.h / 2);
-  const hid = []; const hide = o => { if (o && o.visible) { o.visible = false; hid.push(o); } };
-  ceils.forEach(hide); BK.shell.forEach(hide); scene.traverse(o => { if (o.isMesh && /^천장/.test(o.name)) hide(o); });
-  const so = []; BK.shellOrig.forEach(o => { if (!o.visible && !/^천장$/.test(o.name)) { o.visible = true; so.push(o); } });
-  const bg0 = scene.background; scene.background = null; const ca0 = R.getClearAlpha(); R.setClearAlpha(0);      /* 방 바깥은 투명하게 → 미니맵에 방 모양만 보임 */
-  const rt = new THREE.WebGLRenderTarget(W, H); rt.texture.colorSpace = THREE.SRGBColorSpace;
-  R.setRenderTarget(rt); R.render(scene, oc); const buf = new Uint8Array(W * H * 4); R.readRenderTargetPixels(rt, 0, 0, W, H, buf); R.setRenderTarget(null); rt.dispose(); R.setClearAlpha(ca0);
-  scene.background = bg0; hid.forEach(o => o.visible = true); so.forEach(o => o.visible = false);
+function mapShot() { try {      /* 평면도 그림처럼: 바닥은 옅은 회색, 벽은 얇은 흰 선, 문은 뚫린 틈, 방 바깥은 투명 */
+  const SC = 2, W = 460 * SC, H = 320 * SC, PX = W / MAPV.w, CUT = 0.5, ms = [];
+  (BK.shellOrig || []).forEach(o => o.traverse(m => { if (m.isMesh && m.geometry && m.geometry.attributes.position) ms.push(m); }));
+  const nm = m => (m.name || '').normalize('NFC'), walls = ms.filter(m => /^벽/.test(nm(m))), floors = ms.filter(m => /^바닥/.test(nm(m)));
+  const fl = new Uint8Array(W * H), wl = new Uint8Array(W * H), v = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+  const tri = (m, f) => { m.updateMatrixWorld(true); const pa = m.geometry.attributes.position, ix = m.geometry.index, n = ix ? ix.count : pa.count;      /* 삼각형마다 월드 좌표로 */
+    for (let t = 0; t < n; t += 3) { for (let k = 0; k < 3; k++) v[k].fromBufferAttribute(pa, ix ? ix.getX(t + k) : t + k).applyMatrix4(m.matrixWorld); f(v[0], v[1], v[2]); } };
+  const X = x => (x - MAPV.x0) * PX, Z = z => (z - MAPV.z0) * PX;
+  const fillTri = (a, b, c, out) => { const ax = X(a.x), ay = Z(a.z), bx = X(b.x), by = Z(b.z), cx = X(c.x), cy = Z(c.z), d = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy); if (Math.abs(d) < 1e-6) return;      /* 바닥 삼각형을 위에서 칠함 */
+    const y0 = Math.max(0, Math.floor(Math.min(ay, by, cy))), y1 = Math.min(H - 1, Math.ceil(Math.max(ay, by, cy))), x0 = Math.max(0, Math.floor(Math.min(ax, bx, cx))), x1 = Math.min(W - 1, Math.ceil(Math.max(ax, bx, cx)));
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const px = x + .5, py = y + .5, l1 = ((by - cy) * (px - cx) + (cx - bx) * (py - cy)) / d, l2 = ((cy - ay) * (px - cx) + (ax - cx) * (py - cy)) / d; if (l1 >= -.001 && l2 >= -.001 && 1 - l1 - l2 >= -.001) out[y * W + x] = 1; } };
+  floors.forEach(m => tri(m, (a, b, c) => fillTri(a, b, c, fl)));
+  walls.forEach(m => { const seg = [];      /* 벽을 높이 0.5m에서 잘라 단면을 칠함 (문 자리는 잘린 벽이 없어 틈이 됨). 벽마다 따로 칠해서 모서리 겹침도 그대로 채움 */
+    tri(m, (a, b, c) => { const p = []; for (const [u, w] of [[a, b], [b, c], [c, a]]) { if ((u.y - CUT) * (w.y - CUT) < 0) { const t = (CUT - u.y) / (w.y - u.y); p.push([X(u.x + (w.x - u.x) * t), Z(u.z + (w.z - u.z) * t)]); } } if (p.length === 2) seg.push(p); });
+    for (let y = 0; y < H; y++) { const py = y + .5, xs = [];      /* 줄마다 단면 선을 지날 때마다 안↔밖 */
+      for (const [[x1, y1], [x2, y2]] of seg) if ((y1 - py) * (y2 - py) < 0) xs.push(x1 + (x2 - x1) * (py - y1) / (y2 - y1));
+      xs.sort((p, q) => p - q); for (let k = 0; k + 1 < xs.length; k += 2) for (let x = Math.max(0, Math.round(xs[k])); x < Math.min(W, Math.round(xs[k + 1])); x++) wl[y * W + x] = 1; } });
+  const hs = new Uint8Array(W * H); for (let j = 0; j < W * H; j++) { hs[j] = fl[j] | wl[j]; if (wl[j]) fl[j] = 0; }
+  const dil = (a, r) => { const t = new Uint8Array(W * H), o = new Uint8Array(W * H);      /* 바닥을 r px만큼 사방으로 넓힘 (가로 → 세로 순서) */
+    for (let y = 0; y < H; y++) { let last = -1e9; for (let x = 0; x < W; x++) { if (a[y * W + x]) last = x; if (x - last <= r) t[y * W + x] = 1; } last = 1e9; for (let x = W - 1; x >= 0; x--) { if (a[y * W + x]) last = x; if (last - x <= r) t[y * W + x] = 1; } }
+    for (let x = 0; x < W; x++) { let last = -1e9; for (let y = 0; y < H; y++) { if (t[y * W + x]) last = y; if (y - last <= r) o[y * W + x] = 1; } last = 1e9; for (let y = H - 1; y >= 0; y--) { if (t[y * W + x]) last = y; if (last - y <= r) o[y * W + x] = 1; } } return o; };
+  const fd = dil(fl, 2 * SC), fe = dil(fl, 5 * SC);      /* 벽이 두꺼워도 흰 선은 얇게: 바닥 쪽 2px은 바닥으로, 그다음 3px만 흰 선, 그보다 먼 벽(두꺼운 바깥벽 바깥쪽)은 비움 */
   const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'), id = x.createImageData(W, H);
-  for (let y = 0; y < H; y++) id.data.set(buf.subarray((H - 1 - y) * W * 4, (H - y) * W * 4), y * W * 4);
-  x.putImageData(id, 0, 0); const c2 = document.createElement('canvas'); c2.width = W; c2.height = H; const x2 = c2.getContext('2d'); let sm = 0, sn = 0; for (let i = 0; i < buf.length; i += 4 * 7) { if (buf[i + 3] < 128) continue; sm += buf[i] * 0.2126 + buf[i + 1] * 0.7152 + buf[i + 2] * 0.0722; sn++; } const gain = Math.min(4.5, Math.max(0.5, 178 / Math.max(1, sm / Math.max(1, sn)))); x2.filter = `brightness(${gain.toFixed(2)}) contrast(1.08)`;      /* 찍힌 밝기에 맞춰 자동 보정 */ x2.drawImage(c, 0, 0); x2.filter = 'none'; MAPV.img = c2; MAPV.dirty = true;      /* 위에서 찍은 방이 어둡게 나와서 밝게 보정 */
+  for (let j = 0; j < W * H; j++) { if (!hs[j]) continue; const k = j * 4; if (fl[j] || fd[j]) { id.data[k + 3] = 51; } else if (fe[j]) { id.data[k] = id.data[k + 1] = id.data[k + 2] = 255; id.data[k + 3] = 255; } }      /* 바닥: 검정 20%, 벽: 흰색 */
+  x.putImageData(id, 0, 0); MAPV.img = c; MAPV.dirty = true;
 } catch (e) { console.warn('mapShot', e); } }
 { let last = 0; const tryShot = () => { let ed = false; try { ed = editOn; } catch (e) {} if (window.__mapFinal && BK.fast && !ed) return; const ric = window.requestIdleCallback || (f => setTimeout(f, 200)); ric(() => mapShot(), { timeout: 3000 }); };      /* 미니맵 사진은 로딩이 다 끝난 뒤 한가할 때 딱 한 번만(렉 방지) */
   (async () => { let n0 = -1, same = 0; for (let t = 0; t < 25; t++) { await new Promise(r => setTimeout(r, 1000)); let n = 0; scene.traverse(o => { if (o.isMesh) n++; }); if (n === n0) same++; else { same = 0; n0 = n; } if (same >= 3 && t > 5) break; } tryShot(); setTimeout(tryShot, 40000); })(); window.__mapShot = tryShot; }
@@ -226,11 +238,8 @@ const MAPL = [['현관', 0.6, 1.0], ['주방', 2.7, 1.0], ['거실', 6.2, 1.7], 
 let _mk = ''; drawMap = function () { const k = cam.position.x.toFixed(2) + cam.position.z.toFixed(2) + yaw.toFixed(2) + cam.fov; if (k === _mk && !MAPV.dirty) return; _mk = k; MAPV.dirty = false; const W = mc.width, H = mc.height, S = W / MAPV.w, X = v => (v - MAPV.x0) * S, Y = v => (v - MAPV.z0) * S;
   mg.clearRect(0, 0, W, H); if (MAPV.img) mg.drawImage(MAPV.img, 0, 0, W, H);
   mg.font = '600 13px system-ui, sans-serif'; mg.textAlign = 'center'; mg.textBaseline = 'middle';
-  for (const [t, lx, lz] of MAPL) { const w = mg.measureText(t).width + 10; mg.fillStyle = 'rgba(0,0,0,.45)'; mg.beginPath(); mg.roundRect(X(lx) - w / 2, Y(lz) - 9, w, 18, 5); mg.fill(); mg.fillStyle = '#fff'; mg.fillText(t, X(lx), Y(lz) + 1); }
-  const x = X(cam.position.x), y = Y(cam.position.z), a = Math.atan2(-Math.cos(yaw), -Math.sin(yaw)), f = THREE.MathUtils.degToRad(cam.fov) * 0.75, rr = 60;
-  const gr = mg.createRadialGradient(x, y, 0, x, y, rr); gr.addColorStop(0, 'rgba(255,214,64,.55)'); gr.addColorStop(1, 'rgba(255,214,64,0)');
-  mg.fillStyle = gr; mg.beginPath(); mg.moveTo(x, y); mg.arc(x, y, rr, a - f / 2, a + f / 2); mg.closePath(); mg.fill();
-  mg.fillStyle = '#ffd23f'; mg.strokeStyle = '#3a2a00'; mg.lineWidth = 2; mg.beginPath(); mg.arc(x, y, 7, 0, 7); mg.fill(); mg.stroke(); };
+  mg.font = `400 ${Math.round(W / 26)}px system-ui, sans-serif`; mg.fillStyle = '#fff'; for (const [t, lx, lz] of MAPL) mg.fillText(t, X(lx), Y(lz) + 1);      /* 방 이름: 흰 글씨만 */
+  const x = X(cam.position.x), y = Y(cam.position.z); mg.fillStyle = '#fff'; mg.beginPath(); mg.arc(x, y, W / 72, 0, 7); mg.fill(); };
 
 // ── 공간 이동 (basement.studio 느낌): 다른 공간 입구·바닥에 마우스를 올리면 얇은 빛 테두리 + "○○으로 가기", 클릭하면 그 공간으로 부드럽게 날아감
 const PORT = [
