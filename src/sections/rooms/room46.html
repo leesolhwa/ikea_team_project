@@ -478,7 +478,11 @@ function stepFX(dt) { if (!FX || (!FLOORFX && !REFL.length)) return; fxFrame++; 
   slow = dt > .03 ? slow + dt : Math.max(0, slow - dt * 2); if (slow > 3) {   /* 33프레임 아래로 3초쯤 이어질 때만 줄임: 바닥 → 거울 순. 중문 유리 반사는 남김 */ slow = 0; if (FLOORFX) { scene.remove(FLOORFX); FLOORFX.dispose(); FLOORFX = null; } else { for (let i = REFL.length - 1; i >= 0; i--) { const r = REFL[i]; if (r.name !== '거울반사') continue; scene.remove(r); r.dispose(); REFL.splice(i, 1); } } } }
 // ---- 조작: 끌어서 둘러보기, WASD·방향키 걷기, Shift 빠르게. 휴대폰: 한 손가락 끌기 = 둘러보기, 두 손가락 대고 있기 = 앞으로
 const keys = {}; addEventListener('keydown', e => { if (/INPUT|TEXTAREA/.test((e.target && e.target.tagName) || '')) return; keys[e.code] = true; });
-addEventListener('keyup', e => { keys[e.code] = false; }); addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+addEventListener('keyup', e => { keys[e.code] = false; });
+let WALK = false, walkBuf = '', walkTip = null;      // 숨은 기능: 키보드로 walk 를 치면 WASD 걷기가 켜짐 (다시 치면 꺼짐). 한글 입력 상태에서도 되게 글자가 아니라 글쇠 자리로 읽음
+addEventListener('keydown', e => { if (e.repeat || !/^Key[A-Z]$/.test(e.code) || /INPUT|TEXTAREA/.test((e.target && e.target.tagName) || '')) return; walkBuf = (walkBuf + e.code[3].toLowerCase()).slice(-4); if (walkBuf !== 'walk') return; walkBuf = ''; WALK = !WALK; for (const k in keys) keys[k] = false;
+  if (!walkTip) { walkTip = document.createElement('div'); walkTip.style.cssText = 'position:fixed;left:50%;top:76px;transform:translateX(-50%);z-index:30;padding:9px 16px;border-radius:999px;background:rgba(20,20,20,.78);color:#fff;font:500 13px/1.2 Pretendard,system-ui,sans-serif;pointer-events:none;opacity:0;transition:opacity .25s'; document.body.appendChild(walkTip); }
+  walkTip.textContent = WALK ? '걷기 켜짐 · W A S D 로 이동, Shift 빠르게 (walk 를 다시 치면 꺼짐)' : '걷기 꺼짐'; walkTip.style.opacity = 1; clearTimeout(walkTip.t); walkTip.t = setTimeout(() => { walkTip.style.opacity = 0; }, 2600); }); addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 let drag = null, fingers = 0, yawV = 0, slow = 0, ROT = 0, rotV = 0;
 cv.addEventListener('pointerdown', e => { yawV = 0; if (FLY) return; fingers++; drag = [e.clientX, e.clientY, yaw, pitch]; cv.setPointerCapture(e.pointerId); cv.focus(); });
 cv.addEventListener('pointermove', e => { if (!drag || fingers > 1) return; const y0 = yaw, now = performance.now(); yaw = drag[2] - (e.clientX - drag[0]) * .005; const dtm = Math.max(8, now - (drag.t || now - 16)); yawV = yawV * .6 + (yaw - y0) / dtm * 1000 * .4; drag.t = now; pitch = Math.max(-0.9, Math.min(0.9, drag[3] - (e.clientY - drag[1]) * .005)); });
@@ -493,6 +497,9 @@ renderer.setAnimationLoop(t => {
   const f = new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)), r = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw)), fw = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw)), mv = new THREE.Vector3();
   if (FLY) { flyStep(dt); } else {
   { const want = (((keys.ArrowLeft || ROT > 0) ? 1 : 0) - ((keys.ArrowRight || ROT < 0) ? 1 : 0)) * .95; rotV += (want - rotV) * Math.min(1, dt * 7); if (Math.abs(rotV) > .003) { yaw += rotV * dt; yawV = 0; if (want) TURN = null; } }      // 걷기는 없음. 화면 아래 ◀ ▶ 버튼(또는 ←·→)을 누르고 있으면 그쪽으로 천천히 한 바퀴 돎
+  if (WALK) { if (keys.KeyW) mv.addScaledVector(fw, sp); if (keys.KeyS) mv.addScaledVector(fw, -sp); if (keys.KeyD) mv.addScaledVector(r, -sp); if (keys.KeyA) mv.addScaledVector(r, sp);      // walk 를 쳐서 켰을 때만 걷기 (벽·가구는 못 지나감)
+    if (mv.lengthSq() > 0) { TURN = null; const tryMove = d => { const L = d.length(); if (L < 1e-6) return true; if (ghost) { pos.add(d); if (free(pos)) ghost = false; return true; } const dir = d.clone().normalize(); for (const h of [0.35, 0.9, 1.4]) { const o = new THREE.Vector3(pos.x, h, pos.z); if (blocked(o, dir, L + 0.25) || blocked(o, dir, L + 0.25, GRID2)) return false; } pos.add(d); return true; };
+      if (!tryMove(mv)) { tryMove(new THREE.Vector3(mv.x, 0, 0)); tryMove(new THREE.Vector3(0, 0, mv.z)); } } }
   if (drag) TURN = null; else if (TURN) { const d = wrap(TURN[2] - yaw), tp = TURN[3] == null ? -.06 : TURN[3]; yaw += d * Math.min(1, dt * 3.2); pitch += (tp - pitch) * Math.min(1, dt * 3.2); if (Math.abs(d) < .004 && Math.abs(tp - pitch) < .004) TURN = null; }
   if (!drag && Math.abs(yawV) > .01) { yaw += yawV * dt; yawV *= Math.exp(-dt * 3.5); } }      // 끌다 놓으면 살짝 이어서 돎 (360도 직접 둘러보기)
   if (mixer) mixer.update(dt);

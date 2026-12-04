@@ -156,6 +156,10 @@ const flyB = document.createElement('button'); flyB.textContent = '자유시점'
 const camBs = [0, 1, 2].map(i => { const b = document.createElement('button'); b.textContent = 'CCTV' + (i + 1); b.onclick = () => camClick(i); bar.appendChild(b); return b; });
 const saveB = document.createElement('button'); saveB.textContent = '시점 저장'; saveB.title = '누른 다음 CCTV 버튼을 고르면 지금 보는 시점이 거기에 저장돼요'; bar.appendChild(saveB);
 const camTip = document.createElement('div'); camTip.style.cssText = 'position:fixed;left:50%;bottom:64px;transform:translateX(-50%);z-index:40;background:rgba(20,20,20,.72);color:#fff;font:600 13px system-ui;padding:8px 14px;border-radius:10px;display:none;pointer-events:none'; document.body.appendChild(camTip);
+{ let buf = '', tip = null;      // 숨은 기능: 키보드로 walk 를 치면 WASD 걷기가 켜짐 (다시 치면 꺼짐). 한글 입력 상태에서도 되게 글쇠 자리로 읽음
+  addEventListener('keydown', e => { if (e.repeat || !/^Key[A-Z]$/.test(e.code) || /INPUT|TEXTAREA/.test((e.target && e.target.tagName) || '')) return; buf = (buf + e.code[3].toLowerCase()).slice(-4); if (buf !== 'walk') return; buf = ''; window.__WALK = !window.__WALK;
+    if (!tip) { tip = document.createElement('div'); tip.style.cssText = 'position:fixed;left:50%;top:76px;transform:translateX(-50%);z-index:30;padding:9px 16px;border-radius:999px;background:rgba(20,20,20,.78);color:#fff;font:500 13px/1.2 Pretendard,system-ui,sans-serif;pointer-events:none;opacity:0;transition:opacity .25s;white-space:nowrap'; (document.getElementById('keys') || document.body).appendChild(tip); }
+    tip.textContent = window.__WALK ? '걷기 켜짐 · W A S D 로 이동, Shift 빠르게 (walk 를 다시 치면 꺼짐)' : '걷기 꺼짐'; tip.style.opacity = 1; clearTimeout(tip.t); tip.t = setTimeout(() => { tip.style.opacity = 0; }, 2600); }); }
 const camMsg = (t, ms = 1800) => { camTip.textContent = t; camTip.style.display = 'block'; clearTimeout(camMsg.t); if (ms) camMsg.t = setTimeout(() => camTip.style.display = 'none', ms); };
 function camPaint() { camBs.forEach((b, i) => { b.style.opacity = CAMS[i] || camSave ? 1 : 0.55; b.style.outline = camSave ? '2px dashed #0058a3' : ''; }); saveB.classList.toggle('on', camSave); flyB.classList.toggle('on', fly); }
 function flySet(v, quiet) { fly = v; flyTw = null; if (!v && !top) cam.position.y = 1.6; if (v && top) { top = false; for (const c of ceils) c.visible = true; } if (v) document.querySelectorAll('#bar button').forEach(b => { if (SPOTS[b.textContent] !== undefined) b.classList.remove('on'); }); camPaint(); if (!quiet) camMsg(v ? '자유시점: WASD 이동 · Space 위 · C 아래 · 벽 통과' : '자유시점 끔'); }
@@ -315,7 +319,7 @@ R.setAnimationLoop(() => {
   if (LITE && performance.now() - lastR < 400) return; lastR = performance.now();
   const dt = Math.min(clock.getDelta(), 0.05);
   if (!top) {
-    const sp = (K.ShiftLeft || K.ShiftRight ? 2.6 : 1.4) * dt; let f = (K.KeyW || K.ArrowUp ? 1 : 0) - (K.KeyS || K.ArrowDown ? 1 : 0), s = (K.KeyD ? 1 : 0) - (K.KeyA ? 1 : 0); if (!fly) f = s = 0;      // 걷기는 없음: 방마다 정해진 자리에서 둘러보고, 바닥(방)을 눌러 옮겨 감 (자유시점·편집 화면에서만 WASD)
+    const sp = (K.ShiftLeft || K.ShiftRight ? 2.6 : 1.4) * dt; let f = (K.KeyW || K.ArrowUp ? 1 : 0) - (K.KeyS || K.ArrowDown ? 1 : 0), s = (K.KeyD ? 1 : 0) - (K.KeyA ? 1 : 0); if (!fly && !window.__WALK) f = s = 0;      // 걷기는 없음: 방마다 정해진 자리에서 둘러보고, 바닥(방)을 눌러 옮겨 감 (자유시점·편집 화면에서만 WASD)
     { const want = (((K.ArrowLeft || ROT > 0) ? 1 : 0) - ((K.ArrowRight || ROT < 0) ? 1 : 0)) * .95; rotV += (want - rotV) * Math.min(1, dt * 7); if (Math.abs(rotV) > .003) yaw += rotV * dt; }      // 화면 아래 ◀ ▶ 버튼(또는 ←·→)을 누르고 있으면 그쪽으로 천천히 한 바퀴 돎
     if (fly) { const u = (K.Space ? 1 : 0) - (K.KeyC ? 1 : 0), cp = Math.cos(pitch);      // 자유시점: 보는 방향으로 날아감 · Space 위 · C 아래 · 벽 통과
       if (f || s || u) { dir.set(-Math.sin(yaw) * cp * f + Math.cos(yaw) * s, Math.sin(pitch) * f + u, -Math.cos(yaw) * cp * f - Math.sin(yaw) * s).normalize(); cam.position.addScaledVector(dir, sp * 1.3); cam.position.y = THREE.MathUtils.clamp(cam.position.y, 0.15, 6); }
