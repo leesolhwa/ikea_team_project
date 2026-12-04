@@ -277,13 +277,14 @@ cv.addEventListener('pointermove', e => { if (e.buttons || ptTw) { if (ptHover) 
 
 // ── 로드뷰식 이동: 바닥에 마우스를 올리면 동그란 표시가 따라오고, 누르면 그 자리로 부드럽게 이동 (방 이동 표시·가구·편집 중에는 기존 동작이 먼저)
 const RV = new THREE.Group(); { const m1 = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .95, depthWrite: false }), m2 = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .22, depthWrite: false }), r1 = new THREE.Mesh(new THREE.RingGeometry(.16, .195, 48), m1), r2 = new THREE.Mesh(new THREE.CircleGeometry(.16, 48), m2); r1.rotation.x = r2.rotation.x = -Math.PI / 2; RV.add(r2, r1); RV.renderOrder = 6; RV.visible = false; for (const c of RV.children) c.raycast = () => {}; scene.add(RV); }
-const rvRay = new THREE.Raycaster(), rvP = new THREE.Vector3();
-function rvPick(e) { if (editOn || top || fly || ptTw || ptHover || stipKey) return null; rvRay.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1), cam); if (!rvRay.ray.intersectPlane(ptPl, rvP)) return null;
+const rvRay = new THREE.Raycaster(), rvP = new THREE.Vector3(); let rvY = .012;
+const rvFlat = g => { if (!g) return false; const b = new THREE.Box3().setFromObject(g); return b.max.y - b.min.y < .06 && b.max.y < .07; };      /* 러그처럼 바닥에 깔린 납작한 가구는 바닥으로 봄 */
+function rvPick(e) { if (editOn || top || fly || ptTw || ptHover) return null; rvRay.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1), cam); if (!rvRay.ray.intersectPlane(ptPl, rvP)) return null;
   const L = rvP.distanceTo(cam.position); if (L > 8 || Math.hypot(rvP.x - cam.position.x, rvP.z - cam.position.z) < .45) return null;
-  rvRay.far = L - .1; if (rvRay.intersectObjects(solids, false).length) return null; rvRay.far = Infinity; if (pick(e)) return null;      // 바닥까지 가는 길에 벽·가구가 있으면 안 잡음
+  rvRay.far = L - .1; if (rvRay.intersectObjects(solids, false).length) return null; rvRay.far = Infinity; rvY = .012; { const g = pick(e); if (g && !rvFlat(g)) return null; if (g) rvY = new THREE.Box3().setFromObject(g).max.y + .005; }      /* 러그 위면 러그 위로 띄움 */      // 바닥까지 가는 길에 벽·가구가 있으면 안 잡음
   const d = new THREE.Vector3(rvP.x - cam.position.x, 0, rvP.z - cam.position.z), D = d.length(); d.normalize(); if (blocked(cam.position, d, D)) return null;      // 가는 길이 막히면 안 잡음
   return rvP.clone(); }
-function rvShow(p) { RV.visible = !!p; if (p) RV.position.set(p.x, .012, p.z); }
+function rvShow(p) { RV.visible = !!p; if (p) RV.position.set(p.x, rvY, p.z); }
 cv.addEventListener('pointerleave', () => rvShow(null));
 cv.addEventListener('pointermove', e => { if (e.buttons || e.pointerType !== 'mouse') { rvShow(null); return; } rvShow(rvPick(e)); });
 { let dn = null; cv.addEventListener('pointerdown', e => { dn = [e.clientX, e.clientY, performance.now()]; });
@@ -1651,13 +1652,13 @@ const IKEA_SLUG = {"00157717":"aspekt-knife-sharpener-black","00162380":"marius-
 const IKEA_URLFIX = { '49331428': 'https://www.ikea.com/kr/ko/p/pax-wardrobe-combination-white-s59609840/' };      /* 이케아에서 제품번호가 바뀐 것: 같은 이름·크기·색의 현재 판매 페이지로 */
 const ikeaUrl = no => { no = String(no).replace(/\D/g, ''); if (IKEA_URLFIX[no]) return IKEA_URLFIX[no]; const sl = IKEA_SLUG[no]; return sl != null ? 'https://www.ikea.com/kr/ko/p/' + (sl ? (/-s$/.test(sl) ? sl : sl + '-') : '') + no + '/' : 'https://www.ikea.com/kr/ko/search/?q=' + no; };
 cv.addEventListener('pointermove', e => { stipEv = e; if (stipRaf) return; stipRaf = requestAnimationFrame(() => { stipRaf = 0; const ev = stipEv;
-  if (dragObj || ev.buttons) { stipHide(); sketchOff(); return; } const g = pick(ev); if (!g) { stipHide(); sketchOff(); cv.style.cursor = ''; return; }
+  if (dragObj || ev.buttons) { stipHide(); sketchOff(); return; } const g = pick(ev); if (!g || (rvFlat(g) && RV.visible)) { stipHide(); sketchOff(); cv.style.cursor = ''; return; }      /* 러그 위에서 이동 표시가 뜨면 카드는 안 띄움 */
   if (editOn || !prodNo(g) || PD.classList.contains('on')) { stipHide(); } else { if (stipKey !== g.userData.key + prodNo(g)) { stipKey = g.userData.key + prodNo(g); stipFill(g); } stip.classList.add('on'); stipPos(ev); }      // 직접 만든 붙박이는 창 안 띄움
   if (!editOn) sketchOn(g); else sketchOff(); cv.style.cursor = (!editOn && prodNo(g)) ? 'pointer' : ''; }); });
 cv.addEventListener('pointerleave', () => { sketchOff(); cv.style.cursor = ''; });
 { let pd = null; cv.addEventListener('pointerdown', e => { pd = [e.clientX, e.clientY]; sketchOff(); }); window.__ws = (k, x, z, y) => { const g = GROUPS[k]; g.userData.wallY = y; const r = wallSnap(g, x, z); return [r, inRoom(x, z + 0.15), +g.position.x.toFixed(2), +overlap(g).toFixed(5)]; }; window.__sb2 = (x0, x1, y0, y1, z0, z1) => { const q = new THREE.Box3(new THREE.Vector3(x0, y0, z0), new THREE.Vector3(x1, y1, z1)); const out = []; for (const o of solids) { if (inGroup(o)) continue; const b = new THREE.Box3().setFromObject(o).expandByScalar(-0.002); if (b.intersectsBox(q)) out.push([o.name, ...b.min.toArray().map(v => +v.toFixed(3)), ...b.max.toArray().map(v => +v.toFixed(3))]); } return out; };
   cv.addEventListener('pointerup', e => { if (!pd || editOn) return; const mv = Math.hypot(e.clientX - pd[0], e.clientY - pd[1]); pd = null; if (mv > 6) return;      // 걷는 화면에서 가구 클릭 → 이케아 실제 페이지
-    const g = pick(e); const hp = g && g.userData.hitPart; if (hp && HOOD.re.test(hp.name) && HOOD.parts.length) { HOOD.target = HOOD.target ? 0 : 1; return; }      // 후드 앞판/트레이 누르면 슬라이드
+    const g = pick(e); if (rvFlat(g) && rvPick(e)) return;      /* 러그를 누르면 이동만 */ const hp = g && g.userData.hitPart; if (hp && HOOD.re.test(hp.name) && HOOD.parts.length) { HOOD.target = HOOD.target ? 0 : 1; return; }      // 후드 앞판/트레이 누르면 슬라이드
     if (g && g.userData.furn && isBlind(LIBM[g.userData.no])) { blindToggle(g); return; }      // 블라인드는 눌러서 올리고 내림
     const no = prodNo(g); if (!no) return; openLink(ikeaUrl(no)); }); }      // 누르면 바로 이케아 페이지
 // 가구를 누르면 크게 펼쳐지는 정보창 (사진·이름·설명·별점·리뷰·가격 + 이케아에서 보기)
