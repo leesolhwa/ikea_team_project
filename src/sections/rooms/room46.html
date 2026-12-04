@@ -468,6 +468,35 @@ function setupExtras() { scene.updateMatrixWorld(true);
     const sm = new THREE.MeshBasicMaterial({ color: new THREE.Color().setRGB(52 / 255, 45 / 255, 33 / 255) });
     const top = new THREE.Mesh(new THREE.BoxGeometry(.0035, .0012, z1 - zf), sm); top.position.set(x, yt + .0004, (zf + z1) / 2); scene.add(top);
     const fr = new THREE.Mesh(new THREE.BoxGeometry(.0035, yt - yb, .0012), sm); fr.position.set(x, (yt + yb) / 2, zf - .0004); scene.add(fr); } }
+  for (const nm of ['D219', 'D089']) { const o = scene.getObjectByName('방_IK_' + nm); if (!o || !o.geometry.index || !o.material) continue; try {      /* FEJKA 페이카 인조식물 19cm(현관·발코니): 잎이 각진 삼각형 판이라 모양이 깨져 보여서, 잎 면마다 둥근 잎 모양 그림(알파)을 씌워 판 바깥을 잘라냄. 원래 색(구운 그림)은 그대로.
+       잎은 줄기와 붙어 한 덩어리라, 이웃한 면 중 같은 방향(평평)으로 이어진 면끼리 묶어 잎 한 장으로 봄 */
+    const gi = o.geometry, Pi = gi.attributes.position, Ii = gi.index, nT = Ii.count / 3;
+    const id = new Int32Array(Pi.count), key = new Map(); for (let k = 0; k < Pi.count; k++) { const q = Math.round(Pi.getX(k) * 1e4) + ',' + Math.round(Pi.getY(k) * 1e4) + ',' + Math.round(Pi.getZ(k) * 1e4); if (!key.has(q)) key.set(q, key.size); id[k] = key.get(q); }
+    const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), FN = new Float32Array(nT * 3), FA = new Float32Array(nT);
+    for (let t = 0; t < nT; t++) { A.fromBufferAttribute(Pi, Ii.getX(t * 3)); B.fromBufferAttribute(Pi, Ii.getX(t * 3 + 1)); C.fromBufferAttribute(Pi, Ii.getX(t * 3 + 2)); B.sub(A); C.sub(A); B.cross(C); const l = B.length(); FA[t] = l / 2; if (l > 0) B.divideScalar(l); FN[t * 3] = B.x; FN[t * 3 + 1] = B.y; FN[t * 3 + 2] = B.z; }
+    const par = new Int32Array(nT).map((_, k) => k), f = a => { while (par[a] !== a) { par[a] = par[par[a]]; a = par[a]; } return a; }, edge = new Map();
+    for (let t = 0; t < nT; t++) for (let j = 0; j < 3; j++) { const a = id[Ii.getX(t * 3 + j)], b = id[Ii.getX(t * 3 + (j + 1) % 3)], ek = a < b ? a + '_' + b : b + '_' + a, u = edge.get(ek);
+      if (u === undefined) edge.set(ek, t); else if (Math.abs(FN[t * 3] * FN[u * 3] + FN[t * 3 + 1] * FN[u * 3 + 1] + FN[t * 3 + 2] * FN[u * 3 + 2]) > .76) par[f(t)] = f(u); }      // 거의 같은 면 방향으로 이어지면 같은 잎
+    const groups = new Map(); for (let t = 0; t < nT; t++) { const L = f(t); if (!groups.has(L)) groups.set(L, []); groups.get(L).push(t); }
+    const g = gi.toNonIndexed(), P = g.attributes.position, nV = P.count, leaves = [];
+    for (const ts of groups.values()) { let ar = 0; for (const t of ts) ar += FA[t]; if (ar < 4e-5 || ar > 6e-3) continue;      // 너무 작은 면(줄기 조각)·너무 큰 면(화분) 제외
+      let best = -1, i0 = 0, i1 = 0; const vs = []; for (const t of ts) for (let j = 0; j < 3; j++) vs.push(t * 3 + j);
+      for (let a = 0; a < vs.length; a++) for (let b = a + 1; b < vs.length; b++) { A.fromBufferAttribute(P, vs[a]); B.fromBufferAttribute(P, vs[b]); const d = A.distanceToSquared(B); if (d > best) { best = d; i0 = vs[a]; i1 = vs[b]; } }
+      const len = Math.sqrt(best); if (ar / (len * len) < .12) continue;      // 길쭉한 면(줄기 옆면) 제외: 잎은 길이에 비해 넓이가 있음
+      leaves.push({ ts, vs, i0, i1, len }); }
+    const CS = 40, NC = Math.ceil(Math.sqrt(leaves.length + 1)), SZ = NC * CS, cvs = document.createElement('canvas'); cvs.width = cvs.height = SZ; const q = cvs.getContext('2d'); q.fillStyle = '#000'; q.fillRect(0, 0, SZ, SZ); q.fillStyle = '#fff'; q.fillRect(0, 0, CS, CS);      // 0번 칸은 줄기·화분용(전부 보임)
+    const uv1 = new Float32Array(nV * 2); for (let k = 0; k < nV; k++) { uv1[k * 2] = .5 / NC; uv1[k * 2 + 1] = 1 - .5 / NC; }
+    const ax = new THREE.Vector3(), sd = new THREE.Vector3(), N = new THREE.Vector3();
+    leaves.forEach((lf, li) => { const cell = li + 1, cx = (cell % NC) * CS, cy = Math.floor(cell / NC) * CS; A.fromBufferAttribute(P, lf.i0); B.fromBufferAttribute(P, lf.i1); ax.subVectors(B, A).divideScalar(lf.len); const t0 = lf.ts[0]; N.set(FN[t0 * 3], FN[t0 * 3 + 1], FN[t0 * 3 + 2]); sd.crossVectors(ax, N).normalize();
+      let vm = 1e-6; const uvs = new Map(); for (const k of lf.vs) { C.fromBufferAttribute(P, k).sub(A); const u = C.dot(ax) / lf.len, v = C.dot(sd); vm = Math.max(vm, Math.abs(v)); uvs.set(k, [u, v]); }
+      const M = 3, px = (u, v) => [cx + M + u * (CS - 2 * M), cy + CS / 2 + (v / vm) * (CS / 2 - M)];
+      q.save(); q.beginPath(); for (const t of lf.ts) { for (let j = 0; j < 3; j++) { const [u, v] = uvs.get(t * 3 + j), [X, Y] = px(u, v); j ? q.lineTo(X, Y) : q.moveTo(X, Y); } q.closePath(); } q.clip();      // 원래 판 안쪽만
+      q.beginPath(); const n = 24; for (let i = 0; i <= n; i++) { const u = i / n, w = Math.pow(Math.sin(Math.PI * u), .9) * .72, [X, Y] = px(u, w * vm); i ? q.lineTo(X, Y) : q.moveTo(X, Y); } for (let i = n; i >= 0; i--) { const u = i / n, w = Math.pow(Math.sin(Math.PI * u), .9) * .72, [X, Y] = px(u, -w * vm); q.lineTo(X, Y); } q.closePath(); q.fill(); q.restore();      // 양 끝이 뾰족하고 가운데가 둥근 잎 모양
+      for (const k of lf.vs) { const [u, v] = uvs.get(k), [X, Y] = px(u, v); uv1[k * 2] = X / SZ; uv1[k * 2 + 1] = 1 - Y / SZ; } });
+    const tmp = document.createElement('canvas'); tmp.width = tmp.height = SZ; const t2 = tmp.getContext('2d'); t2.filter = 'blur(1.2px)'; t2.drawImage(cvs, 0, 0);      // 가장자리 살짝 부드럽게
+    const am = new THREE.CanvasTexture(tmp); am.channel = 1; am.anisotropy = 4;
+    g.setAttribute('uv1', new THREE.BufferAttribute(uv1, 2)); o.geometry = g; const m = o.material.clone(); m.alphaMap = am; m.alphaTest = .5; m.side = THREE.DoubleSide; m.needsUpdate = true; o.material = m; o.userData.leafCount = leaves.length;
+  } catch (e) { console.warn('페이카 잎 다듬기 실패', nm, e); } }
   { const o = scene.getObjectByName('방_IK_D158'); if (o) { const g = o.geometry; g.computeVertexNormals(); const P = g.attributes.position, N = g.attributes.normal, col = new Float32Array(P.count * 3), v = new THREE.Vector3(), n = new THREE.Vector3(), nm3 = new THREE.Matrix3().getNormalMatrix(o.matrixWorld), bb = new THREE.Box3().setFromObject(o), c = new THREE.Color();      // DOCKSTA 독스타 테이블: 구운 색이 탁하고 어두워서 다시 칠함. 흰색은 방의 다른 흰 가구와 같은 톤(ROOMWHITE)으로
     for (let k = 0; k < P.count; k++) { v.fromBufferAttribute(P, k).applyMatrix4(o.matrixWorld); n.fromBufferAttribute(N, k).applyMatrix3(nm3).normalize(); const y = v.y - bb.min.y; ROOMWHITE(n, c); if (y < .03) c.multiplyScalar(.94); col[k * 3] = c.r; col[k * 3 + 1] = c.g; col[k * 3 + 2] = c.b; }
     g.setAttribute('color', new THREE.BufferAttribute(col, 3)); o.material = new THREE.MeshBasicMaterial({ vertexColors: true, side: o.material.side }); } }
