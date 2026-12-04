@@ -123,7 +123,7 @@ part(HQ ? 'shell_hq' : 'shell', g => { SHELL = g.scene; addPart(g); setTimeout(f
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tx, color: 0xd9d4cb })); m.position.set(x + nx * .003, (y0 + y1) / 2, (z0 + z1) / 2); m.rotation.y = nx * Math.PI / 2; m.name = '액자그림'; scene.add(m); });
   const pool = [1, 2, 3, 4, 5].sort(() => Math.random() - .5);
   hang('poster_jocae.jpg', 13.292, 1, 1.862, 2.402, 8.626, 9.064, .022, .0001, '#0b0b0c', 1400);      // 선반 위 큰 액자(피스크보 40x50): 조캐 포스터 — 원본을 자르거나 늘리지 않고 비율 그대로 맞춤, 남는 양옆은 포스터 배경과 같은 검은색, 고화질(가로 1400)
-  hang('art_' + pool[1] + '.jpg', 13.290, 1, 1.858, 2.190, 8.243, 8.485, .016, .08);      // 선반 위 작은 액자
+  hang('art_5.jpg', 13.290, 1, 1.858, 2.190, 8.243, 8.485, .016, 0, '#f4f2ee', 1000);      // 선반 위 작은 액자(피스크보 21x30): 공룡 그림 고정. 종이째 액자를 꽉 채움 (원본 900x1200, 고화질)
   hang('art_moon.jpg', 18.475, -1, 1.043, 1.745, 5.579, 6.081, 0, 0); }                    // 침대 옆 벽 캔버스
 // ================= 방 둘러보기 (basement.studio 느낌) =================
 // 1) 문 자리에 빗금 판: 마우스를 올리면 [○○로 가기], 누르면 그 문을 지나 옆 방으로 걸어 들어감 → 끌어서 360도 둘러보기
