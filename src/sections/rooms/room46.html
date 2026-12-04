@@ -204,7 +204,7 @@ const josa = s => { const c = s.charCodeAt(s.length - 1) - 0xac00; return c >= 0
 const sideRoom = d => { const v = d[2] === 'v' ? pos.x - d[0] : pos.z - d[1]; let r = v < 0 ? d[5] : d[4]; if (Math.abs(v) < .6) { r = (d[2] === 'v' ? Math.sin(yaw) : Math.cos(yaw)) < 0 ? d[4] : d[5]; if (r === roomAt(pos.x, pos.z)) return null; }      /* 입구 바로 위에 서 있을 때: 바라보는 쪽 방으로만 가고, 지금 서 있는 방 쪽을 볼 때는 표시가 안 뜸 */ if (r === d[6]) return null; if (!SPOT[r]) { r = ALIAS[r]; if (!r || r === roomAt(pos.x, pos.z)) return null; } return RM[r]; };      // 문 건너편 방
 let HOV = null; const rc = new THREE.Raycaster(), ms = new THREE.Vector2();
 function hover(p, ev) { if (p && !sideRoom(p.userData.d)) p = null; HOV = p; tip.style.opacity = p ? 1 : 0; cv.style.cursor = p ? 'pointer' : ''; if (p && ev) { tip.textContent = sideRoom(p.userData.d)[0] + josa(sideRoom(p.userData.d)[0]) + ' 가기'; tip.style.left = ev.clientX + 14 + 'px'; tip.style.top = ev.clientY + 12 + 'px'; } }
-function pickPortal(ev) { if (FLY) return null; ms.set(ev.clientX / innerWidth * 2 - 1, -ev.clientY / innerHeight * 2 + 1); rc.setFromCamera(ms, camera);
+function pickPortal(ev) { return null;      /* 문·방 구역 눌러 이동은 없앰: 로드뷰식(바닥 동그라미)으로만 이동 */ if (FLY) return null; ms.set(ev.clientX / innerWidth * 2 - 1, -ev.clientY / innerHeight * 2 + 1); rc.setFromCamera(ms, camera);
   const h = rc.intersectObjects(PORT, false)[0]; if (!h || h.distance > 14) return null;
   const o = camera.position.clone(), dir = rc.ray.direction.clone(); if (blocked(o, dir, h.distance - .15)) return null;      // 벽 너머 문은 안 잡음
   return sideRoom(h.object.userData.d) ? h.object : null; }

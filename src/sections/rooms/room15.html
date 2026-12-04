@@ -252,7 +252,7 @@ function ptShow(p) { ptG.clear(); const th = 0.012;
 const inZ = (z, x, y) => x >= z[0] && x <= z[1] && y >= z[2] && y <= z[3];
 function curRoom() { const p = cam.position; for (const q of PORT) if (inZ(q.zone, p.x, p.z)) return q.k; return null; }
 let ptHover = null, ptTw = null; const ptRay = new THREE.Raycaster(), ptPl = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), ptHit = new THREE.Vector3();
-function ptPick(e) { if (editOn || top || fly) return null; ptRay.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1), cam);
+function ptPick(e) { return null;      /* 방 구역(네모) 눌러 이동은 없앰: 로드뷰식(바닥 동그라미)으로만 이동 */ if (editOn || top || fly) return null; ptRay.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1), cam);
   if (!ptRay.ray.intersectPlane(ptPl, ptHit)) return null; if (ptHit.distanceTo(cam.position) > 9) return null; const cr = curRoom();
   for (const q of PORT) if (q.k !== cr && inZ(q.zone, ptHit.x, ptHit.z)) return q; return null; }
 cv.addEventListener('pointermove', e => { if (e.buttons || ptTw) { if (ptHover) { ptHover = null; ptG.visible = false; ptlEl.style.opacity = 0; } return; }
