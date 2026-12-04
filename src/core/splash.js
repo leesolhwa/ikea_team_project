@@ -124,12 +124,17 @@ const wallBox=()=>shift(S.wallBox,S.merge.up);   // upper-floor walls in the fin
 function mmRect(){   // the page's own minimap: the box of its walls on screen
   const m=document.getElementById('minimap');let a=1e9,b=1e9,c=-1e9,d=-1e9;
   if(m)for(const w of m.querySelectorAll('.wall')){const r=w.getBoundingClientRect();if(r.width+r.height<=0)continue;a=Math.min(a,r.left);b=Math.min(b,r.top);c=Math.max(c,r.right);d=Math.max(d,r.bottom)}
-  if(a>c){const r=m?m.getBoundingClientRect():{left:innerWidth-260,top:innerHeight-250,right:innerWidth-30,bottom:innerHeight-30};a=r.left;b=r.top;c=r.right;d=r.bottom}
+  // 휴대폰(760px 이하)은 미니맵이 접혀 있어(display:none) 벽 상자가 0 → 예전엔 도면이 화면 왼쪽 위 한 점으로 빨려 들어가 전환이 안 보였음.
+  // 이때는 미니맵을 펼치는 지도 버튼(#mm-toggle) 안으로 도면이 줄어들게 함(미니맵 비율 그대로, 버튼 지름의 62%)
+  if(a>c){const t=document.getElementById('mm-toggle'),tr=t&&t.getBoundingClientRect();
+    if(tr&&tr.width>0){const bx=S.mini.box,ar=(bx[2]-bx[0])/(bx[3]-bx[1]),w=tr.width*.62,h=w/ar,cx=(tr.left+tr.right)/2,cy=(tr.top+tr.bottom)/2;a=cx-w/2;b=cy-h/2;c=cx+w/2;d=cy+h/2}
+    else{const r=m?m.getBoundingClientRect():{left:innerWidth-260,top:innerHeight-250,right:innerWidth-30,bottom:innerHeight-30};a=r.left;b=r.top;c=r.right;d=r.bottom}}
   return[a*dpr,b*dpr,c*dpr,d*dpr]}
 function mmWallRect(){return mmRect()}
 let _pwp=0;function pageWallPx(){   // 페이지 미니맵 벽 선 두께(화면 px)
   if(_pwp)return _pwp;const w=document.querySelector('#minimap .wall');if(!w)return 1.2;
-  const m=w.getScreenCTM(),sw=parseFloat(getComputedStyle(w).strokeWidth)||1;_pwp=Math.max(.6,sw*Math.hypot(m.a,m.b));return _pwp}
+  const m=w.getScreenCTM();if(!m)return 1.2;   // 접힌 미니맵(휴대폰)은 화면 좌표가 없음
+  const sw=parseFloat(getComputedStyle(w).strokeWidth)||1;_pwp=Math.max(.6,sw*Math.hypot(m.a,m.b));return _pwp}
 
 function camera(p,o,V){   // one continuous move: frame the stack as it merges -> frame the top view as it rises and turns -> fly into the minimap
   const view=[0,0,VW,VH],pad=Math.min(VW,VH)*.07;
