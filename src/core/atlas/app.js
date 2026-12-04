@@ -5,7 +5,7 @@ var exitPushes=0,FOOTER_PUSHES=3,footerSnap=0; // 출구에 도착한 뒤 푸터
 const rooms=[
   {id:'about',name:'About',ko:'거실',page:'./src/sections/about/about-ikea.html',text:'왼쪽 거실에서 탐색을 시작합니다. 소파와 낮은 테이블 너머로 안쪽 전시 공간이 이어집니다.',items:['소파와 플로어 램프가 놓인 휴식 공간','창가를 따라 이어지는 작은 좌석들']},
   {id:'ikea-ps',name:'IKEA Collection',ko:'컬렉션 전시실',page:'./src/sections/collection/collection.html',text:'거실 뒤편의 전시실입니다. 선반 앞에는 휜 합판으로 좌석과 등받이를 연결한 의자가 놓여 있습니다.',items:['벽면을 따라 놓인 오픈 선반','낮은 전시대 위의 의자와 조명']},
-  {id:'3d-room',name:'3D room',ko:'침실',page:'./src/sections/rooms/room46.html',text:'중앙 통로에서 안쪽으로 들어온 침실입니다. 반쯤 열린 미닫이문 사이로 침대와 협탁이 보입니다.',items:['낮은 침대와 패브릭 침구','침대 옆 협탁과 조명']},
+  {id:'3d-room',name:'3D Room',ko:'침실',page:'./src/sections/rooms/room46.html',text:'중앙 통로에서 안쪽으로 들어온 침실입니다. 반쯤 열린 미닫이문 사이로 침대와 협탁이 보입니다.',items:['낮은 침대와 패브릭 침구','침대 옆 협탁과 조명']},
   {id:'store-family',name:'Location & Family',ko:'패밀리 라운지',page:'./src/sections/stores/store-family.html',text:'도면 오른쪽 앞에 자리한 라운지입니다. 좌석 옆 랙에는 이케아 매장을 그린 매거진이 꽂혀 있고, 옆 출입구를 지나면 다이닝으로 이어지는 복도에 닿습니다.',items:['매장 안내와 IKEA Family를 담은 매거진','라운지 좌석 옆의 독서등']},
   {id:'restaurant',name:'Restaurant',ko:'키친 & 다이닝',page:'./src/sections/food/restaurant.html',text:'오른쪽 뒤편의 식탁과 주방입니다. 의자 사이와 조리대 앞을 오가며 식탁 위 펜던트와 벽면 수납장을 다른 각도로 볼 수 있습니다.',items:['여섯 자리가 있는 긴 식탁','벽면 조리대와 상부 수납장']}
 ];
@@ -158,7 +158,7 @@ let index=Math.max(0,rooms.findIndex(room=>room.id===initialRoom)),detailIndex=-
 const cameras=[
  {name:'About',x:4.25,z:15,yaw:.62},
  {name:'IKEA Collection',x:8.9,z:.40,yaw:-2.45},
- {name:'3D room',x:16.45,z:5.12,yaw:-.36},
+ {name:'3D Room',x:16.45,z:5.12,yaw:-.36},
  {name:'Location & Family',x:22.65,z:11.55,yaw:1.40},
  {name:'Restaurant',x:20.35,z:5.55,yaw:.42}
 ];
@@ -178,10 +178,11 @@ const tour=[start,[11.25,15.88],[4.26,15.88],mapPoints[0],[4.26,8.33],[8.88,8.33
 const svg=$('minimap');
 const path=pts=>'M'+pts.map(p=>p.join(' ')).join(' L');
 
-const MAP_LABEL={'ikea-ps':'IKEA Collection','3d-room':'3D Room','store-family':'L&amp;F Store'};   // 미니맵에 쓰는 짧은 이름 (탭바·상세페이지 이름과 맞춤)
+const MAP_LABEL={'about':'About','ikea-ps':'IKEA\nCollection','3d-room':'3D Room','store-family':'Location\n&amp; Family','restaurant':'Restaurant'};   // 미니맵 이름(섹션 이름 통일, \n = 줄바꿈)
+const mapLabel=(t,x)=>{const L=t.split('\n');return L.map((s,k)=>'<tspan x="'+x+'" dy="'+(k?1.15:-(L.length-1)*.575)+'em">'+s+'</tspan>').join('');};
 svg.innerHTML='<defs><radialGradient id="checkpoint-glow"><stop offset="0" stop-opacity=".60"/><stop offset="38%" stop-opacity=".46"/><stop offset="58%" stop-opacity=".21"/><stop offset="80%" stop-opacity=".07"/><stop offset="100%" stop-opacity="0"/></radialGradient></defs><path class="wall outer" d="'+MAP_OUTER.map(path).join(' ')+'"/><path class="wall inner" d="'+MAP_INNER.map(path).join(' ')+'"/><path class="route" d="'+path(tour)+'"/><path class="arrow" transform="translate('+end.join(' ')+')" d="M-.37 -.5 L0 0 L.37 -.5"><title>동선 끝</title></path>'+
 '<circle class="start-symbol" cx="'+start[0]+'" cy="'+start[1]+'" r=".26"><title>동선 시작</title></circle>'+
-MAP_PINS.map(([x,z],i)=>'<g class="checkpoint" data-i="'+i+'" transform="translate('+x+' '+z+')"><circle fill="transparent" r="1.5"/><circle class="halo" r="1.12"/><circle class="pin" r=".30"/><text class="num" style="text-anchor:'+MAP_LABELS[i][2]+'" x="'+(MAP_LABELS[i][0]-x).toFixed(2)+'" y="'+(MAP_LABELS[i][1]-z).toFixed(2)+'">'+(MAP_LABEL[rooms[i].id]||rooms[i].name)+'</text></g>').join('');
+MAP_PINS.map(([x,z],i)=>'<g class="checkpoint" data-i="'+i+'" transform="translate('+x+' '+z+')"><circle fill="transparent" r="1.5"/><circle class="halo" r="1.12"/><circle class="pin" r=".30"/><text class="num" style="text-anchor:'+MAP_LABELS[i][2]+'" x="'+(MAP_LABELS[i][0]-x).toFixed(2)+'" y="'+(MAP_LABELS[i][1]-z).toFixed(2)+'">'+mapLabel(MAP_LABEL[rooms[i].id]||rooms[i].name,(MAP_LABELS[i][0]-x).toFixed(2))+'</text></g>').join('');
 const stops=[
   [6.58,15.04,5.70,.90,11.70],[8.88,4.40,7.15,1.3,2.85],
   [14.72,5.54,16.98,1.13,2.45],[24.12,13.57,23.53,1.05,11.25],
@@ -223,7 +224,7 @@ for(let leg=0;leg<corridors.length;leg++){
   }
   anchors.push(lengths.at(-1));
 }
-let approach=null, travel=anchors[index+1],holdUntil=0,mapTween=null;
+let approach=null, travel=anchors[index+1],holdUntil=0,mapTween=null,walkingIn=false;   // walkingIn: 입구→About 첫 진입 걷기 중
 const eye={...cameras[index]};
 function samplePath(d){
   let i=1;while(i<lengths.length-1&&lengths[i]<d)i++;
@@ -252,7 +253,7 @@ function immerse(v,a,t){
   v.roll=walkRoll;
 }
 function snapTo(i){
-  travel=anchors[i+1];approach=null;mapTween=null;Object.assign(eye,cameras[i]);eye.y=EYE;eye.roll=0;eye.wide=0;walkRoll=0;prevYaw=null;
+  travel=anchors[i+1];approach=null;walkingIn=false;mapTween=null;Object.assign(eye,cameras[i]);eye.y=EYE;eye.roll=0;eye.wide=0;walkRoll=0;prevYaw=null;
 }
 function tourView(now){
   if(approach){
@@ -297,7 +298,9 @@ function startWalk(direction,now){
   approach={from:travel,to,direction,start:now,duration};
   schedule();
 }
-function walkIn(){travel=0;Object.assign(eye,entrance);startWalk(1,performance.now());}
+function walkIn(){travel=0;Object.assign(eye,entrance);startWalk(1,performance.now());if(approach){approach.duration=window.__skipAll?300:Math.max(650,approach.duration/1.5);walkingIn=!window.__skipAll;}}   // 첫 진입은 1.5배 빠르게
+// 첫 진입 걷기 중에 클릭하면 바로 About 도착(0.25초 안에 마무리)
+addEventListener('pointerdown',()=>{if(walkingIn&&approach){walkingIn=false;approach={from:travel,to:approach.to,direction:1,start:performance.now(),duration:300};schedule();}},{capture:true});
 function goTo(next,direction=0){
   const now=performance.now();cueDone=true;
   const enteringFooter=next===rooms.length;
@@ -355,6 +358,21 @@ const exitLink=document.createElementNS(svg.namespaceURI,'g');
 exitLink.innerHTML='<circle fill="transparent" cx="'+end[0]+'" cy="'+end[1]+'" r="1.55"/>';
 svg.append(exitLink);activate(exitLink,rooms.length,'출구로 이동');
 function schedule(){if(!frame)frame=requestAnimationFrame(draw)}
+// 지금 보고 있는 방의 상세페이지를 뒤에서 미리 열어 둡니다(크롬·엣지). 입장하면 새로 불러오지 않고 바로 보여 줌.
+// 3D Room은 파일이 커서(약 57MB) 미리 열지 않습니다. 방을 옮기면 이전 예약은 지우고 새 방으로 바꿉니다.
+const PRERENDER_SKIP=new Set(['3d-room']);let prerenderFor=-2,prerenderTimer=0;
+function prerenderRoom(){
+  if(index===prerenderFor||!HTMLScriptElement.supports?.('speculationrules'))return;
+  prerenderFor=index;clearTimeout(prerenderTimer);
+  document.getElementById('atlas-prerender')?.remove();
+  const room=rooms[index];if(!room?.page||PRERENDER_SKIP.has(room.id))return;
+  prerenderTimer=setTimeout(()=>{   // 방에 잠깐 머물렀을 때만(지나가는 방은 건너뜀)
+    if(index!==prerenderFor)return;
+    const s=document.createElement('script');s.type='speculationrules';s.id='atlas-prerender';
+    s.textContent=JSON.stringify({prerender:[{source:'list',urls:[new URL(room.page,location.href).href]}]});
+    document.head.append(s);
+  },400);
+}
 // 상단 탭바(main 모드)를 누르면 미니맵을 누른 것처럼 그 방으로
 const mainCue=document.getElementById('maincue');let cueDone=false,cueSince=0;
 // 스크롤 안내(마우스 아이콘): 첫 화면(About)은 첫 스크롤 전까지 바로 보이고, 다른 방은 도착 후 5초 동안 아무것도 안 하면(막혔을 때만) 다시 살짝 보임
@@ -374,6 +392,7 @@ function draw(){
   frame=0;if(dialog.open)return;
   const now=performance.now(),cam=withParallax(tourView(now),now);paintScene(cam);window.AtlasView.cam=cam;doors.style.visibility="hidden";
   if(!window.__atlasReady){window.__atlasReady=true;document.dispatchEvent(new Event('atlas:ready'))}   // 첫 장면이 그려짐 → 인트로가 기다리는 신호
+  if(!approach)prerenderRoom();
   if(approach||busy){guides.hidden=true;scene.removeAttribute('data-object-hover')}
   caption.hidden=!!approach||waitingSplash||index===rooms.length;const atExit=index===rooms.length&&!approach;
   document.body.classList.toggle('at-exit',atExit);
@@ -401,7 +420,7 @@ function setTitle(title){
   const a=$('enter');if(a.dataset.title===title)return;a.dataset.title=title;
   const lines=TITLE_LINES[title]||[title],box=document.createElement('span');box.className='cap-lines';
   lines.forEach((t,i)=>{if(i)box.append(document.createElement('br'));box.append(t)});
-  const arrow=document.createElement('span');arrow.className='cap-arrow';arrow.setAttribute('aria-hidden','true');arrow.textContent='↗';box.append(arrow);   // 화살표는 마지막 줄 오른쪽 위에
+  const arrow=document.createElement('span');arrow.className='cap-arrow';arrow.setAttribute('aria-hidden','true');arrow.innerHTML='<svg viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square"><path d="M2.5 13.5 13 3M5 3h8v8"/></svg>';box.append(arrow);   // 화살표: 마지막 줄 오른쪽 위, 글꼴이 아닌 선으로 그림(글꼴 섞임 방지)
   a.replaceChildren(box);
 }
 let touchY=null;
@@ -560,8 +579,9 @@ function enter(e,dest,hash=''){
   const radius=Math.ceil(Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y)))+2;
   const circle=r=>'circle('+r+'px at '+x+'px '+y+'px)';
   wipe.hidden=false;
-  activeMotion=wipe.animate([{clipPath:circle(4),offset:0},{clipPath:circle(4),offset:.1},{clipPath:circle(radius),offset:1}],
-    {duration:1100,easing:'cubic-bezier(.5,0,.28,1)',fill:'both'});
+  // 누르자마자 바로 커짐 (예전: 0.1초 멈춘 뒤 1.1초에 걸쳐 커져서 느리게 느껴짐)
+  activeMotion=wipe.animate([{clipPath:circle(4)},{clipPath:circle(radius)}],
+    {duration:550,easing:'cubic-bezier(.35,0,.2,1)',fill:'both'});
   activeMotion.onfinish=()=>{
     // 별도 페이지가 있는 방은 예전 상세 화면을 띄우지 않고 원형 전환이 끝나면 바로 이동합니다.
     if(page){finish();return}
@@ -685,17 +705,25 @@ new ResizeObserver(schedule).observe(world);theme();syncDetail();if(index===0&&i
   if(reduced.matches||dialog.open){done();return}
   // 첫 장면이 실제로 그려진 뒤에 오므리기 시작 (불러오는 중에 시작하면 프레임이 끊겨 덜컹거림)
   const whenReady=fn=>{if(window.__atlasReady)fn();else document.addEventListener('atlas:ready',()=>fn(),{once:true})};
-  whenReady(()=>setTimeout(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{
+  // 첫 장면이 그려진 다음 프레임에 바로 시작 (예전: 0.12초 + 두 프레임을 더 기다림)
+  whenReady(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{
     const r=opening.getBoundingClientRect();
     const x=r.width?r.left+r.width/2:innerWidth/2,y=r.height?r.top+r.height/2:innerHeight/2;
     const radius=Math.ceil(Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y)))+2;
     const circle=v=>'circle('+v+'px at '+x+'px '+y+'px)';
     wipe.hidden=false;document.documentElement.classList.remove('atlas-returning');
     const motion=wipe.animate([{clipPath:circle(radius),offset:0},{clipPath:circle(0),offset:1}],
-      {duration:1000,easing:'cubic-bezier(.5,0,.28,1)',fill:'both'});   // 들어갈 때 원이 커지던 것과 같은 빠르기·곡선을 거꾸로
+      {duration:550,easing:'cubic-bezier(.35,0,.2,1)',fill:'both'});   // 들어갈 때 원이 커지던 것과 같은 빠르기·곡선을 거꾸로
     motion.onfinish=()=>{motion.cancel();wipe.hidden=true};
-  })),120));
+  })));
 })();
 
 // 사용성 테스트용 숨은 키: M을 누르면 이동 중 벽 줄눈·밀도 효과를 끄고 켭니다(어지럽다는 참가자용).
 addEventListener('keydown',e=>{if((e.key==='m'||e.key==='M')&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!(e.target instanceof HTMLInputElement)){calm=!calm;schedule();}});
+
+// 모바일: '미니맵 열기' 버튼으로 미니맵 펼치기/접기 (방을 고르면 자동으로 접힘)
+(()=>{const b=document.getElementById('mm-toggle');if(!b)return;
+  const set=o=>{document.body.classList.toggle('mm-open',o);b.setAttribute('aria-expanded',o?'true':'false');b.setAttribute('aria-label',o?'미니맵 닫기':'미니맵 열기');};
+  b.addEventListener('click',()=>set(!document.body.classList.contains('mm-open')));
+  document.getElementById('minimap')?.addEventListener('click',()=>{if(matchMedia('(max-width:760px)').matches)setTimeout(()=>set(false),50);});
+})();

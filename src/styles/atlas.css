@@ -1,6 +1,8 @@
+/* 글꼴: 영문 Alexandria(index.html에서 Google Fonts), 한글 Pretendard(공통 폴더). Alexandria에 한글이 없어서 한글은 자동으로 Pretendard로 나옴 */
+@font-face{font-family:'Pretendard';src:url('../../assets/fonts/common/PretendardVariable.woff2') format('woff2');font-weight:100 900;font-display:swap}
 *{box-sizing:border-box}html{--bg:#030817;--paper:#fbfaf6;--door-edge:#fff;--text:#f4f5f9;--muted:#a5afc4;color-scheme:dark;background:var(--bg);scrollbar-width:none}
 html::-webkit-scrollbar{display:none}html[data-theme=light]{--bg:#fff;--door-edge:#808080;--text:#101e40;--muted:#56647e;color-scheme:light}
-body{margin:0;color:var(--text);font-family:Arial,"Malgun Gothic",sans-serif}button,a{font:inherit;color:inherit}button{border:0;cursor:pointer;background:none}
+body{margin:0;color:var(--text);font-family:Alexandria,Pretendard,"Malgun Gothic",sans-serif}button,a{font:inherit;color:inherit}button{border:0;cursor:pointer;background:none}
 button:focus-visible,a:focus-visible{outline:2px solid currentColor;outline-offset:6px}
 html,body{overflow:hidden}main{height:100vh;height:100dvh}.scene{position:sticky;top:0;height:100vh;height:100dvh;overflow:hidden;isolation:isolate;background:var(--bg)}
 canvas{display:block;position:absolute;inset:0;width:100%;height:100%;touch-action:pan-x pinch-zoom}
@@ -14,11 +16,11 @@ header{position:absolute;z-index:3;inset:0 0 auto;display:flex;justify-content:f
 #theme.pointed #themeLabel,#theme:focus-visible:not(.dismissed) #themeLabel{opacity:1}
 @media(prefers-reduced-motion:reduce){#themeLabel{transition:none}}
 .caption{position:absolute;bottom:clamp(24px,7.5vh,88px);left:clamp(22px,4.1vw,72px);right:20px;pointer-events:none}
-h1{margin:0;font-family:Alexandria,Arial,sans-serif;font-size:clamp(54px,7.6vw,126px);line-height:.99;font-weight:400;letter-spacing:-.05em}h1 a{display:inline-flex;align-items:flex-start;gap:.17em;max-width:100%;text-decoration:none;pointer-events:auto}h1 .cap-arrow{display:inline-block;font-family:Arial,sans-serif;font-weight:400;vertical-align:top;font-size:.31em;line-height:1;margin:.45em 0 0 .55em;letter-spacing:0;color:var(--muted)}h1 a:hover .cap-arrow{color:var(--text)}   /* 화살표: 제목 마지막 줄 오른쪽 위 */
+h1{margin:0;font-family:Alexandria,Pretendard,sans-serif;font-size:clamp(54px,7.6vw,126px);line-height:.99;font-weight:400;letter-spacing:-.05em}h1 a{display:inline-flex;align-items:flex-start;gap:.17em;max-width:100%;text-decoration:none;pointer-events:auto}h1 .cap-arrow{display:inline-block;vertical-align:top;font-size:.31em;line-height:1;margin:.45em 0 0 .55em;letter-spacing:0;color:var(--muted)}h1 a:hover .cap-arrow{color:var(--text)}h1 .cap-arrow svg{display:block}   /* 화살표: 제목 마지막 줄 오른쪽 위 */
 @media(max-width:600px){.caption{bottom:70px}h1{font-size:clamp(45px,12vw,64px)}}
 /* 방 제목 아래 한 줄 설명 */
 .cap-desc{margin:clamp(10px,1.4vw,22px) 0 0 .3em;font-size:clamp(14px,1.1vw,19px);line-height:1.45;letter-spacing:-.02em;color:var(--muted);text-wrap:balance}
-@media(max-width:600px){.cap-desc{font-size:13px;margin-top:8px}}
+@media(max-width:600px){.cap-desc{font-size:.875rem;margin-top:8px}}
 .scene,footer{touch-action:pan-x pinch-zoom}
 #doors{position:absolute;inset:0;width:100%;height:100%;overflow:hidden;pointer-events:none;visibility:hidden}
 #hatch path{stroke:var(--door-edge)}
@@ -52,7 +54,7 @@ body{--footer-duration:1s;--footer-ease:cubic-bezier(.42,0,.22,1)}
 #minimap{transition:bottom var(--footer-duration) var(--footer-ease)}
 @media(prefers-reduced-motion:reduce){body{--footer-duration:0s}}
 .wall{fill:none;stroke:#dce0e7;stroke-width:.145;stroke-linecap:square}#minimap .wall.outer{stroke-width:.22}#minimap .wall.inner{stroke-width:.075}   /* 바깥벽 굵게, 안쪽 벽 얇게 */.route,.arrow{fill:none;stroke:#fad917;stroke-width:.14;stroke-linejoin:round;stroke-linecap:round;pointer-events:none}
-.pin{fill:#ab9014}.active .pin{fill:#ffda00}.halo{visibility:hidden;fill:url(#checkpoint-glow);pointer-events:none}.active .halo{visibility:visible}#checkpoint-glow stop{stop-color:#ffda00}.checkpoint{cursor:pointer}.num{font:400 .89px "Segoe UI",Arial,sans-serif;fill:#e0e4eb;text-anchor:middle;dominant-baseline:middle;pointer-events:none}
+.pin{fill:#ab9014}.active .pin{fill:#ffda00}.halo{visibility:hidden;fill:url(#checkpoint-glow);pointer-events:none}.active .halo{visibility:visible}#checkpoint-glow stop{stop-color:#ffda00}.checkpoint{cursor:pointer}.num{font:400 .89px Alexandria,Pretendard,sans-serif;fill:#e0e4eb;text-anchor:middle;dominant-baseline:middle;pointer-events:none}
 .start-symbol{fill:var(--bg);stroke:#fad917;stroke-width:.14}
 html[data-theme=light] #minimap .wall{stroke:#666d78}html[data-theme=light] #minimap .num{fill:#283957}
 html[data-theme=light] #minimap :is(.route,.arrow,.start-symbol){stroke:#0c3494}
@@ -67,17 +69,17 @@ dialog::backdrop{background:transparent}dialog::-webkit-scrollbar{display:none}
 dialog[data-preview]:not([open]){display:block;z-index:6;pointer-events:none;overflow:hidden;transform:translateY(100%)}
 .folio{--cap:clamp(63px,13vw,220px);--navh:40px;min-height:100%;background:linear-gradient(to right,transparent calc(17.3% - .5px),var(--grid) 17.3%,transparent calc(17.3% + .5px)),linear-gradient(to right,transparent calc(64% - .5px),var(--grid) 64%,transparent calc(64% + .5px))}
 .folio h2{height:var(--cap);margin:0;padding:0 2.6vw 0 5vw;display:flex;align-items:center;justify-content:space-between;white-space:nowrap;letter-spacing:-.08em;line-height:.87;text-transform:uppercase;font-size:var(--cap);font-weight:400}
-.folio h2 span{font-family:"Segoe UI Light","Helvetica Neue",Arial,sans-serif;font-weight:200;color:#bcb8b0;font-size:.95em}
-.folio h2 strong{font-family:Arial,sans-serif;font-weight:900;letter-spacing:-.08em}
+.folio h2 span{font-family:Alexandria,Pretendard,sans-serif;font-weight:200;color:#bcb8b0;font-size:.95em}
+.folio h2 strong{font-family:Alexandria,Pretendard,sans-serif;font-weight:900;letter-spacing:-.08em}
 .folio[data-long] h2{font-size:clamp(40px,9.8vw,144px)}
 .folionav{position:sticky;top:0;z-index:1;display:flex;align-items:stretch;height:var(--navh);border-bottom:1px solid var(--grid);background:var(--paper)}
-.folionav button{font:500 clamp(10px,.8vw,14px)/1.15 Arial,sans-serif;position:relative;padding:0 8px;text-align:left}
+.folionav button{font:500 clamp(10px,.8vw,14px)/1.15 Alexandria,Pretendard,sans-serif;position:relative;padding:0 8px;text-align:left}
 .folionav button:not(.back):after{content:'';position:absolute;bottom:0;left:8px;height:5px;border-left:1px solid currentColor}
 .folionav button[aria-current=true]{box-shadow:inset 0 -1px var(--navy)}.folionav .back{width:24%;font-size:21px}.folionav #chapters{display:flex;flex:1}.folionav #chapters button{flex:1}
 .opener,.spread{position:relative;display:grid;grid-template-columns:64% 36%;align-items:center;background:linear-gradient(29deg,transparent 49.94%,var(--grid) 50%,transparent 50.06%)}
 .opener{min-height:calc(100dvh - var(--cap) - var(--navh))}.opener p{grid-column:2;margin:0;white-space:pre-line;max-width:30ch;font-size:clamp(17px,1.8vw,36px);line-height:1.1;letter-spacing:-.055em;word-break:keep-all}
 .spread{min-height:calc(100dvh - var(--navh));border-top:1px solid var(--grid);scroll-margin-top:var(--navh);background:linear-gradient(55deg,transparent 49.94%,var(--grid) 50%,transparent 50.06%)}
-.spread h3{margin:0;padding:0 .1em 0 4vw;text-align:right;font:500 clamp(26px,3.2vw,68px)/1.06 Arial,sans-serif;letter-spacing:-.045em;white-space:pre-line}
+.spread h3{margin:0;padding:0 .1em 0 4vw;text-align:right;font:500 clamp(26px,3.2vw,68px)/1.06 Alexandria,Pretendard,sans-serif;letter-spacing:-.045em;white-space:pre-line}
 .spread p{align-self:center;margin:0;padding:0 18px;max-width:25ch;font-size:clamp(11px,1vw,18px);line-height:1.5;word-break:keep-all}
 @media(max-width:620px){.folio{--navh:44px}.folionav .back{width:11%}.folionav button{padding:0 4px}.opener p{padding-right:8px;font-size:17px}.spread h3{font-size:clamp(19px,4.5vw,30px)}.spread p{padding:0 9px}}
 .folio h2:focus{outline:none}.folio[data-about] h2{font-size:clamp(68px,15.2vw,240px)}.folio[data-about] h2 span{transform:scaleX(1.14);transform-origin:left center}.folionav .back{width:38px;margin-right:max(0px,calc(24% - 38px))}@media(max-width:620px){.folionav .back{margin-right:0}}
@@ -110,7 +112,7 @@ body.show-footer #scrim{opacity:0}
 /* 메인 상단 탭바: 인트로·스플래시 동안 숨김, 테마 글자색. 불 켜기 줄은 탭바 선에 매달리게 아래로 */
 .fp-tabbar.fp-tabbar--main{color:var(--text);transition:color .4s,opacity .6s}
 html.intro-active .fp-tabbar--main,html.splash-active .fp-tabbar--main,body:has(dialog[open]) .fp-tabbar--main{opacity:0;pointer-events:none}
-.scene>header{top:56px}@media(max-width:760px){.scene>header{top:76px}}   /* 불 켜기 줄은 헤더(56px, 모바일 두 줄 76px) 바로 아래에서 시작 */
+.scene>header{top:var(--fp-head-h,56px)}   /* 불 켜기 줄은 헤더 바로 아래에서 시작 */
 body.show-footer .fp-tabbar--main{opacity:0;pointer-events:none}
 /* 메인 첫 화면 스크롤 안내 (About 상세페이지와 같은 모양) */
 #maincue{position:absolute;left:50%;bottom:clamp(50px,9vh,100px);transform:translateX(-50%);z-index:4;display:flex;flex-direction:column;align-items:center;gap:10px;opacity:0;pointer-events:none;color:var(--text);transition:opacity .6s ease}
@@ -129,7 +131,7 @@ body.show-footer .fp-tabbar--main{opacity:0;pointer-events:none}
 #minimap-hint{--mmw:clamp(162px,19vw,292px);--mmp:clamp(8px,.9vw,14px);--mmh:calc((var(--mmw) - 2 * var(--mmp)) * .948 + 2 * var(--mmp) + 2px);
   position:absolute;z-index:3;right:clamp(16px,3.2vw,60px);width:var(--mmw);box-sizing:border-box;bottom:calc(clamp(20px,4vh,52px) + var(--mmp) - 2px);margin:0;
   display:block;
-  font:400 14px/1.4 Pretendard,"Malgun Gothic",Arial,sans-serif;letter-spacing:-.02em;color:var(--muted);text-align:center;pointer-events:none;
+  font:400 .875rem/1.4 Alexandria,Pretendard,"Malgun Gothic",sans-serif;letter-spacing:-.02em;color:var(--muted);text-align:center;pointer-events:none;
   text-shadow:0 0 6px var(--bg),0 0 3px var(--bg),0 0 1px var(--bg);
   transition:opacity .3s,bottom var(--footer-duration,1s) var(--footer-ease,ease)}
 /* 마우스를 올린 공간은 옅게 칠해져서 '누를 수 있다'가 바로 보임 */
@@ -155,9 +157,27 @@ body.footer-peek #minimap-hint,body.at-exit #minimap-hint,body:has(dialog[open])
 
 /* 터치 화면: 마우스 아이콘 대신 '위로 밀기' 화살표(위로 올라가며 사라짐 반복) */
 @media(hover:none) and (pointer:coarse){
-  #maincue{bottom:calc(clamp(144px,38vw,190px) + 48px)}
+  #maincue{bottom:100px}   /* 방 이름(두 줄이어도 아래에서 약 84px까지) 바로 위 */
   #maincue i{width:16px;height:16px;border:0;border-radius:0;border-top:2px solid currentColor;border-left:2px solid currentColor;transform:rotate(45deg);animation:swipe-cue 1.6s ease-in-out infinite}
   #maincue i::after{display:none}
 }
 @keyframes swipe-cue{0%{translate:0 10px;opacity:0}40%{opacity:.9}100%{translate:0 -10px;opacity:0}}
 @media(prefers-reduced-motion:reduce){#maincue i{animation:none}}
+/* 모바일(760px 이하): 미니맵은 접어 두고 오른쪽 아래 지도 아이콘 버튼으로 펼침(펼치면 X). 손가락 아이콘은 쓰지 않음.
+   펼친 미니맵에는 지금 있는 방 이름만 표시 */
+#mm-toggle{display:none}
+@media(max-width:760px){
+  #minimap-hint{display:none!important}
+  #minimap{display:none;padding-bottom:clamp(8px,.9vw,14px)!important;bottom:76px!important;width:min(62vw,230px)!important}
+  body.mm-open #minimap{display:block}
+  #minimap .checkpoint:not(.active) .num{display:none}
+  #mm-toggle{display:grid;place-items:center;position:absolute;z-index:4;right:16px;bottom:18px;width:46px;height:46px;padding:0;border:1px solid color-mix(in srgb,var(--text) 35%,transparent);border-radius:50%;
+    background:var(--bg);color:var(--text);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:opacity .3s,border-color .2s}
+  #mm-toggle svg{grid-area:1/1;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round;transition:opacity .2s,transform .3s}
+  #mm-toggle .i-x{opacity:0;transform:rotate(-45deg)}
+  body.mm-open #mm-toggle{border-color:var(--map-accent,#ffda00)}
+  body.mm-open #mm-toggle .i-map{opacity:0;transform:rotate(45deg)}
+  body.mm-open #mm-toggle .i-x{opacity:1;transform:none}
+  body.footer-peek #mm-toggle,body.at-exit #mm-toggle,body:has(dialog[open]) #mm-toggle{opacity:0;pointer-events:none}
+  .caption{right:80px!important}
+}

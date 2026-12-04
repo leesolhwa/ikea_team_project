@@ -304,6 +304,15 @@
 [data-name="bot_bar"] [data-name="name"] p {
   transform-origin: center;
 }
+#overlay > [data-name="line"] {
+  bottom: calc(79px - var(--bar-offset, 0px));
+  scale: 1 var(--bar-scale-y, 1);
+  transform-origin: center;
+}
+#stage [data-name="bot_bar"] [data-name="name"] {
+  scale: var(--bar-scale-x, 1) var(--bar-scale-y, 1);
+}
+#stage [data-name="bot_bar"] [data-name="name"] p { scale: none; }
 
 #grid-layer {
   position: fixed;
@@ -319,8 +328,13 @@
 
 /* Scale the three cards together around the center of the photo group. */
 .photo-mask {
+  /* Midpoint of the visible card bounds (2.02px to 538.38px). */
+  --card-center-y: 270.2px;
+  top: calc(50% - var(--card-center-y));
+  bottom: auto;
+  height: 55%;
   scale: var(--photo-scale-x, 1) var(--photo-scale-y, 1);
-  transform-origin: 50% 50%;
+  transform-origin: 50% var(--card-center-y);
 }
 
 .photo-mask[data-card="left"] {
@@ -336,9 +350,46 @@
 }
 
 
-[data-name="bot_bar"] [data-name="name"][data-loop] {
+[data-name="bot_bar"] [data-name="name"] {
   width: max-content;
   justify-content: flex-start;
+}
+[data-name="bot_bar"] > [data-name="name"] {
+  top: calc(846px + var(--bar-offset, 0px));
+}
+.opening-name-band { translate: 0 var(--bar-offset, 0px); }
+
+/* Counter-scale both lines together around their lower grid anchor. */
+#stage [data-name="top_left"], #overlay [data-name="top_right"] {
+  display: block;
+  top: 0;
+  left: 0;
+  width: 1920px;
+  height: 255px;
+  font-size: 20px;
+  scale: var(--caption-scale, 1);
+  transform-origin: 110px bottom;
+  pointer-events: none;
+}
+#overlay [data-name="top_right"] { transform-origin: 1810px bottom; }
+#stage [data-name="top_left"] p, #overlay [data-name="top_right"] p { scale: none; }
+@media (max-width: 760px) {
+  /* Move halfway from each visible polygon's center to the middle card. */
+  .photo-mask[data-card="left"] {
+    translate: calc((576px - 299.2px) / 2 * var(--photo-scale-x, 1)) 0;
+  }
+  .photo-mask[data-card="right"] {
+    translate: calc((576px - 844.2px) / 2 * var(--photo-scale-x, 1)) 0;
+  }
+  .photo-mask[data-card="center"] { z-index: 1; }
+  #overlay [data-name="top_right"] { display: none; }
+  #stage [data-name="top_left"] { transform-origin: center bottom; }
+  #stage [data-name="top_left"] p {
+    font-size: 20px;
+    left: 50%;
+    translate: -50% 0;
+    text-align: center;
+  }
 }
 
 /* The second Korean caption line is bold in the collection frames. */

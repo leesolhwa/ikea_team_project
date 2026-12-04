@@ -26,11 +26,13 @@ function box(x,y,z,w,h,d,outline=true){
 function rect(x,z,w,d,furniture=true){
   const b={x,z,w,d}; obstacles.push(b); (furniture?footprints:walls).push(b);
 }
-function cylinder(x,y,z,r1,r2,h,n=24,open=false){   // open: 아래가 뚫린 갓(아래 테두리 선만, 면 없음)
+function cylinder(x,y,z,r1,r2,h,n=24,open=false){
+  if(inHero)n=Math.max(n,36);   // 대표 오브젝트는 원을 더 매끄럽게   // open: 아래가 뚫린 갓(아래 테두리 선만, 면 없음)
   const a=[],b=[];
   for(let i=0;i<n;i++){let t=i*2*Math.PI/n;a.push([x+r1*Math.cos(t),y,z+r1*Math.sin(t)]);b.push([x+r2*Math.cos(t),y+h,z+r2*Math.sin(t)]);}
   if(open)loop(a);else poly(a);poly(b);for(let i=0;i<n;i++)poly([a[i],a[(i+1)%n],b[(i+1)%n],b[i]],false);
   if(open){silGrid([a,b],[x,y+h/2,z],stroke);return;}   // 뚫린 갓: 세로줄 대신 바깥 윤곽만(안쪽 뒷면 줄이 구멍으로 비쳐 지저분해지지 않게)
+  if(inHero){silGrid([a,b],[x,y+h/2,z],stroke);return;}   // 대표 오브젝트 옆면: 고정 세로줄(윤곽과 안 맞아 원 끝이 삐져나와 보였음) 대신 보이는 윤곽선만
   for(let i=0;i<n;i+=Math.max(1,n/8|0))line(a[i],b[i],.5);
 }
 function cushion(x,y,z,w,h,d,r=.12){
@@ -100,15 +102,19 @@ function bulb(x,y,z,R){
 function art(x,z,w,h,y){
   box(x,y,z,w,h,.05);loop([[x-w*.43,y+.06,z+.03],[x+w*.43,y+.06,z+.03],[x+w*.43,y+h-.06,z+.03],[x-w*.43,y+h-.06,z+.03]],0);
 }
-function plant(x,z,size=1){
-  // 화분 + 잎 7장. 잎은 밑에서 휘어 올라가는 매끈한 잎 모양(가운데 줄 없음): 예전 마름모 잎 12장은 선이 삐쭉삐쭉해 보였음
-  cylinder(x,0,z,.18*size,.25*size,.45*size);
-  for(let i=0;i<7;i++){
-    const a=i*2*Math.PI/7+.3,r=(.30+(i%3)*.07)*size,h=(.82+(i%3)*.16)*size,ca=Math.cos(a),sa=Math.sin(a),W=.075*size,N=8;
-    const at=(t,side)=>{const u=t*r,y=.42*size+(h-.42*size)*Math.sin(t*Math.PI/2)-.08*size*t*t,w=W*Math.sin(t*Math.PI)*side;
+function plant(x,z,size=1,y0=0,low=1){   // y0: 화분이 놓이는 높이(화단 상자 위 등), low: 화분 높이 비율(1보다 작으면 낮은 화분)
+  // 화분 + 잎 5장. 잎은 밑에서 휘어 올라가는 매끈한 잎 모양(가운데 줄 없음): 예전 마름모 잎 12장은 선이 삐쭉삐쭉해 보였음
+  const ph=.45*size*low;cylinder(x,y0,z,(.25-.07*low)*size,.25*size,ph);
+  // 잎 5장을 72도씩 고르게 벌림(서로 덜 겹치게): 예전 7장은 촘촘히 서 있어 앞 잎에 뒤 잎 선이 가려 끊겨 보였음
+  for(let i=0;i<5;i++){
+    const a=i*2*Math.PI/5+.3,r=(.36+(i%2)*.06)*size,h=(.95+(i%2)*.12)*size,ca=Math.cos(a),sa=Math.sin(a),W=.062*size,N=10;
+    const at=(t,side)=>{const u=t*r,y=y0+ph+.002*size+(h-.452*size)*Math.sin(t*Math.PI/2)-.08*size*t*t,w=W*Math.sin(t*Math.PI)*side;
       return [x+ca*u-sa*w,y,z+sa*u+ca*w];};
     const leaf=[];for(let k=0;k<=N;k++)leaf.push(at(k/N,1));for(let k=N-1;k>0;k--)leaf.push(at(k/N,-1));
-    poly(leaf);
+    // 잎은 화분 윗면(흙) 바로 위에서 시작: 예전엔 흙 면 아래에서 시작해 잎 아랫부분이 흙 면에 가려 끊겨 보였음
+    // 잎 면: 외곽선 점끼리 잇는 띠(사다리꼴)로 만들어 면이 외곽선과 딱 맞음 → 자기 외곽선은 안 가리고(끊김 없음), 뒤 잎 선은 가려서 겹쳐 보이지 않음
+    for(let k=0;k<N;k++)poly([at(k/N,1),at((k+1)/N,1),at((k+1)/N,-1),at(k/N,-1)],false);
+    loop(leaf);
   }
 }
 function bed(x,z){
@@ -421,7 +427,7 @@ function revealLayer(){
   if(MODE!==1&&MODE!==5)return;
   // 프레임 터널은 방 안이 아니라 통로 쪽(문 바깥)에만 세웁니다. 가구 위로 겹치지 않게.
   portalTunnel(11.25,18.9,0,1,2.3,2.0);
-  // 섹션 도착 화면을 가리는 터널(3D room·Store & Family·Restaurant 문 앞)은 세우지 않습니다.
+  // 섹션 도착 화면을 가리는 터널(3D Room·Location & Family·Restaurant 문 앞)은 세우지 않습니다.
   doorways.forEach((d,i)=>{if(i>=2)return;const D=2.4,W=Math.min(d.width-.1,2.1);portalTunnel(d.x-d.nx*(D/2+.05),d.z-d.nz*(D/2+.05),d.nx,d.nz,W,D);});
   portalTunnel(11.5,4.72,1,0,1.95,3.2);portalTunnel(12.9,4.96,1,0,1.95,1.5);portalTunnel(26.9,5.55,1,0,1.3,2.4);
   portalTunnel(24.2,5.65,1,0,1.8,3.0);
@@ -837,15 +843,14 @@ function plyLounge(){
     // 위/아래 면
     const tl=layer(0,-W/2),tr=layer(0,W/2),bl=layer(1,-W/2),br=layer(1,W/2);
     strip(tl,tr);strip(bl,br);strip(tl,bl);strip(tr,br);
-    contour(tl);contour(tr);contour(bl);contour(br);
-    // 합판 결(두께 안쪽 겹 선) — 옆면에만, 얇게
-    for(const x of [-W/2-.001,W/2+.001])contour(layer(.5,x),.5);
-    for(const i of [0,prof.length-1]){line(tl[i],tr[i]);line(bl[i],br[i]);line(tl[i],bl[i]);line(tr[i],br[i]);}
+    // 합판 셸: 윗면 테두리 한 줄만(예전엔 윗면·아랫면·결까지 세 겹이라 선이 두 겹으로 보였음)
+    contour(tl);contour(tr);
+    for(const i of [0,prof.length-1])line(tl[i],tr[i]);
     // 썰매형 다리: 바닥 → 앞 곡선 → 좌판 밑 → 뒤 곡선 → 바닥 (닫힌 고리)
     const run=roundPath([[0,.02,-.42],[0,.02,.40],[0,.30,.30],[0,.31,-.14],[0,.02,-.42]],.11,7);
     for(const x of [-.25,.25]){
       const a=run.map(([,y,z])=>[x-.022,y,z]),b=run.map(([,y,z])=>[x+.022,y,z]);
-      strip(a,b);contour(a);contour(b);
+      strip(a,b);contour(run.map(([,y,z])=>[x,y,z]));   // 다리도 두 줄 대신 가운데 한 줄
     }
     // 다리와 셸을 잇는 받침 블록
     for(const x of [-.25,.25])box(x,.31,.06,.06,.04,.24);
@@ -964,10 +969,11 @@ function caseOpening(d){
   box(d.x,.002,d.z,d.nx?.22:d.width,.014,d.nx?d.width:.22);
 }
 const heroIds = [];
+var inHero=false;   // 대표 오브젝트를 만드는 중인지(원기둥 옆면 처리에 씀)
 
 function hero(model, ...args) {
   const id=objectCount+1;
-  place(model, ...args);
+  inHero=true;place(model, ...args);inHero=false;
   heroIds.push(id);
 }
 
@@ -1011,18 +1017,19 @@ function plywoodChair(){
     for(const side of [-1,1]){
       const top=profile.map(([z,y],i)=>[side*(.405-.027*Math.exp(-i)-.022*Math.exp(i-profile.length+1)),y,z]);
       const bottom=top.map(([x,y,z])=>[x,y-.024,z]);
-      strip(top,bottom);contour(top);contour(bottom);ends.push({top,bottom});
+      strip(top,bottom);contour(top);ends.push({top,bottom});   // 합판 두께 위·아래 두 줄 → 윗면 한 줄
     }
     strip(ends[0].top,ends[1].top);strip(ends[0].bottom,ends[1].bottom);
-    for(const i of [0,profile.length-1])poly([ends[0].top[i],ends[1].top[i],ends[1].bottom[i],ends[0].bottom[i]]);
+    for(const i of [0,profile.length-1]){poly([ends[0].top[i],ends[1].top[i],ends[1].bottom[i],ends[0].bottom[i]],false);line(ends[0].top[i],ends[1].top[i]);}
     // Two load-bearing plywood cheeks, with a scalloped foot opening.
     for(const side of [-1,1]){
       const top=cubic([-.52,.065],[-.40,.44],[-.30,.61],[.07,.50]).concat(cubic([.07,.50],[.34,.48],[.45,.36],[.56,.055]).slice(1));
       const lower=top.map(([z])=>[z,.022+.15*Math.pow(Math.max(0,Math.cos((z-.025)/1.075*Math.PI)),1.8)]);
       const skins=[.408,.435].map(w=>[top,lower].map(p=>p.map(([z,y])=>[side*w,y,z])));
-      for(const [upper,base] of skins){strip(upper,base);contour(upper);contour(base);}
+      for(const [upper,base] of skins)strip(upper,base);
+      contour(skins[1][0]);contour(skins[1][1]);   // 옆판 안·밖 두 겹 → 바깥 한 겹만
       strip(skins[0][0],skins[1][0]);strip(skins[0][1],skins[1][1]);
-      for(const i of [0,top.length-1])poly([skins[0][0][i],skins[0][1][i],skins[1][1][i],skins[1][0][i]]);
+      for(const i of [0,top.length-1]){poly([skins[0][0][i],skins[0][1][i],skins[1][1][i],skins[1][0][i]],false);line(skins[1][0][i],skins[1][1][i]);}
       box(side*.437,.30,-.21,.008,.135,.019);
     }
   });
@@ -1196,7 +1203,7 @@ function buildExit(){
     line([x+a[0],2.97+a[1],front],[x+b[0],2.97+b[1],front],2);
   for(const edge of [left-.74,right+.74])line([edge,.015,z],[edge,.015,z+5],0);
   for(const dz of [1.45,2.95,4.45])line([left-.74,.015,z+dz],[right+.74,.015,z+dz],0);
-  for(const side of [-1,1]){box(x+side*2.8,0,z+3.85,1.48,.42,.82);place(plant,x+side*2.8,z+3.85,1.32);}
+  for(const side of [-1,1]){box(x+side*2.8,0,z+3.85,1.48,.42,.82);place(plant,x+side*2.8,z+3.85,1.32,.421,.38);/* 화단 상자 위에 낮은 화분을 올려 밑동까지 보이게(예전엔 화분이 상자 속에 묻혀 밑동이 없었음) */}
 }
 // 조명은 대표 가구와 같은 위계로 선을 또렷하게(tone 2.8 → 대표 가구 밝기)
 function emph(fn){return function(...args){const ei=edges.length,si=silEdges.length;fn(...args);for(let i=ei;i<edges.length;i++)edges[i][2]=2.8;for(let i=si;i<silEdges.length;i++)silEdges[i][6]=2.8;};}

@@ -22,12 +22,13 @@
      pose : 말할 때 그림(assets/images/common/jocae/<pose>.svg)
      side : 자막을 조캐 오른쪽(1) / 왼쪽(-1)에
      face : (선택) 조캐가 보는 쪽. 없으면 자막 쪽을 봄. -1이면 왼쪽을 보며 가리킴
+     atM  : (선택) 휴대폰(700px 이하) 전용 자리. 화면 가로 가운데에 오도록 잡은 곳(About·Collection)
      걸어 다니는 구간이 없어서 벽·가구를 지나갈 일이 없음. 자리만 가구와 겹치지 않게 잡으면 됨 */
   var ROOMS = {
-    'about':        { l1: 'Hej! 우리 집에 온 걸 환영해요',      pose: '11-welcome',       at: [6.45, 0, 12.7],   side: -1 },   // 소파 앞 러그
-    'ikea-ps':      { l1: '여기는 쇼룸이에요, 천천히 둘러봐요', pose: '09-present-right', at: [7.53, .45, 2.71], side: 1 },   // 의자 좌판 앞 끝 위 (가운데에 서면 앞 모서리 선이 몸 앞을 지나가서 앞 끝에)
+    'about':        { l1: 'Hej! 우리 집에 온 걸 환영해요',      pose: '11-welcome',       at: [6.45, 0, 12.7],   side: -1, atM: [5.96, 0, 12.7] },   // 소파 앞 러그
+    'ikea-ps':      { l1: '여기는 쇼룸이에요, 천천히 둘러봐요', pose: '09-present-right', at: [7.53, .45, 2.71], side: 1, atM: [6.99, .45, 2.71] },   // 의자 좌판 앞 끝 위 (가운데에 서면 앞 모서리 선이 몸 앞을 지나가서 앞 끝에)
     '3d-room':      { l1: '여기는 제 침실이에요',               pose: '13-point-up',      at: [16.25, .82, 3.05], side: 1 },   // 침대 위
-    'store-family': { l1: '여기는 패밀리 라운지예요',           pose: '01-marine',        at: [24.4, 0, 10.75], side: 1 },     // 잡지꽂이 옆, 소파 앞
+    'store-family': { l1: '여기는 패밀리 라운지예요',           pose: '01-marine',        at: [24.16, .54, 10.1], side: 1 },   // 소파 왼쪽 쿠션 위(예전엔 소파 앞에 서서 자막이 매거진 랙을 가렸음)
     'restaurant':   { l1: '배고프죠? 여기는 키친이에요',        pose: '09-present-right', at: [22.35, .77, 2.78], side: 1, face: -1 }   // 식탁 위 미트볼 쟁반 오른쪽. 음식 쪽(왼쪽)을 가리키고 자막은 오른쪽
   };
   var SIZE = .34;                    // 조캐 키(m)
@@ -153,10 +154,11 @@
   var frozen = null;     // 디버그: 멈춘 시간
   function tick(now, c) {
     var C = state.C, T = frozen != null ? frozen : (now - state.t0) / 1000;
+    var AT = (innerWidth <= 700 && C.atM) || C.at;   // 휴대폰은 전용 자리가 있으면 그곳
     cp.style.opacity = 0;   // 미니맵 체크포인트 '푱' 효과는 뺌 — 조캐·자막과 겹쳐 어지러움. 미니맵은 원래 모습 그대로
 
     // ② 그 자리에서 뿅: 납작했다가 위로 쭉 늘며 솟고(넘쳤다 돌아옴), 마지막에 살짝 통 튐
-    var p = C.at.slice(), h = SIZE, sx = 1, alpha = 1, k = seg(T, .05, .05 + POP);
+    var p = AT.slice(), h = SIZE, sx = 1, alpha = 1, k = seg(T, .05, .05 + POP);
     if (k <= 0) { FIG = null; sub.style.opacity = 0; return; }
     var g = eob(k);
     h = SIZE * Math.max(.02, g); sx = 1 + .35 * (1 - k) * (1 - k) - .12 * Math.sin(k * Math.PI);
@@ -170,10 +172,11 @@
       h *= 1 - eio(seg(e, .35, 1)); sx *= 1 + .3 * seg(e, .35, 1);
       if (exitT > SC_EXIT + .05) { FIG = null; sub.style.opacity = 0; finish(); return; }
     }
-    FIG = { p: p, sprite: C.pose, flip: C.face || (C.side > 0 ? 1 : -1), tilt: tilt, alpha: alpha, h: h, sx: sx, level: 1 };   // 원본 포즈는 오른쪽을 봄 → 자막 쪽을 보게
+    var SIDE = C.side;
+    FIG = { p: p, sprite: C.pose, flip: C.face || (SIDE > 0 ? 1 : -1), tilt: tilt, alpha: alpha, h: h, sx: sx, level: 1 };   // 원본 포즈는 오른쪽을 봄 → 자막 쪽을 보게
 
     // ③ 조캐 옆 두 줄 자막 (설명은 타자 치듯, 빠르게). 조캐 머리 옆에 붙음
-    var head = project([C.at[0], C.at[1] + SIZE * .93, C.at[2]], c), foot = project(C.at, c);
+    var head = project([AT[0], AT[1] + SIZE * .93, AT[2]], c), foot = project(AT, c);
     var t2 = T - (.05 + POP), kk = exitT != null ? 1 - seg(exitT, 0, .15) : eo(seg(t2, 0, .2)), TX = DESC[state.id];
     sub.querySelector('b').textContent = C.l1;
     var n = exitT != null ? TX.length : Math.floor(TX.length * seg(t2, .1, .7));
@@ -181,11 +184,27 @@
     sub.querySelector('i').style.opacity = (n < TX.length || Math.floor(t2 * 2.2) % 2) && exitT == null ? 1 : 0;
     if (head && foot && t2 > 0) {
       var figW = (foot[1] - head[1]) * .75, sw = sub.offsetWidth, gap = 26;   // 자막(뒤 그림자 포함)이 조캐 팔·몸을 덮지 않게 넉넉히 띄움
-      var left = C.side > 0 ? head[0] + figW * .55 + gap : head[0] - figW * .55 - gap - sw;
+      if (innerWidth <= 700) {   // 휴대폰: 옆자리가 좁아 인사 한 줄만 조캐 머리 위 가운데에
+        var ml = Math.max(12, Math.min(innerWidth - sw - 12, head[0] - sw / 2));
+        sub.style.left = ml + 'px'; sub.style.top = (head[1] - sub.offsetHeight - 12) + 'px';
+        sub.style.textAlign = 'center';
+        sub.style.transform = 'translateY(' + ((1 - kk) * 6) + 'px)';
+      } else {
+      // PC: 오른쪽 자막이 미니맵에 닿으면 미니맵 앞에서 줄바꿈(자막은 조캐 옆 그대로)
+      var mm = document.getElementById('minimap'), wrapW = 0;
+      if (innerWidth > 700 && SIDE > 0 && mm) {
+        var mr = mm.getBoundingClientRect(), x0 = head[0] + figW * .55 + gap, room = mr.left - 16 - x0;
+        if (state.fullW == null) { sub.style.whiteSpace = 'nowrap'; sub.style.maxWidth = ''; var sp = sub.querySelector('span'), keep = sp.textContent; sp.textContent = TX; state.fullW = sub.offsetWidth; sp.textContent = keep; }
+        if (x0 + state.fullW > mr.left - 16 && head[1] + 60 > mr.top) wrapW = Math.max(150, room);
+      }
+      sub.style.whiteSpace = wrapW ? 'normal' : ''; sub.style.maxWidth = wrapW ? wrapW + 'px' : ''; sub.style.wordBreak = wrapW ? 'keep-all' : '';
+      sw = sub.offsetWidth;
+      var left = SIDE > 0 ? head[0] + figW * .55 + gap : head[0] - figW * .55 - gap - sw;
       left = Math.max(12, Math.min(innerWidth - sw - 12, left));
       sub.style.left = left + 'px'; sub.style.top = (head[1] - 2) + 'px';
-      sub.style.textAlign = C.side > 0 ? 'left' : 'right';
-      sub.style.transform = 'translateX(' + ((1 - kk) * -8 * C.side) + 'px)';
+      sub.style.textAlign = SIDE > 0 ? 'left' : 'right';
+      sub.style.transform = 'translateX(' + ((1 - kk) * -8 * SIDE) + 'px)';
+      }
       sub.style.opacity = kk;
     } else sub.style.opacity = 0;
   }
@@ -225,20 +244,25 @@
     if (pending) { if (e.type === 'wheel' || wantsNext(e)) { e.preventDefault(); e.stopImmediatePropagation(); } return; }   // 사라지는 0.25초 동안 들어온 스크롤은 흘려보냄
     if (!state || state.done || !atRoom()) return;
     if (e.type === 'keydown' && e.repeat) return;
-    if (!wantsNext(e)) { if ((e.type === 'wheel' && e.deltaY < 0) || e.key === 'ArrowUp' || e.key === 'ArrowLeft') stop(); return; }
+    if (!wantsNext(e)) return;   // 위로 스크롤: 여기서 지우지 않음. 이전 방으로 실제로 옮겨 갈 때 check() 가 숨김(첫 방 About 에선 갈 곳이 없어 조캐가 그대로 남음)
     if (state.exitAt != null) return;
     e.preventDefault(); e.stopImmediatePropagation();
     var T = (performance.now() - state.t0) / 1000;
     if (T < .05 + POP) { stop(); try { cueDone = true; } catch (er) {} step(1); return; }   // 아직 다 안 나왔으면 기다리지 않고 바로 이동
     state.exitAt = T;
     try { cueDone = true; schedule(); } catch (er) {}   // 첫 화면 마우스 아이콘은 스크롤하는 순간 바로 사라지게
-    pending = setTimeout(function () { pending = 0; if (typeof step === 'function') step(1); }, SC_EXIT * 1000);
+    var leaving = state.id;
+    pending = setTimeout(function () {
+      pending = 0; if (typeof step === 'function') step(1);
+      // 방이 실제로 안 바뀌었으면(이동이 막힌 순간 등) 조캐를 다시 불러냄 → 조캐만 사라진 채 남지 않게
+      setTimeout(function () { if (state && state.done && state.id === leaving && atRoom() && rooms[index].id === leaving) play(leaving); }, 700);
+    }, SC_EXIT * 1000);
   }
 
   // 지금 방 앞에 서 있는지(걷는 중·상세화면·인트로·스플래시가 아님)
   function atRoom() {
     try {
-      return !off && innerWidth > 700 && !approach && !busy && !dialog.open && !waitingSplash && index < rooms.length && !caption.hidden &&
+      return !off && !approach && !busy && !dialog.open && !waitingSplash && index < rooms.length && !caption.hidden &&
         !document.getElementById('intro') && !document.getElementById('fp-splash') &&
         !document.documentElement.classList.contains('splash-active');
     } catch (e) { return false; }
