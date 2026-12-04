@@ -266,6 +266,22 @@ cv.addEventListener('pointermove', e => { if (e.buttons || ptTw) { if (ptHover) 
     ptTw = true; const step = () => { const k = Math.min(1, (performance.now() - t0) / T), s = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
       cam.position.lerpVectors(from, to, s); cam.position.y = 1.6; yaw = y0 + (y1 - y0) * s; pitch = p0 + (-0.08 - p0) * s; if (k < 1) requestAnimationFrame(step); else ptTw = null; }; step(); }); }
 
+// ── 로드뷰식 이동: 바닥에 마우스를 올리면 동그란 표시가 따라오고, 누르면 그 자리로 부드럽게 이동 (방 이동 표시·가구·편집 중에는 기존 동작이 먼저)
+const RV = new THREE.Group(); { const m1 = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .95, depthWrite: false }), m2 = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .22, depthWrite: false }), r1 = new THREE.Mesh(new THREE.RingGeometry(.16, .195, 48), m1), r2 = new THREE.Mesh(new THREE.CircleGeometry(.16, 48), m2); r1.rotation.x = r2.rotation.x = -Math.PI / 2; RV.add(r2, r1); RV.renderOrder = 6; RV.visible = false; for (const c of RV.children) c.raycast = () => {}; scene.add(RV); }
+const rvRay = new THREE.Raycaster(), rvP = new THREE.Vector3();
+function rvPick(e) { if (editOn || top || fly || ptTw || ptHover || stipKey) return null; rvRay.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1), cam); if (!rvRay.ray.intersectPlane(ptPl, rvP)) return null;
+  const L = rvP.distanceTo(cam.position); if (L > 8 || Math.hypot(rvP.x - cam.position.x, rvP.z - cam.position.z) < .45) return null;
+  rvRay.far = L - .1; if (rvRay.intersectObjects(solids, false).length) return null; rvRay.far = Infinity; if (pick(e)) return null;      // 바닥까지 가는 길에 벽·가구가 있으면 안 잡음
+  const d = new THREE.Vector3(rvP.x - cam.position.x, 0, rvP.z - cam.position.z), D = d.length(); d.normalize(); if (blocked(cam.position, d, D)) return null;      // 가는 길이 막히면 안 잡음
+  return rvP.clone(); }
+function rvShow(p) { RV.visible = !!p; if (p) RV.position.set(p.x, .012, p.z); }
+cv.addEventListener('pointerleave', () => rvShow(null));
+cv.addEventListener('pointermove', e => { if (e.buttons || e.pointerType !== 'mouse') { rvShow(null); return; } rvShow(rvPick(e)); });
+{ let dn = null; cv.addEventListener('pointerdown', e => { dn = [e.clientX, e.clientY, performance.now()]; });
+  cv.addEventListener('pointerup', e => { if (!dn) return; const mv = Math.hypot(e.clientX - dn[0], e.clientY - dn[1]), quick = performance.now() - dn[2] < 400; dn = null; if (mv > 5 || !quick) return;
+    const f = rvPick(e); if (!f) return; rvShow(null); const from = cam.position.clone(), to = new THREE.Vector3(f.x, 1.6, f.z), t0 = performance.now(), T = Math.min(1100, 450 + from.distanceTo(to) * 160);      /* 바닥을 누르면 그 자리로 (보는 방향은 그대로) */
+    ptTw = true; const step = () => { const k = Math.min(1, (performance.now() - t0) / T), s2 = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2; cam.position.lerpVectors(from, to, s2); cam.position.y = 1.6; if (k < 1) requestAnimationFrame(step); else ptTw = null; }; step(); }); }
+
 // ── 무거운 가구 단순화: 삼각형이 너무 많은 모델(예: 공기청정기 테이블 28만 개)을 모양은 거의 그대로 두고 30%로 줄임 → 렉 감소
 let MOS = null; const SIMP = new WeakSet();
 import('../../../assets/models/rooms/15/lib/meshopt_simplifier.js').then(async m => { await m.MeshoptSimplifier.ready; MOS = m.MeshoptSimplifier; simplifyHeavy(); }).catch(e => console.warn('simplifier', e));

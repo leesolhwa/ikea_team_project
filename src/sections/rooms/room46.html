@@ -208,12 +208,23 @@ function pickPortal(ev) { if (FLY) return null; ms.set(ev.clientX / innerWidth *
   const h = rc.intersectObjects(PORT, false)[0]; if (!h || h.distance > 14) return null;
   const o = camera.position.clone(), dir = rc.ray.direction.clone(); if (blocked(o, dir, h.distance - .15)) return null;      // 벽 너머 문은 안 잡음
   return sideRoom(h.object.userData.d) ? h.object : null; }
-cv.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && !drag) { const c = e; hover(pickPortal(c), c); hoverProd(HOV ? null : pickProd(c), c); } else if (drag) hoverProd(null); });
-let downAt = null; cv.addEventListener('pointerdown', e => { downAt = [e.clientX, e.clientY, performance.now()]; });
-cv.addEventListener('pointerup', e => { if (!downAt) return; const moved = Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]), quick = performance.now() - downAt[2] < 400; downAt = null;
+/* 로드뷰식 이동: 바닥에 마우스를 올리면 동그란 표시가 따라오고, 누르면 그 자리로 부드럽게 이동 (문·가구 위에서는 기존 동작이 먼저) */
+const RV = new THREE.Group(); { const m1 = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .95, depthWrite: false }), m2 = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .22, depthWrite: false }), r1 = new THREE.Mesh(new THREE.RingGeometry(.16, .195, 48), m1), r2 = new THREE.Mesh(new THREE.CircleGeometry(.16, 48), m2); r1.rotation.x = r2.rotation.x = -Math.PI / 2; RV.add(r2, r1); RV.renderOrder = 6; RV.visible = false; for (const c of RV.children) c.raycast = () => {}; scene.add(RV); }
+const rvPl = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), rvP = new THREE.Vector3();
+function rvPick(ev) { if (FLY || WALK) return null; ms.set(ev.clientX / innerWidth * 2 - 1, -ev.clientY / innerHeight * 2 + 1); rc.setFromCamera(ms, camera); if (!rc.ray.intersectPlane(rvPl, rvP)) return null;
+  const L = rvP.distanceTo(camera.position); if (L > 8 || Math.hypot(rvP.x - pos.x, rvP.z - pos.z) < .45) return null; if (blocked(camera.position, rc.ray.direction, L - .1)) return null;      // 바닥까지 가는 길에 벽·가구가 있으면 안 잡음
+  const d = new THREE.Vector3(rvP.x - pos.x, 0, rvP.z - pos.z), D = d.length(); d.normalize(); for (const h of [.35, .9, 1.4]) { const o = new THREE.Vector3(pos.x, h, pos.z); if (blocked(o, d, D + .25) || blocked(o, d, D + .25, GRID2)) return null; }      // 가는 길이 막히면 안 잡음
+  return rvP.clone(); }
+const rvFlat = q => { const P = q && PRODS.find(x => x.o === q); return !!P && P.box.max.y - P.box.min.y < .05 && P.box.max.y < .06; };      /* 러그처럼 바닥에 깔린 납작한 제품은 바닥으로 봄 */
+function rvShow(p, onRug) { RV.visible = !!p; cv.style.cursor = p ? 'pointer' : cv.style.cursor; if (p) RV.position.set(p.x, onRug ? .045 : .012, p.z); }      /* 러그 위에서는 러그 위로 띄움 */
+cv.addEventListener('pointerleave', () => rvShow(null));
+cv.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && !drag) { const c = e; hover(pickPortal(c), c); hoverProd(HOV ? null : pickProd(c), c); { const pq = pickProd(c), fl = rvFlat(pq), fp = HOV || (pq && !fl) ? null : rvPick(c); if (fl && fp) hoverProd(null); rvShow(fp, fl); }      /* 이동할 수 있는 러그 위에서는 제품 카드 대신 이동 표시만 */ } else if (drag) { hoverProd(null); rvShow(null); } });
+let downAt = null; cv.addEventListener('pointerdown', e => { downAt = [e.clientX, e.clientY, e.timeStamp]; });      /* 누른 시간은 이벤트가 생긴 시각으로 잼(화면이 버벅여도 짧은 클릭으로 인식) */
+cv.addEventListener('pointerup', e => { if (!downAt) return; const moved = Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]), quick = e.timeStamp - downAt[2] < 400; downAt = null;
   if (moved > 6 || !quick) return; const p = pickPortal(e); if (p) { walkTo(p.userData.d, sideRoom(p.userData.d)); return; }
-  const q = e.pointerType === 'mouse' ? pickProd(e, true) : null; if (q === EGGO) { openEgg(); return; }      // 조케: 서연님 이스터에그 화면을 방 위에 바로 띄움
-  if (q) { const P = infoOf(q), u = P.url || (/^\d{8}$/.test(P.no || '') ? 'https://www.ikea.com/kr/ko/search/?q=' + P.no : ''); if (u) window.open(u, '_blank', 'noopener'); } });      // 이케아 제품이 아닌 것(자체제작 TV)은 열지 않음      // 제품 페이지로 바로      // 짧게 누르면(끌지 않고) 그 문으로
+  let q = e.pointerType === 'mouse' ? pickProd(e, true) : null; if (rvFlat(q) && rvPick(e)) q = null; if (q && q === EGGO) { openEgg(); return; }      // 조케: 서연님 이스터에그 화면을 방 위에 바로 띄움
+  if (q) { const P = infoOf(q), u = P.url || (/^\d{8}$/.test(P.no || '') ? 'https://www.ikea.com/kr/ko/search/?q=' + P.no : ''); if (u) window.open(u, '_blank', 'noopener'); return; }
+  const f = rvPick(e); if (f) { rvShow(null); goPath([pos.clone(), new THREE.Vector3(f.x, EYE, f.z)], [f.x, f.z, yaw]); } });      /* 바닥을 누르면 그 자리로 (보는 방향은 그대로) */      // 이케아 제품이 아닌 것(자체제작 TV)은 열지 않음      // 제품 페이지로 바로      // 짧게 누르면(끌지 않고) 그 문으로
 function stepPortals(dt) { for (const p of PORT) { const want = p === HOV ? 1 : 0, u = p.userData; u.a += (want - u.a) * Math.min(1, dt * 10); const sr = sideRoom(u.d), noFace = !sr || sr[0] === '주방'; p.material.opacity = noFace ? 0 : u.a * .22; u.edge.material.opacity = noFace ? 0 : u.a * .8; /* '주방으로 가기'는 면 없이 글자만 */  } }
 // ---- 미니맵 (오른쪽 아래): 집을 위에서 한 번 찍어 두고, 내 자리·보는 방향을 그 위에 그림. 방 이름·지도를 누르면 그리로 이동
 /* 화면 크기에 맞춘 배율 — 창 높이 950·너비 1690(1080 모니터의 브라우저 창)일 때 1, 70%~130% 사이 */ const uiScale = () => Math.max(.7, Math.min(1.3, innerHeight / 950, innerWidth / 1690)); let UI = uiScale(); const setUI = () => { UI = uiScale(); document.documentElement.style.setProperty('--ui', UI.toFixed(3)); }; setUI(); addEventListener('resize', setUI);
