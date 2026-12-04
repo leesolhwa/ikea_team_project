@@ -115,14 +115,14 @@ part(HQ ? 'shell_hq' : 'shell', g => { SHELL = g.scene; addPart(g); setTimeout(f
 });
 // ---- 안방 액자 그림: 선반 위 액자 2개는 그림 5장 중 들어올 때마다 무작위, 침대 옆 캔버스는 달 그림
 { const IMG = '../../../assets/images/rooms/46/', TL = new THREE.TextureLoader();
-  const hang = (file, x, nx, y0, y1, z0, z1, edge, mat) => TL.load(IMG + file, t => { const w = z1 - z0 - edge * 2, h = y1 - y0 - edge * 2, cw = 512, ch = Math.round(512 * h / w), c = document.createElement('canvas'); c.width = cw; c.height = ch;
-    const g = c.getContext('2d'), im = t.image; g.fillStyle = '#f4f2ee'; g.fillRect(0, 0, cw, ch);
+  const hang = (file, x, nx, y0, y1, z0, z1, edge, mat, bg = '#f4f2ee', cw = 512) => TL.load(IMG + file, t => { const w = z1 - z0 - edge * 2, h = y1 - y0 - edge * 2, ch = Math.round(cw * h / w), c = document.createElement('canvas'); c.width = cw; c.height = ch;
+    const g = c.getContext('2d'), im = t.image; g.fillStyle = bg; g.fillRect(0, 0, cw, ch);
     const k = mat ? Math.min(cw * (1 - mat) / im.width, ch * (1 - mat) / im.height) : Math.max(cw / im.width, ch / im.height);      // 액자: 종이 여백 두고 통째로 / 캔버스: 꽉 채움
     g.drawImage(im, (cw - im.width * k) / 2, (ch - im.height * k) / 2, im.width * k, im.height * k);
     const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8;
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tx, color: 0xd9d4cb })); m.position.set(x + nx * .003, (y0 + y1) / 2, (z0 + z1) / 2); m.rotation.y = nx * Math.PI / 2; m.name = '액자그림'; scene.add(m); });
   const pool = [1, 2, 3, 4, 5].sort(() => Math.random() - .5);
-  hang('art_' + pool[0] + '.jpg', 13.292, 1, 1.862, 2.402, 8.626, 9.064, .022, .08);      // 선반 위 큰 액자
+  hang('poster_jocae.jpg', 13.292, 1, 1.862, 2.402, 8.626, 9.064, .022, .0001, '#0b0b0c', 1400);      // 선반 위 큰 액자(피스크보 40x50): 조캐 포스터 — 원본을 자르거나 늘리지 않고 비율 그대로 맞춤, 남는 양옆은 포스터 배경과 같은 검은색, 고화질(가로 1400)
   hang('art_' + pool[1] + '.jpg', 13.290, 1, 1.858, 2.190, 8.243, 8.485, .016, .08);      // 선반 위 작은 액자
   hang('art_moon.jpg', 18.475, -1, 1.043, 1.745, 5.579, 6.081, 0, 0); }                    // 침대 옆 벽 캔버스
 // ================= 방 둘러보기 (basement.studio 느낌) =================
@@ -384,6 +384,12 @@ function setupExtras() { scene.updateMatrixWorld(true);
     // 손잡이는 달지 않음 (사용자가 준 참고 사진: 손잡이 없이 문 두 짝이 앞면 전체를 덮는 깔끔한 흰 장). 원래 있던 손잡이는 새 문 안에 들어가 안 보임
     scene.add(G); }
   const tm = scene.getObjectByName('방_IK_D139'); if (tm) tm.material = new THREE.MeshBasicMaterial({ color: 0xc9d2d4, side: THREE.DoubleSide });      // 중문 옆 긴 거울: 반사를 안 쓸 때는 고른 거울색으로
+  { const o = scene.getObjectByName('방_IK_D145'); if (o) { const g0 = o.geometry, P0 = g0.attributes.position, I0 = g0.index, keep = [], out = [], a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3(), ctr = new THREE.Vector3();      // 빗셰 노트북스탠드 윗판: 흰 판으로 구워진 유리판(위·아래 면)과 유리 옆면의 검은 자국만 골라 숨김. 유리 받침 동그라미는 제품에 있는 것이라 그대로 둠
+    for (let t = 0; t < I0.count; t += 3) { const i0 = I0.getX(t), i1 = I0.getX(t + 1), i2 = I0.getX(t + 2); a.fromBufferAttribute(P0, i0).applyMatrix4(o.matrixWorld); b.fromBufferAttribute(P0, i1).applyMatrix4(o.matrixWorld); c.fromBufferAttribute(P0, i2).applyMatrix4(o.matrixWorld); ctr.copy(a).add(b).add(c).multiplyScalar(1 / 3); n.subVectors(b, a).cross(c.clone().sub(a)); const ar = n.length() / 2; n.normalize();
+      const inTop = ctr.x > 10.409 && ctr.x < 10.923 && ctr.z > 4.6205 && ctr.z < 4.9355, plate = inTop && Math.abs(n.y) > .9 && ar > .008 && ctr.y > .676 && ctr.y < .688, edge = Math.abs(n.y) < .3 && ctr.y > .677 && ctr.y < .6855 && ctr.x > 10.405 && ctr.x < 10.927 && ctr.z > 4.617 && ctr.z < 4.939;
+      ((plate || edge) ? out : keep).push(i0, i1, i2); }
+    if (out.length) { const g2 = g0.clone(); g2.setIndex(out); g0.setIndex(keep); const m = new THREE.Mesh(g2, o.material); m.matrixAutoUpdate = false; m.matrix.copy(o.matrixWorld); m.visible = false; scene.add(m); }
+    const g = new THREE.Mesh(new THREE.PlaneGeometry(.514, .315), new THREE.MeshBasicMaterial({ color: 0xdfe9ea, transparent: true, opacity: .2, depthWrite: false, side: THREE.DoubleSide })); g.rotation.x = -Math.PI / 2; g.position.set(10.666, .684, 4.778); g.material.name = '웹_유리'; g.renderOrder = 2; g.raycast = () => {}; scene.add(g); } }      //   틀 안쪽에 유리 한 장만 깔끔하게 얹음 (실제 제품은 흰 틀 + 유리 윗판)
   for (const gl of GLASS) { const o = scene.getObjectByName(gl.mesh); if (!o) continue; const m = splitByBox(o, gl.box); if (!m) continue; m.material = new THREE.MeshBasicMaterial({ color: gl.color, transparent: true, opacity: gl.opacity, depthWrite: false, side: THREE.DoubleSide }); m.material.name = '웹_유리'; m.renderOrder = 2; m.raycast = () => {};
     if (FX && gl.reflect) { const bb = new THREE.Box3().setFromObject(m), sz = bb.getSize(new THREE.Vector3()), ctr = bb.getCenter(new THREE.Vector3()), ax = sz.x < sz.z ? 'x' : 'z', ot = ax === 'x' ? 'z' : 'x';      // 유리에 옅게 비침 (양쪽 면)
       for (const sg of [1, -1]) { const N = new THREE.Vector3(); N[ax] = sg; const r = new Reflector(new THREE.PlaneGeometry(sz[ot], sz.y), { textureWidth: FXS || 512, textureHeight: FXS || 512, multisample: 0 }); r.position.copy(ctr); r.position[ax] += sg * (sz[ax] / 2 + .004); r.lookAt(r.position.clone().add(N));
