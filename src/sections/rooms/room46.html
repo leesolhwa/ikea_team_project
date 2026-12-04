@@ -493,10 +493,12 @@ function setupExtras() { scene.updateMatrixWorld(true);
             if (l1 < e || l2 < e || l3 < e) continue; y = l1 * ay + l2 * by + l3 * cy; }
           if (y > HM[q]) HM[q] = y; } }
       const R = .035, OF = []; for (let a = 0; a < 12; a++) { const r = a < 4 ? R * .45 : R, an = a * 2.399; OF.push([Math.cos(an) * r, Math.sin(an) * r]); } OF.push([0, 0]);
+      const NY = new Float32Array(nV), NC = new Float32Array(nV), e1 = new THREE.Vector3(), e2 = new THREE.Vector3();      // 점마다 붙은 면들이 얼마나 위를 보는지(뒤집힌 면도 같게 봄): 옆면은 더 어둡게 해서 위·옆 명암을 키움
+      for (let t = 0; t < nT; t++) { const [i, j, k] = vi(t); e1.set(W[j * 3] - W[i * 3], W[j * 3 + 1] - W[i * 3 + 1], W[j * 3 + 2] - W[i * 3 + 2]); e2.set(W[k * 3] - W[i * 3], W[k * 3 + 1] - W[i * 3 + 1], W[k * 3 + 2] - W[i * 3 + 2]); e1.cross(e2); const l = e1.length(); if (l < 1e-12) continue; const ny = Math.abs(e1.y / l); for (const q of [i, j, k]) { NY[q] += ny; NC[q]++; } }
       const H = Math.max(.05, y1 - y0);
       for (let k = 0; k < nV; k++) { if (!used[k]) continue; const x = W[k * 3], y = W[k * 3 + 1], z = W[k * 3 + 2]; let cov = 0;
         for (const [dx, dz] of OF) { const gx = Math.round((x + dx - x0) / cs), gz = Math.round((z + dz - z0) / cs); if (gx < 0 || gz < 0 || gx >= nx || gz >= nz) continue; const gap = HM[gx * nz + gz] - y; if (gap > .03) cov += 1 - .45 * Math.min(1, gap / .6); }      // 가까이 덮일수록 진하게, 멀리 덮이면 옅게
-        cov /= OF.length; const t = (y - y0) / H, f = (1 - .5 * cov) * (.78 + .22 * Math.min(1, t * 1.25));
+        cov /= OF.length; const t = (y - y0) / H, f = (1 - .62 * cov) * (.66 + .34 * Math.min(1, t * 1.2)) * (NC[k] ? .86 + .14 * (NY[k] / NC[k]) : 1);
         C.setXYZ(k, C.getX(k) * f, C.getY(k) * f, C.getZ(k) * f); }
       C.needsUpdate = true; };
     for (const nm of ['D148', 'D119', 'D120', 'D116', 'D158', 'D161', 'D162']) { const o = scene.getObjectByName('방_IK_' + nm); if (o && o.geometry && o.material && o.material.vertexColors) { try { SHADE(o); } catch (e) { console.warn('음영 넣기 실패', nm, e); } } } }
