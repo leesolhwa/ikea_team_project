@@ -27,7 +27,7 @@
     'about':        { l1: 'Hej! 우리 집에 온 걸 환영해요',      pose: '11-welcome',       at: [6.45, 0, 12.7],   side: -1 },   // 소파 앞 러그
     'ikea-ps':      { l1: '여기는 쇼룸이에요, 천천히 둘러봐요', pose: '09-present-right', at: [7.53, .45, 2.71], side: 1 },   // 의자 좌판 앞 끝 위 (가운데에 서면 앞 모서리 선이 몸 앞을 지나가서 앞 끝에)
     '3d-room':      { l1: '여기는 제 침실이에요',               pose: '13-point-up',      at: [16.25, .82, 3.05], side: 1 },   // 침대 위
-    'store-family': { l1: '여기는 패밀리 라운지예요',           pose: '01-marine',        at: [24.4, 0, 10.75], side: 1 },     // 잡지꽂이 옆, 소파 앞
+    'store-family': { l1: '여기는 패밀리 라운지예요',           pose: '01-marine',        at: [24.16, .54, 10.1], side: 1 },   // 소파 왼쪽 쿠션 위(예전엔 소파 앞에 서서 자막이 매거진 랙을 가렸음)
     'restaurant':   { l1: '배고프죠? 여기는 키친이에요',        pose: '09-present-right', at: [22.35, .77, 2.78], side: 1, face: -1 }   // 식탁 위 미트볼 쟁반 오른쪽. 음식 쪽(왼쪽)을 가리키고 자막은 오른쪽
   };
   var SIZE = .34;                    // 조캐 키(m)
@@ -180,12 +180,19 @@
     sub.querySelector('span').textContent = TX.slice(0, n);
     sub.querySelector('i').style.opacity = (n < TX.length || Math.floor(t2 * 2.2) % 2) && exitT == null ? 1 : 0;
     if (head && foot && t2 > 0) {
-      var figW = (foot[1] - head[1]) * .75, sw = sub.offsetWidth, gap = 26;   // 자막(뒤 그림자 포함)이 조캐 팔·몸을 덮지 않게 넉넉히 띄움
-      var left = C.side > 0 ? head[0] + figW * .55 + gap : head[0] - figW * .55 - gap - sw;
-      left = Math.max(12, Math.min(innerWidth - sw - 12, left));
-      sub.style.left = left + 'px'; sub.style.top = (head[1] - 2) + 'px';
-      sub.style.textAlign = C.side > 0 ? 'left' : 'right';
-      sub.style.transform = 'translateX(' + ((1 - kk) * -8 * C.side) + 'px)';
+      var figW = (foot[1] - head[1]) * .75, gap = 26;   // 자막(뒤 그림자 포함)이 조캐 팔·몸을 덮지 않게 넉넉히 띄움
+      // 자막 폭은 다 타이핑된 뒤의 폭으로 잡음(타이핑 중에 늘어나며 미니맵을 침범하지 않게)
+      var span = sub.querySelector('span'), cur = span.textContent; span.textContent = TX; var sw = sub.offsetWidth, sh = sub.offsetHeight; span.textContent = cur;
+      var side = C.side, top = head[1] - 2;
+      var place = function (sd) { return Math.max(12, Math.min(innerWidth - sw - 12, sd > 0 ? head[0] + figW * .55 + gap : head[0] - figW * .55 - gap - sw)); };
+      var left = place(side);
+      // 미니맵 침범 금지: 겹치면 조캐 반대쪽으로 옮기고, 그래도 겹치면 미니맵 왼쪽 끝 앞에서 멈춤
+      var mm = document.getElementById('minimap'), m = mm ? mm.getBoundingClientRect() : null;   // 미니맵 테두리 상자
+      var hits = function (l) { return m && m.width > 0 && l + sw > m.left - 16 && l < m.right + 16 && top + sh > m.top - 12 && top < m.bottom + 12; };
+      if (hits(left)) { var l2 = place(-side); if (!hits(l2)) { left = l2; side = -side; } else left = Math.max(12, m.left - 16 - sw); }
+      sub.style.left = left + 'px'; sub.style.top = top + 'px';
+      sub.style.textAlign = side > 0 ? 'left' : 'right';
+      sub.style.transform = 'translateX(' + ((1 - kk) * -8 * side) + 'px)';
       sub.style.opacity = kk;
     } else sub.style.opacity = 0;
   }
