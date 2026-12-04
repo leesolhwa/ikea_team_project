@@ -328,7 +328,7 @@ R.setAnimationLoop(() => {
       for (const ax of ['x', 'z']) { const d1 = new THREE.Vector3(ax === 'x' ? Math.sign(dir.x) : 0, 0, ax === 'z' ? Math.sign(dir.z) : 0); const m = dir[ax] * sp; if (m && !blocked(cam.position, d1, Math.abs(m)) && !hitBox(ax === 'x' ? cam.position.x + m : cam.position.x, ax === 'z' ? cam.position.z + m : cam.position.z)) cam.position[ax] += m; } }
     if (!fly) cam.position.y = 1.6;
   }
-  if (BK.furn.length) { const gn = Object.keys(GROUPS).length; if (gn !== BK.gn) { BK.gn = gn; bkApply(); } }      /* 새로 불러온 가구는 그리기 전에 구운 것과 겹치는 부분을 숨김 */
+  if (BK.furn.length) { const gn = Object.keys(GROUPS).length; if (gn !== BK.gn) { BK.gn = gn; bkApply(); try { origShade(); } catch (e) { console.warn('음영 넣기 실패', e); } try { slattisLcd(); } catch (e) { console.warn('시계 화면 넣기 실패', e); } try { solvLamp(); } catch (e) { console.warn('솔빈덴 모양 넣기 실패', e); } } }      /* 새로 불러온 가구는 그리기 전에 구운 것과 겹치는 부분을 숨김 */
   cam.rotation.set(pitch, yaw, 0, 'YXZ'); R.render(scene, cam); outlineRender(); drawMap(); prTune();
 });
 
@@ -520,7 +520,7 @@ function bkApply() {
   for (const b of BK.furn) {      /* 가구를 옮겼으면 그 묶음은 구운 걸 끄고 원래 가구를 보여줌 */
     const ok = on && b.items.every(bkGroupOk);
     b.obj.visible = ok;
-    for (const it of b.items) { const ms = bkMeshes(it.key); if (it.metal === undefined && ms.length) it.metal = (o2 => o2.includes(it.key) || o2.includes((GROUPS[it.key] || { userData: {} }).userData.no))(window.__bkOrig || (window.__bkV4 ? [] : ['세탁기', '세면대', 'METOD냉장고', '90508914', '70609985', '90465735'])) || bkIsMetal(ms, it.ids);      /* 세탁기: 구우면 때 낀 것처럼 탁해서 원래 재질로 · 니사포르스 트롤리(90465735): 구우면 흰 선반에 금속 줄무늬·검은 테두리가 생겨 원래 모델로 */ const hid = ok && !it.skip && !it.metal; if (it.metal && !it.mfx) { it.mfx = 1; try { for (const id of it.ids) { const o = ms[+id.split('#')[1]]; if (!o || !o.material || Array.isArray(o.material) || o.userData.isRefl) continue; const m = o.material = o.material.clone(); m.polygonOffset = true; m.polygonOffsetFactor = -3; m.polygonOffsetUnits = -12; m.needsUpdate = true;      /* 구운 면과 겹쳐 깜빡이지 않게 앞으로 */ if (m.metalness > 0.5) { smoothGeo(o); m.envMap = studioEnv(); METALS.push(m); m.envMapIntensity = 1.0; m.roughness = Math.min(Math.max(m.roughness, 0.1), 0.22); if (m.roughnessMap) { m.roughnessMap = null; m.roughness = 0.16; } m.normalMap = null; if (m.map) m.map.anisotropy = 8; m.needsUpdate = true; } } } catch (e) {} }      /* 쇠 재질: 방 모습이 또렷하게 비치게 */ for (const id of it.ids) { const k = +id.split('#')[1]; if (ms[k] && !ms[k].userData.isRefl) { ms[k].visible = !hid; ms[k].userData.bkHid = hid; } } }      /* 굽다가 검게 나온 가구(skip)는 원래 가구로 보여줌 */
+    for (const it of b.items) { const ms = bkMeshes(it.key); if (it.metal === undefined && ms.length) it.metal = (o2 => o2.includes(it.key) || o2.includes((GROUPS[it.key] || { userData: {} }).userData.no))(window.__bkOrig || (window.__bkV4 ? [] : ['세탁기', '세면대', 'METOD냉장고', '90508914', '70609985', '90465735', '10619336'])) || bkIsMetal(ms, it.ids);      /* 세탁기: 구우면 때 낀 것처럼 탁해서 원래 재질로 · 니사포르스 트롤리(90465735): 구우면 흰 선반에 금속 줄무늬·검은 테두리가 생겨 원래 모델로 */ const hid = ok && !it.skip && !it.metal; if (it.metal && !it.mfx) { it.mfx = 1; try { for (const id of it.ids) { const o = ms[+id.split('#')[1]]; if (!o || !o.material || Array.isArray(o.material) || o.userData.isRefl) continue; const m = o.material = o.material.clone(); m.polygonOffset = true; m.polygonOffsetFactor = -3; m.polygonOffsetUnits = -12; m.needsUpdate = true;      /* 구운 면과 겹쳐 깜빡이지 않게 앞으로 */ if (m.metalness > 0.5) { smoothGeo(o); m.envMap = studioEnv(); METALS.push(m); m.envMapIntensity = 1.0; m.roughness = Math.min(Math.max(m.roughness, 0.1), 0.22); if (m.roughnessMap) { m.roughnessMap = null; m.roughness = 0.16; } m.normalMap = null; if (m.map) m.map.anisotropy = 8; m.needsUpdate = true; } } } catch (e) {} }      /* 쇠 재질: 방 모습이 또렷하게 비치게 */ for (const id of it.ids) { const k = +id.split('#')[1]; if (ms[k] && !ms[k].userData.isRefl) { ms[k].visible = !hid; ms[k].userData.bkHid = hid; } } }      /* 굽다가 검게 나온 가구(skip)는 원래 가구로 보여줌 */
   }
   if (BK.shell.length) { R.shadowMap.enabled = !on && !LITE; R.shadowMap.needsUpdate = true; BK.on = on; bkLights(); scene.traverse(o => { if (o.userData && o.userData.isRefl) o.__done = false; }); }      /* 구경 모드: 천장 매립등 15개 실시간 계산 끔(벽·바닥엔 이미 구워짐) → 가구는 은은한 전체광으로 */      /* 구경 모드: 그림자는 이미 구워져 있으니 실시간 그림자 끔 → 렉 감소 */
 }
@@ -1935,6 +1935,58 @@ fp.querySelector('#fsave').onclick = () => ed.querySelector('#ecopy').click();
 fp.querySelector('#fclear').onclick = () => { for (const k in GROUPS) if (GROUPS[k].userData.furn) removeFurn(k, true); sel = null; showSel(); saveLayout(); };
 ed.querySelector('#edel').onclick = () => { if (sel && sel.userData.furn) { removeFurn(sel.userData.key); sel = null; showSel(); } };
 function loadPack(c) { if (c && RPIDX[c.no] !== undefined) return rpLoad(RPIDX[c.no]).then(() => (window.IKM && window.IKM[c.no]) ? 0 : loadPack0(c)); return loadPack0(c); }
+/* 원래 모델로 보이는 흰 가구(니사포르스 트롤리)에 가구 자체 음영: 구운 가구와 달리 그늘이 없어 밋밋해서.
+   ① 위에 자기 몸이 덮고 있는 곳(아래 선반·기둥)은 덮인 정도만큼 어둡게 ② 아래로 갈수록 살짝 어둡게 ③ 옆면은 윗면보다 조금 어둡게 (46평 흰 가구와 같은 방식) */
+const SHADE_NO = ['90465735'];
+/* 슬로티스 시계(90578092): 모든 칸이 켜진 '88:88' 화면 그림 대신 실제 화면 사진(8:49 · 23.1℃ · 45%)을 화면 테두리에 맞춰 넣음.
+   화면 사각형은 시계 모델 그림(427px)에서 왼쪽 위 (32.9, 4.6) ~ 오른쪽 아래 (244.9, 210.4) 자리 */
+/* 솔빈덴 LED 장식조명(10619336): 구운 뚜껑이 울퉁불퉁 얼룩지고 그물망이 흐려서 제품 사진처럼 바꿔 그림 — 위는 흰 반구 뚜껑(앞에 동그란 버튼), 아래는 흰 그물망 원통, 안쪽 위에 은은하게 빛나는 반구 전구.
+   원래 모델 크기(가로·높이)에 맞춰 만들고 원래 모델은 숨김. 정보창·테두리는 원래 가구 묶음을 그대로 씀 */
+function solvLamp() { for (const k in GROUPS) { const g = GROUPS[k]; if (g && g.userData.solv) g.traverse(o => { if (o.userData.solvHid) o.visible = false; else if (o.userData.solvNew) o.visible = true; });      /* 다른 처리가 원래 모델을 다시 켜도 계속 숨김 */
+  if (!g || g.userData.solv || g.userData.no !== '10619336') continue; g.updateMatrixWorld(true);
+  const ms = []; g.traverse(o => { if (o.isMesh) ms.push(o); }); if (!ms.length) continue; g.userData.solv = 1;
+  const bb = new THREE.Box3(); ms.forEach(o => bb.expandByObject(o)); const sz = bb.getSize(new THREE.Vector3()), r = Math.max(sz.x, sz.z) / 2, H = sz.y, bot = new THREE.Vector3((bb.min.x + bb.max.x) / 2, bb.min.y, (bb.min.z + bb.max.z) / 2);
+  if (!solvLamp.net) { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, 64, 64); x.strokeStyle = '#fff'; x.lineWidth = 9;      // 그물망 무늬(흰 = 막힘, 검정 = 구멍)
+    for (const [a, b, c2, d] of [[-32, 0, 32, 64], [0, 0, 64, 64], [32, 0, 96, 64], [96, 0, 32, 64], [64, 0, 0, 64], [32, 0, -32, 64]]) { x.beginPath(); x.moveTo(a, b); x.lineTo(c2, d); x.stroke(); }
+    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(Math.round(2 * Math.PI * r / 0.0062), Math.round((H - r) / 0.0075)); t.anisotropy = 4; solvLamp.net = t; }
+  const white = new THREE.MeshStandardMaterial({ color: 0xf6f5f2, emissive: 0xffffff, emissiveIntensity: .28, roughness: .45, metalness: 0 });      /* 방 조명이 따뜻해 살구색으로 물들지 않게 살짝 스스로 밝힘 */
+  const net = new THREE.MeshStandardMaterial({ color: 0xf4f3f0, emissive: 0xffffff, emissiveIntensity: .22, roughness: .6, metalness: 0, alphaMap: solvLamp.net, alphaTest: .5, side: THREE.DoubleSide });
+  const glow = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff8ee, emissiveIntensity: .45, roughness: .9 });
+  const L = new THREE.Group(); L.name = '솔빈덴_새모양'; const ch = H - r;
+  const cyl = new THREE.Mesh(new THREE.CylinderGeometry(r, r, ch, 48, 1, true), net); cyl.position.y = ch / 2; L.add(cyl);
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(r * 1.01, 48, 24, 0, Math.PI * 2, 0, Math.PI / 2), white); dome.position.y = ch; L.add(dome); const lip = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.01, r * 1.01, r * 0.08, 48, 1, false), white); lip.position.y = ch - r * 0.04; L.add(lip);      /* 뚜껑 아래 테두리 */
+  const bulb = new THREE.Mesh(new THREE.SphereGeometry(r * 0.8, 32, 16, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), glow); bulb.position.y = ch; L.add(bulb);
+  const btn = new THREE.Mesh(new THREE.CircleGeometry(r * 0.11, 24), new THREE.MeshStandardMaterial({ color: 0xe6e3de, roughness: .4 })); btn.position.set(0, ch + r * 0.28, r * 0.965); btn.rotation.x = -0.29; L.add(btn);
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.98, r * 0.98, 0.004, 48), white); base.position.y = 0.002; L.add(base);
+  ms.forEach(o => { o.visible = false; o.userData.solvHid = 1; });
+  const wq = g.getWorldQuaternion(new THREE.Quaternion()), ws = g.getWorldScale(new THREE.Vector3()); L.position.copy(g.worldToLocal(bot.clone())); L.quaternion.copy(wq.invert()); L.scale.set(1 / ws.x, 1 / ws.y, 1 / ws.z);
+  L.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; o.userData.solvNew = 1; } }); g.add(L); } }
+function slattisLcd() { for (const k in GROUPS) { const g = GROUPS[k]; if (!g || g.userData.lcd || g.userData.no !== '90578092') continue; g.userData.lcd = 1;
+  g.traverse(o => { if (!o.isMesh || !o.material || !o.material.map || !o.material.map.image) return; const src = o.material.map.image; if (Math.abs((src.width || 0) - 427) > 2) return;
+    const ph = new Image(); ph.onload = () => { const W = src.width, H = src.height, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const cx = cv.getContext('2d'); cx.drawImage(src, 0, 0);
+      const s = W / 427, x0 = 32.9 * s, y0 = 4.6 * s, x1 = 244.9 * s, y1 = 210.4 * s; cx.clearRect(x0 - 1, y0 - 1, x1 - x0 + 2, y1 - y0 + 2); cx.drawImage(ph, x0, y0, x1 - x0, y1 - y0);
+      const t = new THREE.CanvasTexture(cv); const m0 = o.material.map; t.flipY = m0.flipY; t.colorSpace = m0.colorSpace; t.wrapS = m0.wrapS; t.wrapT = m0.wrapT; t.anisotropy = 4;
+      const mt = o.material.clone(); mt.map = t; o.material = mt; mt.needsUpdate = true; };
+    ph.src = '../../../assets/images/rooms/slattis-lcd.jpg'; }); } }
+function origShade() { for (const k in GROUPS) { const g = GROUPS[k]; if (!g || g.userData.shaded || !SHADE_NO.includes(g.userData.no)) continue; g.userData.shaded = 1; g.updateMatrixWorld(true);
+  const ms = []; g.traverse(o => { if (o.isMesh && o.geometry && o.geometry.attributes.position) ms.push(o); }); if (!ms.length) continue;
+  const all = []; for (const o of ms) { const P = o.geometry.attributes.position, v = new THREE.Vector3(), W = new Float32Array(P.count * 3); for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld); W[i * 3] = v.x; W[i * 3 + 1] = v.y; W[i * 3 + 2] = v.z; } all.push([o, W]); }
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [, W] of all) for (let i = 0; i < W.length; i += 3) { x0 = Math.min(x0, W[i]); x1 = Math.max(x1, W[i]); y0 = Math.min(y0, W[i + 1]); y1 = Math.max(y1, W[i + 1]); z0 = Math.min(z0, W[i + 2]); z1 = Math.max(z1, W[i + 2]); }
+  const cs = .01, nx = Math.ceil((x1 - x0) / cs) + 1, nz = Math.ceil((z1 - z0) / cs) + 1, HM = [];      // 높이마다 위에서 내려다본 면들의 높이 목록(층층이 선반이라 가장 높은 것 하나로는 부족)
+  for (const [o, W] of all) { const I = o.geometry.index, nT = I ? I.count / 3 : W.length / 9; for (let t = 0; t < nT; t++) { const a = I ? I.getX(t * 3) : t * 3, b = I ? I.getX(t * 3 + 1) : t * 3 + 1, c = I ? I.getX(t * 3 + 2) : t * 3 + 2;
+    const ax = W[a * 3], ay = W[a * 3 + 1], az = W[a * 3 + 2], bx = W[b * 3], by = W[b * 3 + 1], bz = W[b * 3 + 2], cx = W[c * 3], cy = W[c * 3 + 1], cz = W[c * 3 + 2];
+    const gx0 = Math.max(0, Math.floor((Math.min(ax, bx, cx) - x0) / cs)), gx1 = Math.min(nx - 1, Math.ceil((Math.max(ax, bx, cx) - x0) / cs)), gz0 = Math.max(0, Math.floor((Math.min(az, bz, cz) - z0) / cs)), gz1 = Math.min(nz - 1, Math.ceil((Math.max(az, bz, cz) - z0) / cs)), ym = (ay + by + cy) / 3;
+    for (let gx = gx0; gx <= gx1; gx++) for (let gz = gz0; gz <= gz1; gz++) { const q = gx * nz + gz; (HM[q] = HM[q] || []).push(ym); } } }
+  const R = .03, OF = [[0, 0]]; for (let a = 0; a < 12; a++) { const r = a < 4 ? R * .45 : R, an = a * 2.399; OF.push([Math.cos(an) * r, Math.sin(an) * r]); } const H = Math.max(.05, y1 - y0);
+  for (const [o, W] of all) { const geo = o.geometry.clone(), P = geo.attributes.position, nV = P.count, col = new Float32Array(nV * 3).fill(1), I = geo.index, nT = I ? I.count / 3 : nV / 3;
+    const NY = new Float32Array(nV), NC = new Float32Array(nV), e1 = new THREE.Vector3(), e2 = new THREE.Vector3();
+    for (let t = 0; t < nT; t++) { const i = I ? I.getX(t * 3) : t * 3, j = I ? I.getX(t * 3 + 1) : t * 3 + 1, k = I ? I.getX(t * 3 + 2) : t * 3 + 2; e1.set(W[j * 3] - W[i * 3], W[j * 3 + 1] - W[i * 3 + 1], W[j * 3 + 2] - W[i * 3 + 2]); e2.set(W[k * 3] - W[i * 3], W[k * 3 + 1] - W[i * 3 + 1], W[k * 3 + 2] - W[i * 3 + 2]); e1.cross(e2); const l = e1.length(); if (l < 1e-12) continue; const ny = Math.abs(e1.y / l); for (const q of [i, j, k]) { NY[q] += ny; NC[q]++; } }
+    for (let k = 0; k < nV; k++) { const x = W[k * 3], y = W[k * 3 + 1], z = W[k * 3 + 2]; let cov = 0;
+      for (const [dx, dz] of OF) { const gx = Math.round((x + dx - x0) / cs), gz = Math.round((z + dz - z0) / cs); if (gx < 0 || gz < 0 || gx >= nx || gz >= nz) continue; const L = HM[gx * nz + gz]; if (!L) continue; let gap = 1e9; for (const hy of L) { const d = hy - y; if (d > .02 && d < gap) gap = d; } if (gap < 1e8) cov += 1 - .35 * Math.min(1, gap / .4); }      // 바로 위를 덮는 면이 가까울수록 진하게
+      cov /= OF.length; const t = (y - y0) / H, f = (1 - .68 * cov) * (.62 + .38 * Math.min(1, t * 1.15)) * (NC[k] ? .84 + .16 * (NY[k] / NC[k]) : 1);
+      col[k * 3] = col[k * 3 + 1] = col[k * 3 + 2] = f; }
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); o.geometry = geo;
+    const mt = Array.isArray(o.material) ? o.material.map(m => { const c = m.clone(); c.vertexColors = true; return c; }) : (() => { const c = o.material.clone(); c.vertexColors = true; return c; })(); o.material = mt; } } }
 function loadPack0(c) { if (window.__VIEWONLY) return Promise.reject();      /* 구경 전용: 방에 놓인 가구 묶음(rp)에 없는 건 받으러 가지 않음(없는 주소 404 방지) */ if (c.g === undefined) return Promise.reject(); if (GPU[c.g]) return loadPack2(c).catch(() => { delete GPL[GPU[c.g]]; delete GPU[c.g]; return GPUP.then(() => loadPack2(c)); }); return GPUP.then(() => loadPack2(c)); }
 function loadPack2(c) { const key = GPU[c.g] || 'gp/' + c.g + '.js';
   if (!GPL[key]) GPL[key] = new Promise((ok, ng) => { const sc = document.createElement('script'); sc.src = key; sc.onload = ok; sc.onerror = () => { delete GPL[key]; ng(); }; document.head.appendChild(sc); }); return GPL[key]; }
