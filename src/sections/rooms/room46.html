@@ -368,7 +368,8 @@ function setupExtras() { scene.updateMatrixWorld(true);
   { const m = new THREE.Mesh(new THREE.BoxGeometry(.64, .09, 1.28), [0xa89e8f, 0xa89e8f, 0xbeb4a5, 0x978d7e, 0xb0a697, 0xb0a697].map(c => new THREE.MeshBasicMaterial({ color: c }))); m.position.set(2.935, .285, 10.855); m.name = '아기침대_매트리스'; m.raycast = () => {}; scene.add(m); }      // 아기 침대 매트리스: 구운 모델에 빠져 있어서 웹에서 얹음
   // 욕실 상부장 2개: 원래 모델의 몸통 판(옆판·윗판·밑판·중간판)이 유리 재질로 잘못 들어가 있어 숨겨져 있었고, 남은 문짝은 용량 줄일 때 선이 뭉개졌음
   //   → 원래 치수 그대로 몸통 판, 문 두 짝, 손잡이를 반듯하게 다시 얹음. 문 아래는 원래대로 열린 수납 칸(밑판~중간판 사이, 위에 간접등). 기존 문짝·손잡이는 새 문 안에 들어가 가려짐
-  for (const [dx, dz, c] of [[0, 0, [199, 191, 177]], [13.175, -.75, [187, 180, 164]]]) {      // [공용욕실 기준에서 옮길 거리 x, z, 구워진 문 색]
+  for (const [dx, dz, c, wall] of [[0, 0, [199, 191, 177], '방_서쪽'], [13.175, -.75, [187, 180, 164], '방_안방북']]) {      // [공용욕실 기준에서 옮길 거리 x, z, 구워진 문 색, 예전 문짝이 들어 있는 벽 덩어리]
+    { const w = scene.getObjectByName(wall); if (w) { w.updateMatrixWorld(true); for (const bx of [B3(.238 + dx, 1.1, 3.99 + dz, .3 + dx, 1.9, 4.91 + dz), B3(.238 + dx, .93, 4.43 + dz, .268 + dx, 1.9, 4.47 + dz), B3(.124 + dx, 1.19, 4.0 + dz, .2 + dx, 1.235, 4.9 + dz)]) { const old = splitByBox(w, bx); if (old) old.visible = false; } } }      // 구운 방에 남아 있던 예전 문짝·손잡이·가운데 띠(줄일 때 뭉개진 것)는 떼어서 숨김 — 새 문 밑으로 비어져 나와 보였음
     const G = new THREE.Group(); G.name = '욕실상부장'; const hx = k => (Math.min(255, Math.round(c[0] * k)) << 16) | (Math.min(255, Math.round(c[1] * k)) << 8) | Math.min(255, Math.round(c[2] * k));
     const box = (x0, x1, y0, y1, za, zb, cs) => { const m = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, y1 - y0, zb - za), [cs[0], cs[0], cs[2], cs[3], cs[1], cs[1]].map(q => new THREE.MeshBasicMaterial({ color: q }))); m.position.set((x0 + x1) / 2 + dx, (y0 + y1) / 2, (za + zb) / 2 + dz); m.raycast = () => {}; G.add(m); };      // cs: [앞, 옆, 위, 밑] 색
     const board = [hx(.97), hx(.9), hx(.86), hx(.8)];
@@ -376,6 +377,8 @@ function setupExtras() { scene.updateMatrixWorld(true);
     box(.105, .265, 1.899, 1.916, 4.016, 4.884, board);      // 윗판
     box(.105, .265, .98, .996, 4.016, 4.884, [hx(.97), hx(.9), hx(1.12), hx(.8)]);      // 밑판 (윗면 = 수납 칸 바닥, 간접등을 받아 밝게). 원래보다 10cm 내려 수납 칸 입구를 15cm로 키움 (사용자 요청: 너무 낮음)
     box(.105, .25, 1.216, 1.232, 4.016, 4.884, [hx(.9), hx(.9), hx(.86), hx(1.2)]);      // 중간판 (밑면 = 수납 칸 천장)
+    box(.105, .119, .996, 1.216, 4.016, 4.884, [hx(1.03), hx(.9), hx(.86), hx(.86)]);      // 수납 칸 뒷판 (벽에 구워진 예전 문짝 그림자·빛 번짐 자국이 칸 안에서 보여서 깨끗한 판으로 가림)
+    box(.135, .155, 1.207, 1.216, 4.03, 4.87, [0xfff4e0, 0xfff4e0, 0xfff4e0, 0xfffaf0]);      // 수납 칸 천장의 간접등 띠 (구워진 것은 줄일 때 울퉁불퉁해져서 위에서 숨기고 반듯하게 다시 얹음)
     box(.105, .25, 1.232, 1.899, 4.016, 4.884, [hx(.5), hx(.9), hx(.86), hx(.86)]);      // 문 뒤 몸통 (문 틈으로만 보여서 어둡게)
     for (const [za, zb] of [[4.0, 4.4485], [4.4515, 4.9]]) box(.265, .283, 1.1505, 1.916, za, zb, [hx(1), hx(.9), hx(.86), hx(.8)]);      // 문 두 짝, 사이 틈 3mm. 몸통 앞면 전체(옆판·윗판 끝까지)를 덮는 크기 (사용자 요청: 문만 작아 보임)
     // 손잡이는 달지 않음 (사용자가 준 참고 사진: 손잡이 없이 문 두 짝이 앞면 전체를 덮는 깔끔한 흰 장). 원래 있던 손잡이는 새 문 안에 들어가 안 보임
