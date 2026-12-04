@@ -420,12 +420,12 @@ function render(t,p){
    skipBtn.style.opacity=String(1-eio(seg(p,SP.bgFade)));skipBtn.style.pointerEvents=p>SP.bgFade[0]?'none':'';
 }
   bar.style.width=(p*100)+'%';
-  cue.classList.add('gone'); // 자동 재생이라 '스크롤해서 들어가기' 안내는 숨김
 }
 
 /* ---------- scroll input → target progress (stops once at the showcase) ---------- */
 function nudge(px){
-  return; // 자동 재생으로 바뀌어 스크롤 입력은 쓰지 않습니다
+  if(!done&&px>0){skip();return}   // 아래로 스크롤(휠·스와이프·아래 화살표)하면 클릭과 똑같이 바로 입장 — 하단 'Click or scroll' 안내와 맞춤
+  return;
   if(done)return;const n=performance.now()/1000;
   if(n<holdUntil)return;
   let v=clamp(PT+px/SCROLL_PX);
@@ -442,7 +442,7 @@ addEventListener('keydown',e=>{if(done)return;e.stopImmediatePropagation();
   if(['ArrowDown','PageDown',' '].includes(e.key)){e.preventDefault();nudge(SCROLL_PX*.07)}
   else if(['ArrowUp','PageUp'].includes(e.key)){e.preventDefault();nudge(-SCROLL_PX*.07)}
   else if(e.key==='Escape')skip()},{capture:true});
-function skip(){if(!done){held=true;holdUntil=0;PT=1;P=1;skipped=true;window.__skipAll=true}}   // 클릭하면 바로 끝(미니맵 자리로), 뒤이은 걷기도 바로   // 건너뛰면 뒤이은 입구→About 걷기도 바로
+function skip(){cue.classList.add('gone');if(!done){held=true;holdUntil=0;PT=1;P=1;skipped=true;window.__skipAll=true}}   // 클릭하면 바로 끝(미니맵 자리로), 뒤이은 걷기도 바로   // 건너뛰면 뒤이은 입구→About 걷기도 바로
 // 화면 아무 데나 클릭(터치)하면 남은 연출을 건너뛰고 바로 입장
 addEventListener('pointerdown',e=>{if(!done&&!e.target.closest?.('#fp-skip'))skip()},{capture:true});
 // 인트로 중에 이미 클릭했으면 스플래시도 바로 건너뜀(한 번 클릭 = 끝까지)
@@ -475,7 +475,7 @@ function finish(){
   splash.remove();skipBtn.remove();cue.remove();document.documentElement.classList.remove('splash-active');
   dispatchEvent(new CustomEvent('splash:done'));
 }
-function play(){done=false;held=false;holdUntil=0;flashStart=null;P=PT=skipped?1:0;t0=now();clk=0;lastN=0;raf=requestAnimationFrame(frame)}   // 시작 전에 이미 건너뛰었으면 바로 끝까지
+function play(){cue.classList.add('show');done=false;held=false;holdUntil=0;flashStart=null;P=PT=skipped?1:0;t0=now();clk=0;lastN=0;raf=requestAnimationFrame(frame)}   // 시작 전에 이미 건너뛰었으면 바로 끝까지
 addEventListener('resize',resize);
 
 /* ---------- init ---------- */

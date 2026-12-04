@@ -45,7 +45,7 @@
   var BLOCK = ['wheel', 'keydown', 'touchstart', 'touchmove', 'pointerdown', 'click'];
   function blockInput(e) {
     skip = true;
-    if (e.type === 'pointerdown' || e.type === 'click' || e.type === 'touchstart') window.__skipAll = true;   // 클릭 한 번이면 스플래시·걷기까지 건너뜀
+    if (e.type === 'pointerdown' || e.type === 'click' || e.type === 'touchstart' || (e.type === 'wheel' && e.deltaY > 0) || e.type === 'touchmove') window.__skipAll = true;   // 클릭 한 번이면 스플래시·걷기까지 건너뜀
     e.stopImmediatePropagation();
     if (e.cancelable && (e.type === 'wheel' || e.type === 'touchmove' || e.type === 'keydown')) e.preventDefault();
   }
