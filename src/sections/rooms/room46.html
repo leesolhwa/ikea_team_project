@@ -477,6 +477,29 @@ function setupExtras() { scene.updateMatrixWorld(true);
       vertexShader: 'varying vec3 vN; varying vec3 vV; void main(){ vec4 mv = modelViewMatrix * vec4(position,1.); vN = normalize(normalMatrix * normal); vV = -mv.xyz; gl_Position = projectionMatrix * mv; }',
       fragmentShader: 'varying vec3 vN; varying vec3 vV; void main(){ float fr = 1. - abs(dot(normalize(vN), normalize(vV))); gl_FragColor = vec4(vec3(.74,.72,.68), mix(.07, .55, pow(fr, 1.6))); }' });
     const sh = new THREE.Mesh(g2, glass); sh.matrixAutoUpdate = false; sh.matrix.copy(o.matrixWorld); sh.renderOrder = 3; sh.raycast = () => {}; scene.add(sh); }
+  { /* 새로 칠한 흰 가구(알프비데·가르나네스·글라돔·독스타·발트사르)에 가구 자체 음영을 넣어 밋밋한 면 느낌을 없앰.
+       ① 위에 자기 몸이 덮고 있는 곳(아래 선반, 상판 밑 기둥·다리)은 덮인 정도만큼 부드럽게 어둡게 ② 아래로 갈수록 살짝 어둡게. 바닥 그림자는 넣지 않음 */
+    const SHADE = o => { const g = o.geometry, C = g.attributes.color; if (!C) return; const P = g.attributes.position, nV = P.count, W = new Float32Array(nV * 3), v = new THREE.Vector3();
+      for (let k = 0; k < nV; k++) { v.fromBufferAttribute(P, k).applyMatrix4(o.matrixWorld); W[k * 3] = v.x; W[k * 3 + 1] = v.y; W[k * 3 + 2] = v.z; }
+      const I = g.index, nT = I ? I.count / 3 : nV / 3, vi = t => I ? [I.getX(t * 3), I.getX(t * 3 + 1), I.getX(t * 3 + 2)] : [t * 3, t * 3 + 1, t * 3 + 2];
+      let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, y0 = 1e9, y1 = -1e9; const used = new Uint8Array(nV);
+      for (let t = 0; t < nT; t++) for (const k of vi(t)) { used[k] = 1; x0 = Math.min(x0, W[k * 3]); x1 = Math.max(x1, W[k * 3]); y0 = Math.min(y0, W[k * 3 + 1]); y1 = Math.max(y1, W[k * 3 + 1]); z0 = Math.min(z0, W[k * 3 + 2]); z1 = Math.max(z1, W[k * 3 + 2]); }
+      const cs = .012, nx = Math.ceil((x1 - x0) / cs) + 1, nz = Math.ceil((z1 - z0) / cs) + 1, HM = new Float32Array(nx * nz).fill(-1e9);      // 위에서 내려다본 가장 높은 면 높이 지도
+      for (let t = 0; t < nT; t++) { const [i, j, k] = vi(t), ax = W[i * 3], ay = W[i * 3 + 1], az = W[i * 3 + 2], bx = W[j * 3], by = W[j * 3 + 1], bz = W[j * 3 + 2], cx = W[k * 3], cy = W[k * 3 + 1], cz = W[k * 3 + 2];
+        const gx0 = Math.max(0, Math.floor((Math.min(ax, bx, cx) - x0) / cs)), gx1 = Math.min(nx - 1, Math.ceil((Math.max(ax, bx, cx) - x0) / cs)), gz0 = Math.max(0, Math.floor((Math.min(az, bz, cz) - z0) / cs)), gz1 = Math.min(nz - 1, Math.ceil((Math.max(az, bz, cz) - z0) / cs));
+        const den = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz), ym = Math.max(ay, by, cy);
+        for (let gx = gx0; gx <= gx1; gx++) for (let gz = gz0; gz <= gz1; gz++) { const px = x0 + gx * cs, pz = z0 + gz * cs, q = gx * nz + gz; let y = ym;
+          if (Math.abs(den) > 1e-12) { const l1 = ((bz - cz) * (px - cx) + (cx - bx) * (pz - cz)) / den, l2 = ((cz - az) * (px - cx) + (ax - cx) * (pz - cz)) / den, l3 = 1 - l1 - l2, e = -.6 * cs / Math.sqrt(Math.abs(den) + 1e-12);
+            if (l1 < e || l2 < e || l3 < e) continue; y = l1 * ay + l2 * by + l3 * cy; }
+          if (y > HM[q]) HM[q] = y; } }
+      const R = .035, OF = []; for (let a = 0; a < 12; a++) { const r = a < 4 ? R * .45 : R, an = a * 2.399; OF.push([Math.cos(an) * r, Math.sin(an) * r]); } OF.push([0, 0]);
+      const H = Math.max(.05, y1 - y0);
+      for (let k = 0; k < nV; k++) { if (!used[k]) continue; const x = W[k * 3], y = W[k * 3 + 1], z = W[k * 3 + 2]; let cov = 0;
+        for (const [dx, dz] of OF) { const gx = Math.round((x + dx - x0) / cs), gz = Math.round((z + dz - z0) / cs); if (gx < 0 || gz < 0 || gx >= nx || gz >= nz) continue; const gap = HM[gx * nz + gz] - y; if (gap > .03) cov += 1 - .45 * Math.min(1, gap / .6); }      // 가까이 덮일수록 진하게, 멀리 덮이면 옅게
+        cov /= OF.length; const t = (y - y0) / H, f = (1 - .5 * cov) * (.78 + .22 * Math.min(1, t * 1.25));
+        C.setXYZ(k, C.getX(k) * f, C.getY(k) * f, C.getZ(k) * f); }
+      C.needsUpdate = true; };
+    for (const nm of ['D148', 'D119', 'D120', 'D116', 'D158', 'D161', 'D162']) { const o = scene.getObjectByName('방_IK_' + nm); if (o && o.geometry && o.material && o.material.vertexColors) { try { SHADE(o); } catch (e) { console.warn('음영 넣기 실패', nm, e); } } } }
   { const o = scene.getObjectByName('방_IK_D137'), im = o && o.material.map && o.material.map.image; if (im && o.geometry.index) { try {      // TOBIAS 투명 의자: 구울 때 투명한 등받이·좌판이 새까맣게 나와서, 그 면만 떼어 비치는 재질로 바꿈 (크롬 다리는 구운 그대로)
       const cvs = document.createElement('canvas'); cvs.width = im.width; cvs.height = im.height; const q = cvs.getContext('2d', { willReadFrequently: true }); q.drawImage(im, 0, 0); const D = q.getImageData(0, 0, cvs.width, cvs.height).data, g = o.geometry, U = g.attributes.uv, I = g.index, keep = [], glass = [], fy = o.material.map.flipY;
       for (let t = 0; t < I.count; t += 3) { const i0 = I.getX(t), i1 = I.getX(t + 1), i2 = I.getX(t + 2), u = (U.getX(i0) + U.getX(i1) + U.getX(i2)) / 3, w = (U.getY(i0) + U.getY(i1) + U.getY(i2)) / 3, px = Math.min(cvs.width - 1, Math.max(0, Math.floor(u * cvs.width))), py = Math.min(cvs.height - 1, Math.max(0, Math.floor((fy ? 1 - w : w) * cvs.height))), k = (py * cvs.width + px) * 4;
