@@ -654,6 +654,34 @@ function setupExtras() { scene.updateMatrixWorld(true);
         C.setXYZ(k, C.getX(k) * f, C.getY(k) * f, C.getZ(k) * f); }
       C.needsUpdate = true; };
     for (const nm of ['D148', 'D119', 'D120', 'D116', 'D158', 'D161', 'D162', 'D123', 'D124', 'D125', 'D054', 'D082', 'D097', 'D098']) { const o = scene.getObjectByName('방_IK_' + nm); if (o && o.geometry && o.material && (o.material.vertexColors || o.userData.shadeCol)) { try { SHADE(o, !/D12[345]|D054|D082|D09[78]/.test(nm), nm === 'D125' ? .07 : /D054|D082|D09[78]/.test(nm) ? .15 : .34); }      /* 톤스타드·복도 에케트는 덮임 음영 끔(큰 면에서 대각선 얼룩이 생김. 에케트 칸 안은 원래 구운 어두운 색이 남아 있음) */ catch (e) { console.warn('음영 넣기 실패', nm, e); } } } }
+  { const a1 = scene.getObjectByName('방_IK_D119'), a2 = scene.getObjectByName('방_IK_D120'); if (a1 && a2 && a1.geometry.attributes.color && a2.geometry.attributes.color) {      /* 가르나네스 커피테이블 2개(거실): 혼자 회색빛이라 떠 보여서 ① 색을 소파·러그 크림 톤으로 ② 안쪽 칸·구석·안쪽 벽은 가려진 만큼 어둡게(광선으로 계산), 바닥 닿는 곳을 진하게, 윗모서리는 얇게 밝게 ③ 러그 위에 부드러운 접지 그림자 */
+    const bb = new THREE.Box3().setFromObject(a1).union(new THREE.Box3().setFromObject(a2)), TINT = [.98, .955, .875];
+    let base = bb.min.y; { const rc = new THREE.Raycaster(), cz = (bb.min.z + bb.max.z) / 2, cx = (bb.min.x + bb.max.x) / 2;      // 테이블이 러그에 묻혀 있어서, 테이블 바로 옆 러그 윗면 높이를 잼(그림자·바닥 진하게의 기준)
+      for (const [x, z] of [[bb.min.x - .04, cz], [bb.max.x + .04, cz], [cx, bb.min.z - .04], [cx, bb.max.z + .04]]) { rc.set(new THREE.Vector3(x, bb.max.y + .5, z), new THREE.Vector3(0, -1, 0)); const h = rc.intersectObjects(scene.children, true).find(q => q.object !== a1 && q.object !== a2 && q.object.visible); if (h && h.point.y < bb.min.y + .1) base = Math.max(base, h.point.y); } }
+    const bmin = new THREE.Vector3(bb.min.x, base, bb.min.z);
+    const AO = (o) => { const g = o.geometry, P = g.attributes.position, N = g.attributes.normal, C = g.attributes.color, rc = new THREE.Raycaster(), nm3 = new THREE.Matrix3().getNormalMatrix(o.matrixWorld), RL = .22;      // 점마다 바깥 반구로 광선 12개: 테이블 두 개에 가려진 만큼 어둡게(안쪽 칸·구석·안쪽 벽). 면 방향이 뒤집힌 곳이 있어 앞뒤 중 덜 가려진 쪽을 씀
+      rc.far = RL; const TG = [a1, a2], p = new THREE.Vector3(), n = new THREE.Vector3(), t1 = new THREE.Vector3(), t2 = new THREE.Vector3(), d = new THREE.Vector3(), CACHE = new Map();
+      const DIRS = []; for (let i = 0; i < 12; i++) { const u = (i + .5) / 12, r = Math.sqrt(u), an = i * 2.399963; DIRS.push([r * Math.cos(an), r * Math.sin(an), Math.sqrt(1 - u)]); }      // 코사인 분포
+      const occ = (sg) => { n.multiplyScalar(sg); t1.set(Math.abs(n.x) < .9 ? 1 : 0, Math.abs(n.x) < .9 ? 0 : 1, 0).cross(n).normalize(); t2.crossVectors(n, t1); let o_ = 0;
+        for (const [x, y, z] of DIRS) { d.copy(t1).multiplyScalar(x).addScaledVector(t2, y).addScaledVector(n, z).normalize(); rc.set(p.clone().addScaledVector(n, .003), d); const h = rc.intersectObjects(TG, false)[0]; if (h) o_ += 1 - h.distance / RL; }
+        n.multiplyScalar(sg); return o_ / DIRS.length; };
+      for (let k = 0; k < P.count; k++) { p.fromBufferAttribute(P, k).applyMatrix4(o.matrixWorld); n.fromBufferAttribute(N, k).applyMatrix3(nm3).normalize();
+        const key = p.x.toFixed(3) + ',' + p.y.toFixed(3) + ',' + p.z.toFixed(3) + '|' + Math.abs(n.x).toFixed(1) + ',' + Math.abs(n.y).toFixed(1) + ',' + Math.abs(n.z).toFixed(1); let v = CACHE.get(key);      // 같은 자리라도 면 방향이 다르면(상판 윗면 vs 안쪽 벽) 따로 계산
+        if (v === undefined) { v = Math.min(occ(1), occ(-1)); CACHE.set(key, v); }
+        const f = 1 - .75 * Math.min(1, v * 1.25); C.setXYZ(k, C.getX(k) * f, C.getY(k) * f, C.getZ(k) * f); } };
+    const _t0 = performance.now(); for (const o of [a1, a2]) { try { AO(o); } catch (e) { console.warn('가르나네스 음영 실패', e); } } window.__garnAO = Math.round(performance.now() - _t0);
+    for (const o of [a1, a2]) { const C = o.geometry.attributes.color; for (let k = 0; k < C.count; k++) C.setXYZ(k, C.getX(k) * TINT[0], C.getY(k) * TINT[1], C.getZ(k) * TINT[2]); C.needsUpdate = true;
+      const m = o.material; m.onBeforeCompile = sh => { sh.uniforms.uMin = { value: bmin }; sh.uniforms.uMax = { value: bb.max };
+        sh.vertexShader = 'varying vec3 vGW;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vGW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+        sh.fragmentShader = 'varying vec3 vGW; uniform vec3 uMin, uMax;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+          float h = vGW.y - uMin.y, tp = uMax.y - vGW.y, ed = min(min(vGW.x - uMin.x, uMax.x - vGW.x), min(vGW.z - uMin.z, uMax.z - vGW.z));
+          diffuseColor.rgb *= (1.0 - .32 * exp(-h / .045)) * (1.0 + .07 * (1.0 - smoothstep(.0, .009, tp)) * (1.0 - smoothstep(.0, .009, ed)));`); };
+      m.customProgramCacheKey = () => 'garnanas'; m.needsUpdate = true; }
+    const PAD = .17, gw = bb.max.x - bb.min.x + PAD * 2, gd = bb.max.z - bb.min.z + PAD * 2;
+    const sm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, uniforms: { uH: { value: new THREE.Vector2((bb.max.x - bb.min.x) / 2, (bb.max.z - bb.min.z) / 2) } },
+      vertexShader: 'varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: 'varying vec2 vP; uniform vec2 uH; void main(){ vec2 q = abs(vP) - uH; float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0); float a = .46 * (1.0 - smoothstep(-.02, ' + PAD.toFixed(3) + ', d)); gl_FragColor = vec4(.24, .2, .15, a); }' });
+    const gp = new THREE.Mesh(new THREE.PlaneGeometry(gw, gd), sm); gp.rotation.x = -Math.PI / 2; gp.position.set((bb.min.x + bb.max.x) / 2, base + .002, (bb.min.z + bb.max.z) / 2); gp.renderOrder = 2; gp.raycast = () => {}; scene.add(gp); } }
   { const o = scene.getObjectByName('방_IK_D137'), im = o && o.material.map && o.material.map.image; if (im && o.geometry.index) { try {      // TOBIAS 투명 의자: 구울 때 투명한 등받이·좌판이 새까맣게 나와서, 그 면만 떼어 비치는 재질로 바꿈 (크롬 다리는 구운 그대로)
       const cvs = document.createElement('canvas'); cvs.width = im.width; cvs.height = im.height; const q = cvs.getContext('2d', { willReadFrequently: true }); q.drawImage(im, 0, 0); const D = q.getImageData(0, 0, cvs.width, cvs.height).data, g = o.geometry, U = g.attributes.uv, I = g.index, keep = [], glass = [], fy = o.material.map.flipY;
       for (let t = 0; t < I.count; t += 3) { const i0 = I.getX(t), i1 = I.getX(t + 1), i2 = I.getX(t + 2), u = (U.getX(i0) + U.getX(i1) + U.getX(i2)) / 3, w = (U.getY(i0) + U.getY(i1) + U.getY(i2)) / 3, px = Math.min(cvs.width - 1, Math.max(0, Math.floor(u * cvs.width))), py = Math.min(cvs.height - 1, Math.max(0, Math.floor((fy ? 1 - w : w) * cvs.height))), k = (py * cvs.width + px) * 4;

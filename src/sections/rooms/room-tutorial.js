@@ -13,19 +13,20 @@
     '.rtut{position:fixed;left:0;right:0;top:50%;transform:translateY(-50%);z-index:90;flex-direction:column;align-items:center;gap:14px;pointer-events:none;opacity:0;transition:opacity ' + FADE_MS + 'ms ease;font-family:Pretendard,sans-serif;color:#fff;text-align:center}' +
     '.rtut.on{opacity:1}' +
     '.rtut svg{display:block;width:44px;height:66px;overflow:visible;filter:drop-shadow(0 1px 4px rgba(0,0,0,.45))}' +
-    '.rtut p{margin:0;padding:0 16px;font-size:20px;font-weight:500;letter-spacing:-.01em;text-shadow:0 1px 6px rgba(0,0,0,.5)}' +
+    '.rtut p{margin:0;padding:0 16px;font-family:Pretendard,sans-serif;font-size:16px;font-weight:500;letter-spacing:-.025em;text-shadow:0 1px 6px rgba(0,0,0,.5)}' +
     '.rtut-sway{animation:rtutSway 1.8s ease-in-out infinite}' +
     '@keyframes rtutSway{0%,100%{transform:translateX(-7px)}50%{transform:translateX(7px)}}' +
     '.rtut-btn{animation:rtutClick 1.2s ease-in-out infinite}' +
     '@keyframes rtutClick{0%,100%{opacity:1}50%{opacity:.25}}' +
-    '@media (max-width:520px){.rtut p{font-size:16px}.rtut svg{width:36px;height:54px}}' +
+    '@media (max-width:520px){.rtut svg{width:36px;height:54px}}' +
     '@media (prefers-reduced-motion:reduce){.rtut-sway,.rtut-btn{animation:none}}';
 
-  /* 마우스 그림: 왼쪽 버튼 채움. arc=true 면 위에 좌우 화살표 곡선 */
+  /* 마우스 그림: 왼쪽 버튼 채움. arc=true 면 위에 좌우 직선 화살표 */
   function mouse(arc, cls) {
-    return '<svg viewBox="0 0 44 66" aria-hidden="true"><g class="' + cls + '" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">' +
-      (arc ? '<path d="M7 12Q22 1 37 12"/><path d="M7 5.5V12h6.5M37 5.5V12h-6.5"/>' : '') +
-      '<rect x="9" y="20" width="26" height="42" rx="13"/><path d="M22 20v14M9 34h26"/>' +
+    var L = ' vector-effect="non-scaling-stroke"';      // 선 굵기는 화면 크기와 상관없이 항상 2픽셀
+    return '<svg viewBox="0 0 44 66" aria-hidden="true"><g class="' + cls + '" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+      (arc ? '<path' + L + ' d="M8 9H36M13 4L8 9l5 5M31 4l5 5-5 5"/>' : '') +      // 좌우 직선 화살표
+      '<rect' + L + ' x="9" y="20" width="26" height="42" rx="13"/><path' + L + ' d="M22 20v14M9 34h26"/>' +
       '<path class="rtut-btn" d="M22 21.2A11.8 11.8 0 0 0 10.2 33V34H22Z" fill="#fff" stroke="none"/>' +
     '</g></svg>';
   }
