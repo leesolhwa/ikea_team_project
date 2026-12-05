@@ -41,7 +41,7 @@ const LITE = /lite/.test(location.hash);
 const RPIDX = {"20576925":0,"10534224":0,"90603647":0,"50407361":0,"60511084":0,"19211762":0,"80580590":0,"20617087":0,"60517608":0,"10191631":0,"50608454":0,"50584293":0,"10258914":0,"30277365":0,"40481709":0,"30581506":0,"80342976":0,"60623406":0,"10309305":0,"70609985":1,"60515275":1,"90391928":1,"49308814":1,"10615277":1,"60437683":1,"60463342":1,"00295813":1,"90578092":1,"70437772":1,"30437241":1,"60294962":1,"40583109":1,"10298397":1,"30279722":1,"90136155":1,"00590507":1,"10578538":1,"20516922":1,"10391729":1,"90528417":1,"90508914":1,"10617691":2,"40378670":2,"60555233":2,"50497272":2,"90465735":2,"69614266":2,"30621220":2,"30404924":2,"00334701":2,"00352573":2,"30319025":2,"60484245":2,"00606018":2,"60454818":2,"10502100":2,"00533215":2,"30581484":2,"90582536":2,"00615046":2,"40279726":2,"90289247":2,"70625773":2,"80428705":3,"20461948":3,"50470989":3,"00580589":3,"10270143":3,"79599656":3,"00213544":3,"80257609":3,"09158048":3,"80572750":3,"10619336":3,"20566342":3,"29308179":3,"30603179":3,"00582734":3,"20617412":3,"40182060":3,"00282943":3,"10494794":3,"00493257":3,"20217131":3,"80208671":4,"90320323":4,"50172305":4,"70262828":4,"80494880":4,"60480544":4,"49331428":4,"50610744":4}, RPL = {};      // 방에 놓인 가구 모델만 모은 묶음(rp/0~3.js, 13MB) — 큰 묶음(제품 200개씩, 230MB) 대신 이걸 먼저 동시에 받음
 function rpLoad(i) { return RPL[i] || (RPL[i] = new Promise(ok => { const sc = document.createElement('script'); sc.src = '../../../assets/models/rooms/15/rp/' + i + '.js'; sc.onload = ok; sc.onerror = () => ok(); document.head.appendChild(sc); })); }
 /* 가구 원본 묶음(13MB)은 구운 방·가구 미리보기가 다 뜬 뒤에 받음 — 첫 화면이 받는 길을 막지 않게 */
-(function rpWait() { if (performance.now() > 25000 || window.__roomShown) { for (let i = 0; i < 5; i++) rpLoad(i); return; } setTimeout(rpWait, 300); })();      /* 원본 가구 모델(마우스 테두리·제품 카드·충돌용, 약 11MB)은 구운 방이 화면에 뜬 뒤에 받음: 구운 방 파일과 동시에 받느라 서로 느려지던 것 */
+(function rpWait() { const b = window.__bk; if (performance.now() > 25000 || (b && (b.ready || b.loDone || b.furnDone))) { for (let i = 0; i < 5; i++) rpLoad(i); return; } setTimeout(rpWait, 300); })();
 const R = new THREE.WebGLRenderer({ antialias: !LITE }); R.setPixelRatio(Math.min(devicePixelRatio, 2)); R.setSize(innerWidth, innerHeight);
 R.toneMapping = THREE.AgXToneMapping; R.toneMappingExposure = 1.05; R.outputColorSpace = THREE.SRGBColorSpace; R.shadowMap.enabled = !LITE; R.shadowMap.type = THREE.PCFSoftShadowMap; R.shadowMap.autoUpdate = false; R.shadowMap.needsUpdate = true;      // 그림자는 장면이 바뀔 때만 다시 그림 (아래 shSig)
 document.body.prepend(R.domElement);
@@ -307,7 +307,7 @@ setInterval(simplifyHeavy, 3000);
 
 // ── 처음 들어올 때: 가구·조명·구운 방·셰이더 준비가 다 끝날 때까지 로딩 화면을 덮어두고, 그동안은 화면을 거의 안 그림 → 들어가자마자 끊김 없이
 const LOADV = { done: false, lr: 0 };
-async function fullLoad() { const el = document.getElementById('load'); if (!el) { LOADV.done = true; window.__roomShown = true; return; }
+async function fullLoad() { const el = document.getElementById('load'); if (!el) { LOADV.done = true; return; }
   // 로딩 화면은 room-loading.js(RoomLoader)가 그림: 여기서는 진행률(set)·끝(finish)만 알려 줌
   const bar = () => document.getElementById('ldb'); const t0 = performance.now(); let n0 = -1, same = 0, okN = 0;
   let mx = 1; setTimeout(() => { window.__layGot = true; }, 20000);      /* 공유 배치 응답이 늦으면 20초 뒤엔 그냥 진행 */
@@ -330,7 +330,7 @@ async function fullLoad() { const el = document.getElementById('load'); if (!el)
     try { const mc = cam.clone(), wp = new THREE.Vector3(), wn = new THREE.Vector3(); scene.traverse(o => { if (!(o.userData && o.userData.isRefl) || !o.visible || !o.onBeforeRender) return; try { o.updateMatrixWorld(true); o.getWorldPosition(wp); wn.set(0, 0, 1).transformDirection(o.matrixWorld); mc.position.copy(wp).addScaledVector(wn, 1.6); mc.lookAt(wp); mc.updateMatrixWorld(true); o.__done = false; o.onBeforeRender(R, scene, mc); } catch (e) {} }); R.setRenderTarget(null); } catch (e) {}      /* 화면에 안 보이는 거울까지 전부 한 번씩 미리 비춰 둠 — 나중에 돌아봤을 때 비어 있거나 늦게 뜨지 않게 */
     try { scene.traverse(o => { if (o.userData && o.userData.isRefl) o.__done = false; }); for (let i = 0; i < 3; i++) { R.render(scene, cam); await new Promise(r => setTimeout(r, 30)); } } catch (e) {}      /* 처음 몇 장을 미리 그려 사진·모델을 그래픽카드에 올려 둠 */
     BK.tm.shots = Math.round(performance.now()); } } catch (e) { console.warn('compile', e); }      /* 셰이더 미리 준비(처음 볼 때 멈칫 방지) */
-  if (bar()) bar().style.width = '100%'; LOADV.done = true; window.__roomShown = true; scene.traverse(o => { if (o.userData && o.userData.isRefl) o.__done = false; });      /* 로딩 중 비어 있던 거울을 완성된 방으로 다시 비춤 */ R.render(scene, cam);
+  if (bar()) bar().style.width = '100%'; LOADV.done = true; scene.traverse(o => { if (o.userData && o.userData.isRefl) o.__done = false; });      /* 로딩 중 비어 있던 거울을 완성된 방으로 다시 비춤 */ R.render(scene, cam);
   const q = !!LOADV.skipCompile;      /* 구운 방이면 바로 걷어냄 */
   await new Promise(r => setTimeout(r, q ? 30 : 250)); if (window.RoomLoader) RoomLoader.finish(); else { el.style.opacity = 0; setTimeout(() => el.remove(), 700); }      /* 로딩 화면이 '완성!' 보여 준 뒤 스스로 사라짐 */ if (LOADV.after) setTimeout(LOADV.after, 1500);      /* 화면이 다 열리고 한숨 돌린 뒤에 */ }
 let lastR = 0;
