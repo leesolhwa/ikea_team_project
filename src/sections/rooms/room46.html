@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>IKEA</title><link rel="icon" href="../../../assets/images/common/favicon.ico?v=2" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="../../../assets/images/common/ikea-icon-32.png?v=2"><link rel="apple-touch-icon" href="../../../assets/images/common/ikea-icon-180.png?v=2">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js">
-<link rel="stylesheet" href="room-loading.css">
+<link rel="stylesheet" href="room-loading.css"><link rel="stylesheet" href="room-mobile.css"><!-- 모바일 세로·가로 맞춤 -->
 <!-- 46평 구운 방 (3D룸 상세페이지): 가구·조명까지 구운 방을 받아 바로 걷기. 나가기 = 메인의 3D룸 방 앞 (같은 창) -->
 <script defer src="../../../src/core/page-exit.js"></script>
 <style>
@@ -63,7 +63,7 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75)); renderer.setSize(inner
 document.body.prepend(renderer.domElement); const cv = renderer.domElement; cv.tabIndex = 0;
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0x24324a);
 const camera = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, .03, 400);
-const fitFov = () => { camera.aspect = innerWidth / innerHeight; camera.fov = Math.min(110, Math.max(45, 2 * Math.atan(Math.tan(45 * Math.PI / 180) / camera.aspect) * 180 / Math.PI)); camera.updateProjectionMatrix(); };      /* 가로 시야 90도: 사람 눈에 자연스러운 정도(예전 100도는 광각이라 가장자리가 늘어나 보였음) — 16평과 같게 */      // 가로 시야 100도 (넓은 모니터에서 가장자리가 늘어나 보이지 않게)
+const fitFov = () => { camera.aspect = innerWidth / innerHeight; camera.fov = camera.aspect < 1 ? 75 : Math.min(110, Math.max(45, 2 * Math.atan(Math.tan(45 * Math.PI / 180) / camera.aspect) * 180 / Math.PI));      /* 세로 화면(폰 세로)은 위아래 시야 75도 — 가로 90도 기준을 쓰면 위아래가 110도까지 늘어나 가장자리가 휘어 보임 */ camera.updateProjectionMatrix(); };      /* 가로 시야 90도: 사람 눈에 자연스러운 정도(예전 100도는 광각이라 가장자리가 늘어나 보였음) — 16평과 같게 */      // 가로 시야 100도 (넓은 모니터에서 가장자리가 늘어나 보이지 않게)
 fitFov(); addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); fitFov(); });
 let VIEW2 = null; const BG0 = { bg: null };
 function view2(on) { if (on && !VIEW2) { VIEW2 = new THREE.Group(); const R = 150, yT = 63, yB = -79.3;      // 창밖 풍경: 집을 둘러싼 큰 원통에 야경 사진
@@ -254,7 +254,7 @@ function makeMM() { if (!SHELL) return; findHigh(); const bb = new THREE.Box3(),
   const c = document.createElement('canvas'); c.width = RW; c.height = RH; const id = c.getContext('2d', { willReadFrequently: true }).createImageData(RW, RH);      // 지도 원본 그림은 그래픽 메모리가 아니라 일반 메모리에 둠 (큰 화면에서 메모리가 모자라도 안 지워지게)
   for (let y = 0; y < RH; y++) id.data.set(px.subarray((RH - 1 - y) * RW * 4, (RH - y) * RW * 4), y * RW * 4);      // 위아래 뒤집기
   c.getContext('2d').putImageData(id, 0, 0); MM = { c, x0, z0, dx, dz }; sizeMM(); }
-function sizeMM() { if (!MM) return; const W = innerWidth < 700 ? 180 : 300, H = Math.round(W * MM.dz / MM.dx), k = innerWidth < 700 ? 1 : UI, r = Math.min(devicePixelRatio, 2) * k;      // 그리는 좌표는 그대로 두고 지도 전체를 화면 배율만큼 키우거나 줄임
+function sizeMM() { if (!MM) return; const small = innerWidth < 700 || innerHeight < 500, W = small ? (innerHeight < 500 ? 150 : 170) : 300, H = Math.round(W * MM.dz / MM.dx), k = small ? 1 : UI,      /* 폰 세로·가로는 작은 지도 */ r = Math.min(devicePixelRatio, 2) * k;      // 그리는 좌표는 그대로 두고 지도 전체를 화면 배율만큼 키우거나 줄임
   mmc.width = Math.round(W * r); mmc.height = Math.round(H * r); mmc.style.width = W * k + 'px'; mmc.style.height = H * k + 'px'; MM.W = W; MM.H = H; MM.r = r; MM.k = k; }
 addEventListener('resize', sizeMM);
 const toMM = (x, z) => [(x - MM.x0) / MM.dx * MM.W, (z - MM.z0) / MM.dz * MM.H];

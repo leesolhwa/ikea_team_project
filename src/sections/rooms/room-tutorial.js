@@ -1,5 +1,5 @@
 /* 3D 룸 조작 안내 (16평·46평 공용)
-   - 로딩 화면(#load)이 사라지면 화면 가운데에 마우스 그림 + 한 줄 문구를 띄움
+   - 로딩 화면(#load)이 사라지면 화면 가운데에 마우스 그림 + 한 줄 문구를 띄움 (폰·태블릿은 손가락 그림 + 드래그·탭 문구)
      1단계: 좌 클릭 후 드래그 해서 방향을 전환해보세요 → 실제로 드래그(또는 아래 좌우 버튼)하면 다음 단계
      2단계: 바닥을 클릭해서 이동해보세요 → 실제로 클릭하면 사라짐
    - 각 단계는 따라 하지 않아도 10초 뒤에 넘어감. 화면을 막지 않음(누름이 그대로 방에 전달됨)
@@ -30,7 +30,20 @@
       '<path class="rtut-btn" d="M22 21.2A11.8 11.8 0 0 0 10.2 33V34H22Z" fill="#fff" stroke="none"/>' +
     '</g></svg>';
   }
-  var STEPS = [
+  /* 손가락 그림(폰·태블릿 같은 터치 화면용): arc=true 면 위에 좌우 직선 화살표, tap=true 면 손가락 끝에 누르는 동그라미 */
+  function finger(arc, tap, cls) {
+    var L = ' vector-effect="non-scaling-stroke"';
+    return '<svg viewBox="0 0 44 66" aria-hidden="true"><g class="' + cls + '" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+      (arc ? '<path' + L + ' d="M8 9H36M13 4L8 9l5 5M31 4l5 5-5 5"/>' : '') +
+      (tap ? '<circle class="rtut-btn"' + L + ' cx="20" cy="20" r="6"/>' : '') +
+      '<path' + L + ' d="M17 38V21a3 3 0 0 1 6 0v12v-3a3 3 0 0 1 6 0v4v-2a3 3 0 0 1 6 0v9c0 9-5 14-12 14h-2c-5 0-8-3-10-7l-4-8a3 3 0 0 1 5-3l4 5"/>' +
+    '</g></svg>';
+  }
+  var TOUCH = window.matchMedia && matchMedia('(pointer: coarse)').matches;      // 손가락으로 쓰는 화면이면 터치용 안내
+  var STEPS = TOUCH ? [
+    finger(true, false, 'rtut-sway') + '<p>화면을 드래그해서 방향을 전환해보세요</p>',
+    finger(false, true, '') + '<p>바닥을 탭해서 이동해보세요</p>'
+  ] : [
     mouse(true, 'rtut-sway') + '<p>좌 클릭 후 드래그 해서 방향을 전환해보세요</p>',
     mouse(false, '') + '<p>바닥을 클릭해서 이동해보세요</p>'
   ];
