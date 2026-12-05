@@ -25,7 +25,7 @@ canvas{display:block;outline:none;cursor:grab} canvas:active{cursor:grabbing}
 #eggf{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:50;background:transparent;visibility:hidden;pointer-events:none} #eggf.on{visibility:visible;pointer-events:auto}
 @media (max-width:700px){#nav{top:58px;font-size:11px}#nav button{padding:6px 8px}}
 </style></head><body>
-<div id="fade"></div><div id="load"></div><script src="room-loading.js"></script><!-- 로딩 화면 (room-loading.js) -->
+<div id="fade"></div><div id="load"></div><script src="room-loading.js"></script><script defer src="room-tutorial.js"></script><!-- 조작 안내 (처음 한 번) --><!-- 로딩 화면 (room-loading.js) -->
 <div id="nav"></div>
 <div id="mm"><canvas id="mmc"></canvas></div>
 <a class="exit" href="../../../index.html?room=3d-room" aria-label="3D 룸 방으로 나가기" title="방으로 나가기"><svg width="26" height="26" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" stroke-linejoin="round" aria-hidden="true"><path d="M17.5007 4.66797H5.83398V21.0013C5.83398 21.6201 6.07982 22.2136 6.5174 22.6512C6.95499 23.0888 7.54848 23.3346 8.16732 23.3346H17.5007M18.6673 10.5013L22.1673 14.0013L18.6673 17.5013M22.1673 14.0013H10.5007"/></svg></a>
