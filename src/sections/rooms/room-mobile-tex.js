@@ -2,13 +2,14 @@
    - 손가락으로 쓰는 화면(폰·태블릿)에서만 동작. 컴퓨터는 그대로.
    - 두 방은 그림(텍스처)만으로 그래픽 메모리를 46평 약 2.3GB, 16평 약 1.25GB 씀 → 폰 브라우저가 감당 못 해 페이지가 꺼졌다 다시 켜지며 로딩이 무한 반복됨
    - 액자 그림·조케(포스터·종이 조케)는 고화질 그대로 둠
-   - 그림이 GPU로 올라가기 직전에 크기를 줄임: 2048 이상 → 1024, 1024 → 512, 가구의 보조 그림(질감·명암용) → 256. 화면 선명도 배율은 최대 1.5
+   - 46평 모델(…_m.glb)·16평 구운 그림(bk2/m/)은 폰·태블릿용으로 미리 줄여 둔 파일을 받음(큰 그림을 열 때 메모리 순간 폭증 막기)
+   - 그 밖에 GPU로 올라가기 직전에 크기를 줄임: 2048 이상 → 1024, 가구의 보조 그림(질감·명암용) → 256. 화면 선명도 배율은 최대 1.5
    - 방 페이지의 다른 모듈보다 먼저 실행되도록 import map 바로 다음에 넣음 */
 import * as THREE from 'three';
 const MOBILE = matchMedia('(pointer: coarse)').matches;
 if (MOBILE) {
   const d = Object.getOwnPropertyDescriptor(THREE.Texture.prototype, 'needsUpdate');
-  const capOf = (tx, s) => { const aux = tx.userData && tx.userData.__aux; if (s >= 2048) return 1024; if (s > 512) return 512; return aux && s > 256 ? 256 : 0; };
+  const capOf = (tx, s) => { const aux = tx.userData && tx.userData.__aux; if (s >= 2048) return 1024; return aux && s > 256 ? 256 : 0; };      // 폰·태블릿용 모델·그림은 이미 줄여 둔 파일을 받으므로 여기선 2048 이상만 1024로(혹시 남은 큰 그림 대비)
   const KEEP = /(poster_jocae|jocae3d|art_\d|art_moon|pjatteryd)/;      // 액자 그림·조케는 폰에서도 원래 고화질 그대로
   const shrink = tx => { const im = tx.image; if (!im || tx.isDataTexture || tx.isCompressedTexture || tx.isVideoTexture || tx.userData.__shrunk) return;
     if ((im.src && KEEP.test(im.src)) || (im.dataset && im.dataset.keep)) return; const w = im.width || 0, h = im.height || 0, s = Math.max(w, h); if (!s) return;

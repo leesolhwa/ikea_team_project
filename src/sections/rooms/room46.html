@@ -50,13 +50,14 @@ import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 const MODEL_DIR = '../../../assets/models/rooms/46/', SKY = '../../../assets/images/rooms/46/sky.jpg';
 /* 모델 파일은 페이지가 열리자마자 6개를 한꺼번에 받기 시작(예전엔 방 뼈대를 다 받고 나서야 가구 묶음을 받기 시작해 중간에 노는 시간이 있었음).
    무손실 압축본(.glb.gz)이 있으면 그걸 받아 브라우저에서 풂 — 풀면 원본 .glb와 똑같음(그래픽 변화 없음). 압축본이 없거나 풀 수 없는 브라우저면 원본 .glb */
-const PRE = {}, PRE_PROG = {};
+const PRE = {}, PRE_PROG = {}, MOBILE_M = matchMedia('(pointer: coarse)').matches;      // 손가락으로 쓰는 화면(폰·태블릿)
 function preGet(nm) { if (PRE[nm]) return PRE[nm];
   const grab = async url => { const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status); const tot = +r.headers.get('content-length') || 0; if (!r.body || !tot) return new Uint8Array(await r.arrayBuffer());
     const rd = r.body.getReader(), ch = []; let got = 0; for (;;) { const { done, value } = await rd.read(); if (done) break; ch.push(value); got += value.length; PRE_PROG[nm] = Math.min(.99, got / tot); if (PRE_PROG.cb) PRE_PROG.cb(nm); }
     const u = new Uint8Array(got); let o = 0; for (const c of ch) { u.set(c, o); o += c.length; } return u; };
   const unz = async u => { if (u[0] === 0x1f && u[1] === 0x8b) return new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()); return u; };      // 서버가 이미 풀어서 줬으면(glTF로 시작) 그대로
-  return PRE[nm] = (async () => { if (typeof DecompressionStream === 'function') { try { return (await unz(await grab(MODEL_DIR + nm + '.glb.gz'))).buffer; } catch (e) {} } return (await grab(MODEL_DIR + nm + '.glb')).buffer; })(); }
+  const f = nm + (MOBILE_M && nm !== 'shell_hq' ? '_m' : '');      // 폰·태블릿: 그림을 미리 줄여 둔 모델(…_m) — 원본 큰 그림을 열 때 메모리가 순간 폭증해 페이지가 꺼지는 것 막음
+  return PRE[nm] = (async () => { if (typeof DecompressionStream === 'function') { try { return (await unz(await grab(MODEL_DIR + f + '.glb.gz'))).buffer; } catch (e) {} } try { return (await grab(MODEL_DIR + f + '.glb')).buffer; } catch (e) { if (f === nm) throw e; return (await grab(MODEL_DIR + nm + '.glb')).buffer; } })(); }
 { const hq = new URLSearchParams(location.search).get('hq') === '1'; for (const nm of [hq ? 'shell_hq' : 'shell', 'props1', 'props2', 'props3', 'props4', 'props5']) preGet(nm); }
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75)); renderer.setSize(innerWidth, innerHeight); renderer.outputColorSpace = THREE.SRGBColorSpace;
