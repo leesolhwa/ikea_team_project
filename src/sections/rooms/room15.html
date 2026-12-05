@@ -65,7 +65,8 @@ const scene = new THREE.Scene(); scene.background = new THREE.Color(0xc9d6e2);
   window.__bg = ph; scene.background = SKY; window.__BGM = { ph, sky: [mS1, mS2], gnd: mG, tx }; }
 const pm = new THREE.PMREMGenerator(R); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.35;
 const cam = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.03, 1500);
-addEventListener('resize', () => { cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); R.setSize(innerWidth, innerHeight); });
+const fitFov = () => { cam.aspect = innerWidth / innerHeight; cam.fov = Math.min(110, Math.max(45, 2 * Math.atan(Math.tan(42.5 * Math.PI / 180) / cam.aspect) * 180 / Math.PI)); cam.updateProjectionMatrix(); };      /* 가로 시야 85도: 사람 눈에 자연스러운 정도(예전 세로 70도 = 넓은 화면에서 가로 약 100도 광각) — 46평과 같게 */
+fitFov(); addEventListener('resize', () => { fitFov(); R.setSize(innerWidth, innerHeight); });
 // 재질 무늬: 블렌더 절차 무늬(타일·나무)는 내보내지지 않으므로 여기서 캔버스로 그려 월드 좌표로 붙임
 function tex(draw, w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = R.capabilities.getMaxAnisotropy(); t.minFilter = THREE.LinearMipmapLinearFilter; return t; }
 const tile = (base, grout, gw) => tex((g, w, h) => { g.fillStyle = base; g.fillRect(0, 0, w, h); g.fillStyle = grout; g.fillRect(0, 0, w, gw); g.fillRect(0, 0, gw, h); for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(0,0,0,${Math.random() * .025})`; g.fillRect(Math.random() * w, Math.random() * h, 3, 3); } }, 512, 512);

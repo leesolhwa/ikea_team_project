@@ -53,7 +53,7 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75)); renderer.setSize(inner
 document.body.prepend(renderer.domElement); const cv = renderer.domElement; cv.tabIndex = 0;
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0x24324a);
 const camera = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, .03, 400);
-const fitFov = () => { camera.aspect = innerWidth / innerHeight; camera.fov = Math.min(110, Math.max(45, 2 * Math.atan(Math.tan(50 * Math.PI / 180) / camera.aspect) * 180 / Math.PI)); camera.updateProjectionMatrix(); };      // 가로 시야 100도 (넓은 모니터에서 가장자리가 늘어나 보이지 않게)
+const fitFov = () => { camera.aspect = innerWidth / innerHeight; camera.fov = Math.min(110, Math.max(45, 2 * Math.atan(Math.tan(42.5 * Math.PI / 180) / camera.aspect) * 180 / Math.PI)); camera.updateProjectionMatrix(); };      /* 가로 시야 85도: 사람 눈에 자연스러운 정도(예전 100도는 광각이라 가장자리가 늘어나 보였음) — 16평과 같게 */      // 가로 시야 100도 (넓은 모니터에서 가장자리가 늘어나 보이지 않게)
 fitFov(); addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); fitFov(); });
 let VIEW2 = null; const BG0 = { bg: null };
 function view2(on) { if (on && !VIEW2) { VIEW2 = new THREE.Group(); const R = 150, yT = 63, yB = -79.3;      // 창밖 풍경: 집을 둘러싼 큰 원통에 야경 사진
