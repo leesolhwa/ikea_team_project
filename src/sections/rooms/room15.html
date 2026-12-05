@@ -236,11 +236,12 @@ function mapShot() { try {      /* 평면도 그림처럼: 바닥은 옅은 회�
 } catch (e) { console.warn('mapShot', e); } }
 { let last = 0; const tryShot = () => { let ed = false; try { ed = editOn; } catch (e) {} if (window.__mapFinal && BK.fast && !ed) return; const ric = window.requestIdleCallback || (f => setTimeout(f, 200)); ric(() => mapShot(), { timeout: 3000 }); };      /* 미니맵 사진은 로딩이 다 끝난 뒤 한가할 때 딱 한 번만(렉 방지) */
   (async () => { let n0 = -1, same = 0; for (let t = 0; t < 25; t++) { await new Promise(r => setTimeout(r, 1000)); let n = 0; scene.traverse(o => { if (o.isMesh) n++; }); if (n === n0) same++; else { same = 0; n0 = n; } if (same >= 3 && t > 5) break; } tryShot(); setTimeout(tryShot, 40000); })(); window.__mapShot = tryShot; }
+let MAPIMG = null; { const im = new Image(); im.onload = () => { MAPIMG = im; MAPV.dirty = true; }; im.src = '../../../assets/images/rooms/15/minimap.png'; }      /* 미니맵 그림: 받은 평면도 디자인(회색 바닥·흰 벽선·방1·욕실)으로 그린 그림을 실제 치수(-0.1~8.7, -0.1~5.9m)에 맞춰 씀 */
 const MAPL = [['현관', 0.6, 1.0], ['주방', 2.7, 1.0], ['거실', 6.2, 1.7], ['침실', 6.8, 4.5], ['욕실', 1.0, 4.6]];
 let _mk = ''; drawMap = function () { const k = cam.position.x.toFixed(2) + cam.position.z.toFixed(2) + yaw.toFixed(2) + cam.fov; if (k === _mk && !MAPV.dirty) return; _mk = k; MAPV.dirty = false; const W = mc.width, H = mc.height, S = W / MAPV.w, X = v => (v - MAPV.x0) * S, Y = v => (v - MAPV.z0) * S;
-  mg.clearRect(0, 0, W, H); if (MAPV.img) mg.drawImage(MAPV.img, 0, 0, W, H);
+  mg.clearRect(0, 0, W, H); if (MAPIMG) mg.drawImage(MAPIMG, X(-0.1), Y(-0.1), 8.8 * S, 6.0 * S); else if (MAPV.img) mg.drawImage(MAPV.img, 0, 0, W, H);
   mg.font = '600 13px system-ui, sans-serif'; mg.textAlign = 'center'; mg.textBaseline = 'middle';
-  mg.font = `400 ${Math.round(W / 26)}px system-ui, sans-serif`; mg.fillStyle = '#fff'; for (const [t, lx, lz] of MAPL) mg.fillText(t, X(lx), Y(lz) + 1);      /* 방 이름: 흰 글씨만 */
+  mg.font = `400 ${Math.round(W / 26)}px system-ui, sans-serif`; mg.fillStyle = '#fff'; if (!MAPIMG) for (const [t, lx, lz] of MAPL) mg.fillText(t, X(lx), Y(lz) + 1);      /* 그림에 방 이름이 있어서 안 겹쳐 씀 */      /* 방 이름: 흰 글씨만 */
   const x = X(cam.position.x), y = Y(cam.position.z); mg.fillStyle = '#fff'; mg.beginPath(); mg.arc(x, y, W / 72, 0, 7); mg.fill(); };
 
 // ── 공간 이동 (basement.studio 느낌): 다른 공간 입구·바닥에 마우스를 올리면 얇은 빛 테두리 + "○○으로 가기", 클릭하면 그 공간으로 부드럽게 날아감
