@@ -1,61 +1,75 @@
 /* 3D 룸 조작 안내 (16평·46평 공용)
-   - 로딩 화면(#load)이 사라지면 화면 가운데에 안내 2개를 잠깐 띄움: 드래그로 둘러보기 / 바닥을 눌러 이동
-   - 4초 뒤, 또는 처음 누르거나 휠·키를 쓰는 순간 바로 사라짐
-   - 한 번 본 사람에게는 다시 띄우지 않음(이 브라우저에 기억). 주소 끝에 ?tut 를 붙이면 다시 볼 수 있음
-   - 화면을 막지 않음(누름이 그대로 방에 전달됨). 그래픽·조작 코드는 건드리지 않음 */
+   - 로딩 화면(#load)이 사라지면 화면 가운데에 마우스 그림 + 한 줄 문구를 띄움
+     1단계: 좌 클릭 후 드래그 해서 방향을 전환해보세요 → 실제로 드래그(또는 아래 좌우 버튼)하면 다음 단계
+     2단계: 바닥을 클릭해서 이동해보세요 → 실제로 클릭하면 사라짐
+   - 각 단계는 따라 하지 않아도 10초 뒤에 넘어감. 화면을 막지 않음(누름이 그대로 방에 전달됨)
+   - 한 번 본 사람에게는 다시 띄우지 않음(이 브라우저에 기억). 주소 끝에 ?tut 를 붙이면 다시 볼 수 있음 */
 (function () {
-  var KEY = 'ikea-room-tutorial-seen', SHOW_MS = 4000, FADE_MS = 450;
+  var KEY = 'ikea-room-tutorial-seen', STEP_MS = 10000, FADE_MS = 350;
   var force = /[?&]tut\b/.test(location.search);
   try { if (!force && localStorage.getItem(KEY)) return; } catch (e) {}
 
   var CSS =
-    '.rtut{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;gap:20px;pointer-events:none;opacity:0;transition:opacity ' + FADE_MS + 'ms ease;font-family:Pretendard,sans-serif}' +
+    '.rtut{position:fixed;left:0;right:0;top:50%;transform:translateY(-50%);z-index:90;flex-direction:column;align-items:center;gap:14px;pointer-events:none;opacity:0;transition:opacity ' + FADE_MS + 'ms ease;font-family:Pretendard,sans-serif;color:#fff;text-align:center}' +
     '.rtut.on{opacity:1}' +
-    '.rtut-c{display:flex;flex-direction:column;align-items:center;gap:12px;width:188px;padding:22px 16px 18px;box-sizing:border-box;border-radius:18px;background:rgba(20,20,20,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);color:#fff}' +
-    '.rtut-c p{margin:0;font-size:16px;font-weight:600;letter-spacing:-.01em;white-space:nowrap}' +
-    '.rtut svg{display:block;width:120px;height:78px;overflow:visible}' +
-    /* 드래그: 손가락이 좌우로 끌림 + 양옆 화살표 */
-    '.rtut-hand{animation:rtutDrag 2s ease-in-out infinite}' +
-    '@keyframes rtutDrag{0%,100%{transform:translateX(-22px)}50%{transform:translateX(22px)}}' +
-    '.rtut-arw{opacity:.75}' +
-    /* 바닥 이동: 손가락이 톡 누르면 바닥 동그라미가 퍼짐 */
-    '.rtut-tap{animation:rtutTap 1.6s ease-in-out infinite}' +
-    '@keyframes rtutTap{0%,100%{transform:translateY(-8px)}35%,45%{transform:translateY(0)}}' +
-    '.rtut-ring{transform-origin:60px 60px;animation:rtutRing 1.6s ease-out infinite}' +
-    '@keyframes rtutRing{0%,35%{transform:scale(.55);opacity:0}45%{opacity:1}100%{transform:scale(1.25);opacity:0}}' +
-    '@media (max-width:520px){.rtut{gap:12px}.rtut-c{width:150px;padding:18px 10px 14px}.rtut-c p{font-size:14px}.rtut svg{width:100px;height:66px}}' +
-    '@media (prefers-reduced-motion:reduce){.rtut-hand,.rtut-tap,.rtut-ring{animation:none}}';
+    '.rtut svg{display:block;width:44px;height:66px;overflow:visible;filter:drop-shadow(0 1px 4px rgba(0,0,0,.45))}' +
+    '.rtut p{margin:0;padding:0 16px;font-size:20px;font-weight:500;letter-spacing:-.01em;text-shadow:0 1px 6px rgba(0,0,0,.5)}' +
+    '.rtut-sway{animation:rtutSway 1.8s ease-in-out infinite}' +
+    '@keyframes rtutSway{0%,100%{transform:translateX(-7px)}50%{transform:translateX(7px)}}' +
+    '.rtut-btn{animation:rtutClick 1.2s ease-in-out infinite}' +
+    '@keyframes rtutClick{0%,100%{opacity:1}50%{opacity:.25}}' +
+    '@media (max-width:520px){.rtut p{font-size:16px}.rtut svg{width:36px;height:54px}}' +
+    '@media (prefers-reduced-motion:reduce){.rtut-sway,.rtut-btn{animation:none}}';
 
-  /* 손가락 아이콘(위를 가리키는 손) — 끝점이 (0,0) */
-  var HAND = '<path d="M0 0c-2.6 0-4.6 2-4.6 4.6v15.6l-2.7-2.6c-1.9-1.8-4.9-1.7-6.6.3-1.5 1.8-1.4 4.4.2 6.1l9.5 10.2c2.4 2.6 5.8 4.1 9.4 4.1h5.4c6.8 0 12.3-5.5 12.3-12.3V15.4c0-2.4-2-4.4-4.4-4.4s-4.4 2-4.4 4.4v-1c0-2.4-2-4.4-4.4-4.4S1.3 12 1.3 14.4V4.6C4.6 2 2.6 0 0 0z" transform="translate(2.6 0)" fill="#fff" stroke="rgba(0,0,0,.35)" stroke-width="1.2" stroke-linejoin="round"/>';
-
-  var MARKUP =
-    '<div class="rtut-c"><svg viewBox="0 0 120 78" aria-hidden="true">' +
-      '<path class="rtut-arw" d="M14 30l-8 8 8 8M106 30l8 8-8 8" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>' +
-      '<g class="rtut-hand"><g transform="translate(60 26) scale(.85) translate(-2.6 0)">' + HAND + '</g></g>' +
-    '</svg><p>드래그해서 둘러보기</p></div>' +
-    '<div class="rtut-c"><svg viewBox="0 0 120 78" aria-hidden="true">' +
-      '<g transform="translate(0 0) scale(1 .42)" style="transform-origin:60px 60px"><circle cx="60" cy="60" r="30" fill="rgba(255,255,255,.15)" stroke="#fff" stroke-width="5"/><circle class="rtut-ring" cx="60" cy="60" r="30" fill="none" stroke="#fff" stroke-width="4"/></g>' +
-      '<g class="rtut-tap"><g transform="translate(60 58) scale(.78) translate(-2.6 0)">' + HAND + '</g></g>' +
-    '</svg><p>바닥을 눌러 이동</p></div>';
-
-  var el = null, timer = 0, gone = false;
-  function hide() {
-    if (gone || !el) return; gone = true; clearTimeout(timer);
-    removeEventListener('pointerdown', hide, true); removeEventListener('wheel', hide, { capture: true }); removeEventListener('keydown', onKey, true);
-    el.classList.remove('on'); setTimeout(function () { if (el) el.remove(); }, FADE_MS + 50);
+  /* 마우스 그림: 왼쪽 버튼 채움. arc=true 면 위에 좌우 화살표 곡선 */
+  function mouse(arc, cls) {
+    return '<svg viewBox="0 0 44 66" aria-hidden="true"><g class="' + cls + '" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">' +
+      (arc ? '<path d="M7 12Q22 1 37 12"/><path d="M7 5.5V12h6.5M37 5.5V12h-6.5"/>' : '') +
+      '<rect x="9" y="20" width="26" height="42" rx="13"/><path d="M22 20v14M9 34h26"/>' +
+      '<path class="rtut-btn" d="M22 21.2A11.8 11.8 0 0 0 10.2 33V34H22Z" fill="#fff" stroke="none"/>' +
+    '</g></svg>';
   }
-  function onKey(e) { if (!/^(Shift|Control|Alt|Meta)$/.test(e.key)) hide(); }
+  var STEPS = [
+    mouse(true, 'rtut-sway') + '<p>좌 클릭 후 드래그 해서 방향을 전환해보세요</p>',
+    mouse(false, '') + '<p>바닥을 클릭해서 이동해보세요</p>'
+  ];
+
+  var el = null, step = -1, timer = 0, down = null, moved = false;
+  function setStep(n) {
+    clearTimeout(timer); step = n;
+    if (n >= STEPS.length) { end(); return; }
+    el.classList.remove('on');
+    setTimeout(function () {
+      if (step !== n) return;
+      el.innerHTML = STEPS[n]; el.setAttribute('aria-label', '조작 안내: ' + el.textContent);
+      requestAnimationFrame(function () { requestAnimationFrame(function () { el.classList.add('on'); }); });
+    }, n === 0 ? 0 : FADE_MS);
+    timer = setTimeout(function () { setStep(n + 1); }, STEP_MS);
+  }
+  function end() {
+    removeEventListener('pointerdown', onDown, true); removeEventListener('pointermove', onMove, true); removeEventListener('pointerup', onUp, true);
+    el.classList.remove('on'); var e = el; setTimeout(function () { e.remove(); }, FADE_MS + 50);
+  }
+  function onDown(e) {
+    down = [e.clientX, e.clientY]; moved = false;
+    if (step === 0 && e.target && e.target.closest && e.target.closest('#rotL,#rotR')) setStep(1);   // 아래 좌우 버튼으로 돌려도 1단계 완료
+  }
+  function onMove(e) {
+    if (!down || !(e.buttons & 1)) return;
+    if (Math.abs(e.clientX - down[0]) + Math.abs(e.clientY - down[1]) > 12) { moved = true; if (step === 0) setStep(1); }
+  }
+  function onUp(e) {
+    if (step === 1 && down && !moved && e.target && e.target.tagName === 'CANVAS') setStep(2);   // 화면(바닥)을 클릭하면 끝
+    down = null;
+  }
   function show() {
     var st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
-    el = document.createElement('div'); el.className = 'rtut'; el.setAttribute('role', 'note'); el.setAttribute('aria-label', '조작 안내: 드래그해서 둘러보기, 바닥을 눌러 이동');
-    el.innerHTML = MARKUP;
+    el = document.createElement('div'); el.className = 'rtut'; el.setAttribute('role', 'note');
     el.style.setProperty('display', 'flex', 'important');   /* 16평은 구경 전용 화면에서 body 바로 아래 요소를 숨기는 규칙이 있어, 안내만 예외로 보이게 함 */
     document.body.appendChild(el);
-    requestAnimationFrame(function () { requestAnimationFrame(function () { el.classList.add('on'); }); });
     try { localStorage.setItem(KEY, '1'); } catch (e) {}
-    addEventListener('pointerdown', hide, true); addEventListener('wheel', hide, { capture: true, passive: true }); addEventListener('keydown', onKey, true);
-    timer = setTimeout(hide, FADE_MS + SHOW_MS);
+    addEventListener('pointerdown', onDown, true); addEventListener('pointermove', onMove, true); addEventListener('pointerup', onUp, true);
+    setStep(0);
   }
   /* 로딩 화면이 완전히 사라진 뒤에 띄움 */
   var w = setInterval(function () { if (document.getElementById('load')) return; clearInterval(w); setTimeout(show, 250); }, 200);
