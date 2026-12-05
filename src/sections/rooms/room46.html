@@ -629,27 +629,40 @@ function setupExtras() { scene.updateMatrixWorld(true);
       vertexShader: 'varying vec3 vN; varying vec3 vV; void main(){ vec4 mv = modelViewMatrix * vec4(position,1.); vN = normalize(normalMatrix * normal); vV = -mv.xyz; gl_Position = projectionMatrix * mv; }',
       fragmentShader: 'varying vec3 vN; varying vec3 vV; void main(){ float fr = 1. - abs(dot(normalize(vN), normalize(vV))); gl_FragColor = vec4(vec3(.74,.72,.68), mix(.07, .55, pow(fr, 1.6))); }' });
     const sh = new THREE.Mesh(g2, glass); sh.matrixAutoUpdate = false; sh.matrix.copy(o.matrixWorld); sh.renderOrder = 3; sh.raycast = () => {}; scene.add(sh); }
-  for (const nm of ['D096', 'D223']) { const o = scene.getObjectByName('방_IK_' + nm); if (!o || !o.geometry.attributes.position) continue; try {      /* MALM 말름 2칸 서랍장(아이방, D096)·LACK 라크 벽선반유닛(아이방, D223): 구운 그림이 흐리고 얼룩져서, 판마다 구운 그림의 가운데값 색으로 매끈하게 다시 칠함(방 조명 명암은 유지).
-       음영은 아래 흰 가구 공통 음영(덮인 곳·아래쪽 어둡게)에서 넣고, 서랍장은 바닥에 접지 그림자 */
-    const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(), P = g.attributes.position, U = g.attributes.uv, col = new Float32Array(P.count * 3), a = new THREE.Vector3(), b = new THREE.Vector3(), d = new THREE.Vector3();
-    const mp = o.material.map, im = mp && mp.image, cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height; const cx2 = cv.getContext('2d', { willReadFrequently: true }); cx2.drawImage(im, 0, 0); const ID = cx2.getImageData(0, 0, cv.width, cv.height).data;
+  const BAKEFIT = (o) => {      /* 구운 것처럼 다시 칠하기: 판(붙어 있고 방향이 같은 삼각형 묶음)마다 원래 구운 그림을 촘촘히 읽어서, 판 안의 밝기 변화를 매끈한 기울기(평면 위 1차식)로 맞춤.
+       튀는 값(얼룩·검은 점)은 두 번에 걸쳐 빼고 맞춤 → 방 조명이 만든 실제 명암·그늘은 남고 얼룩만 사라짐. 점마다 색으로 넣어서 삼각형 경계에 끊김 없음 */
+    const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(), P = g.attributes.position, U = g.attributes.uv, nT = P.count / 3, col = new Float32Array(P.count * 3);
+    const mp = o.material.map, im = mp.image, cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height; const c2 = cv.getContext('2d', { willReadFrequently: true }); c2.drawImage(im, 0, 0); const ID = c2.getImageData(0, 0, cv.width, cv.height).data;
     const smp = (u, v) => { const x = Math.min(cv.width - 1, Math.max(0, Math.floor(u * cv.width))), y = Math.min(cv.height - 1, Math.max(0, Math.floor((mp.flipY ? 1 - v : v) * cv.height))), k = (y * cv.width + x) * 4; return [ID[k], ID[k + 1], ID[k + 2]]; };
-    const nT = P.count / 3, NR = [], VK = new Map(), par = new Int32Array(nT).map((_, q) => q), fd = x => { while (par[x] !== x) { par[x] = par[par[x]]; x = par[x]; } return x; };      // 판 = 서로 붙어 있고 방향이 같은 삼각형 묶음(면 방향이 뒤집힌 것도 같은 판으로 봄)
-    for (let t = 0; t < nT; t++) { a.fromBufferAttribute(P, t * 3).applyMatrix4(o.matrixWorld); b.fromBufferAttribute(P, t * 3 + 1).applyMatrix4(o.matrixWorld); d.fromBufferAttribute(P, t * 3 + 2).applyMatrix4(o.matrixWorld);
-      const n = b.clone().sub(a).cross(d.clone().sub(a)); NR.push(n.lengthSq() < 1e-14 ? null : n.normalize());
-      for (const q of [a, b, d]) { const vk = q.x.toFixed(4) + ',' + q.y.toFixed(4) + ',' + q.z.toFixed(4); if (!VK.has(vk)) VK.set(vk, []); VK.get(vk).push(t); } }
-    for (const L of VK.values()) for (let x = 1; x < L.length; x++) for (let y = 0; y < x; y++) { const n1 = NR[L[x]], n2 = NR[L[y]]; if (n1 && n2 && Math.abs(n1.dot(n2)) > .985) { par[fd(L[x])] = fd(L[y]); } }
-    const GR = new Map(), TK = [];      // 판마다 구운 그림 색을 모아 가운데값(얼룩·검은 점은 빠짐)으로 칠함 → 방 조명의 실제 밝고 어두움은 그대로, 얼룩만 없어짐
-    for (let t = 0; t < nT; t++) { const k = t * 3; if (!NR[t]) { TK.push(null); continue; } const key = fd(t); TK.push(key); if (!GR.has(key)) GR.set(key, []);
-      const L = GR.get(key); for (const [w0, w1] of [[1 / 3, 1 / 3], [.6, .2], [.2, .6], [.2, .2]]) { const w2 = 1 - w0 - w1; L.push(smp(U.getX(k) * w0 + U.getX(k + 1) * w1 + U.getX(k + 2) * w2, U.getY(k) * w0 + U.getY(k + 1) * w1 + U.getY(k + 2) * w2)); } }
-    const MED = new Map(); for (const [key, L] of GR) { const m3 = [0, 1, 2].map(c => { const q = L.map(e => e[c]).sort((x, y) => x - y); return q[q.length >> 1]; }); MED.set(key, m3.map(q => Math.pow(q / 255, 2.2))); }
-    for (let k = 0; k < P.count; k += 3) { const c = TK[k / 3] !== null ? MED.get(TK[k / 3]) : [.4, .38, .34]; for (let j2 = 0; j2 < 3; j2++) for (let q = 0; q < 3; q++) col[(k + j2) * 3 + q] = c[q]; }
-    g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.deleteAttribute('uv'); o.geometry = g; o.material = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
-    if (nm === 'D096') { const bb = new THREE.Box3().setFromObject(o), PAD = .12, gw = bb.max.x - bb.min.x + PAD * 2, gd = bb.max.z - bb.min.z + PAD * 2;      // 서랍장 접지 그림자
-      const sm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, uniforms: { uH: { value: new THREE.Vector2((bb.max.x - bb.min.x) / 2, (bb.max.z - bb.min.z) / 2) } },
-        vertexShader: 'varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-        fragmentShader: 'varying vec2 vP; uniform vec2 uH; void main(){ vec2 q = abs(vP) - uH; float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0); float a = .38 * (1.0 - smoothstep(-.02, ' + PAD.toFixed(3) + ', d)); gl_FragColor = vec4(.22, .19, .15, a); }' });
-      const gp = new THREE.Mesh(new THREE.PlaneGeometry(gw, gd), sm); gp.rotation.x = -Math.PI / 2; gp.position.set((bb.min.x + bb.max.x) / 2, bb.min.y + .0015, (bb.min.z + bb.max.z) / 2); gp.renderOrder = 2; gp.raycast = () => {}; scene.add(gp); } } catch (e) { console.warn('다시 칠하기 실패', nm, e); } }
+    const W = []; for (let k = 0; k < P.count; k++) W.push(new THREE.Vector3().fromBufferAttribute(P, k).applyMatrix4(o.matrixWorld));
+    const NR = [], VK = new Map(), par = new Int32Array(nT).map((_, q) => q), fd = x => { while (par[x] !== x) { par[x] = par[par[x]]; x = par[x]; } return x; };
+    for (let t = 0; t < nT; t++) { const n = W[t * 3 + 1].clone().sub(W[t * 3]).cross(W[t * 3 + 2].clone().sub(W[t * 3])); NR.push(n.lengthSq() < 1e-14 ? null : n.normalize());
+      for (let j = 0; j < 3; j++) { const q = W[t * 3 + j], vk = q.x.toFixed(4) + ',' + q.y.toFixed(4) + ',' + q.z.toFixed(4); if (!VK.has(vk)) VK.set(vk, []); VK.get(vk).push(t); } }
+    for (const L of VK.values()) for (let x = 1; x < L.length; x++) for (let y = 0; y < x; y++) { const n1 = NR[L[x]], n2 = NR[L[y]]; if (n1 && n2 && Math.abs(n1.dot(n2)) > .985) par[fd(L[x])] = fd(L[y]); }
+    const PN = new Map(); for (let t = 0; t < nT; t++) if (NR[t]) { const r = fd(t); if (!PN.has(r)) PN.set(r, []); PN.get(r).push(t); }
+    const lin = c => Math.pow(c / 255, 2.2);
+    for (const [, TS] of PN) { const n = NR[TS[0]], ax = Math.abs(n.x) < .9 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0), e1 = ax.cross(n).normalize(), e2 = n.clone().cross(e1), o0 = W[TS[0] * 3];
+      const S = [];      // [판 위 좌표 a, b, r, g, bl]
+      for (const t of TS) { const k = t * 3, ar = W[k + 1].clone().sub(W[k]).cross(W[k + 2].clone().sub(W[k])).length() / 2, m = Math.max(3, Math.min(9, Math.round(Math.sqrt(ar) * 60)));
+        for (let i = 0; i < m; i++) for (let j = 0; j < m - i; j++) { const w0 = (i + .33) / m, w1 = (j + .33) / m, w2 = 1 - w0 - w1; if (w2 <= 0) continue;
+          const px = W[k].clone().multiplyScalar(w0).addScaledVector(W[k + 1], w1).addScaledVector(W[k + 2], w2).sub(o0), c = smp(U.getX(k) * w0 + U.getX(k + 1) * w1 + U.getX(k + 2) * w2, U.getY(k) * w0 + U.getY(k + 1) * w1 + U.getY(k + 2) * w2);
+          S.push([px.dot(e1), px.dot(e2), lin(c[0]), lin(c[1]), lin(c[2])]); } }
+      let use = S.map(() => true), F = null;
+      for (let it = 0; it < 3; it++) {      // 1차식(c = p + qa + rb) 맞추기 → 많이 벗어난 점 빼고 다시
+        const A = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], B = [[0, 0, 0], [0, 0, 0], [0, 0, 0]]; let cnt = 0;
+        S.forEach((s_, i) => { if (!use[i]) return; cnt++; const v = [1, s_[0], s_[1]]; for (let x = 0; x < 3; x++) { for (let y = 0; y < 3; y++) A[x][y] += v[x] * v[y]; for (let c = 0; c < 3; c++) B[c][x] += v[x] * s_[2 + c]; } });
+        if (cnt < 4) break; for (let x = 0; x < 3; x++) A[x][x] += 1e-6;
+        const inv = new THREE.Matrix3().set(...A[0], ...A[1], ...A[2]).invert(); F = B.map(b => new THREE.Vector3(...b).applyMatrix3(inv));
+        const res = S.map(s_ => { const v = new THREE.Vector3(1, s_[0], s_[1]); return Math.abs(F[0].dot(v) - s_[2]) + Math.abs(F[1].dot(v) - s_[3]) + Math.abs(F[2].dot(v) - s_[4]); });
+        const sr = res.filter((_, i) => use[i]).sort((x, y) => x - y), med = sr[sr.length >> 1] || 0; use = res.map(r => r <= Math.max(.01, med * 2.5)); }
+      if (!F) { const m3 = [2, 3, 4].map(c => { const q = S.map(e => e[c]).sort((x, y) => x - y); return q[q.length >> 1] || .3; }); F = m3.map(v => new THREE.Vector3(v, 0, 0)); }
+      for (const t of TS) for (let j = 0; j < 3; j++) { const k = t * 3 + j, px = W[k].clone().sub(o0), v = new THREE.Vector3(1, px.dot(e1), px.dot(e2)); for (let c = 0; c < 3; c++) col[k * 3 + c] = Math.max(0, F[c].dot(v)); } }
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.deleteAttribute('uv'); o.geometry = g;
+    const m = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }); m.onBeforeCompile = sh => {      // 구운 면처럼 아주 옅은 잔결
+      sh.vertexShader = 'varying vec3 vKW;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vKW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+      sh.fragmentShader = 'varying vec3 vKW;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n { vec3 gq = floor(vKW * 700.0); diffuseColor.rgb *= 1.0 + .045 * (fract(sin(dot(gq, vec3(12.9898, 78.233, 37.719))) * 43758.5453) - .5); }'); };
+    m.customProgramCacheKey = () => 'bakefit'; o.material = m; return o; };
+  for (const nm of ['D096', 'D223']) { const o = scene.getObjectByName('방_IK_' + nm); if (!o || !o.geometry.attributes.position || !o.material.map) continue; try { BAKEFIT(o); } catch (e) { console.warn('다시 칠하기 실패', nm, e); } }      // MALM 말름 2칸 서랍장·LACK 라크 벽선반유닛(아이방): 구운 그림이 흐리고 얼룩져서 구운 것처럼 다시 칠함
   { /* 새로 칠한 흰 가구(알프비데·가르나네스·글라돔·독스타·발트사르)에 가구 자체 음영을 넣어 밋밋한 면 느낌을 없앰.
        ① 위에 자기 몸이 덮고 있는 곳(아래 선반, 상판 밑 기둥·다리)은 덮인 정도만큼 부드럽게 어둡게 ② 아래로 갈수록 살짝 어둡게. 바닥 그림자는 넣지 않음 */
     const SHADE = (o, cover = true, gs = .34) => { const g = o.geometry, C = g.attributes.color; if (!C) return; const P = g.attributes.position, nV = P.count, W = new Float32Array(nV * 3), v = new THREE.Vector3();
@@ -674,7 +687,7 @@ function setupExtras() { scene.updateMatrixWorld(true);
         cov /= OF.length; if (!cover) cov = 0; const t = (y - y0) / H, f = (1 - .62 * cov) * (1 - gs + gs * Math.min(1, t * 1.2)) * (NC[k] ? .86 + .14 * (NY[k] / NC[k]) : 1);
         C.setXYZ(k, C.getX(k) * f, C.getY(k) * f, C.getZ(k) * f); }
       C.needsUpdate = true; };
-    for (const nm of ['D148', 'D119', 'D120', 'D116', 'D158', 'D161', 'D162', 'D123', 'D124', 'D125', 'D054', 'D082', 'D097', 'D098', 'D096', 'D223']) { const o = scene.getObjectByName('방_IK_' + nm); if (o && o.geometry && o.material && (o.material.vertexColors || o.userData.shadeCol)) { try { SHADE(o, !/D12[345]|D054|D082|D09[78]/.test(nm), nm === 'D125' ? .07 : /D054|D082|D09[78]|D223|D096/.test(nm) ? .15 : .34); }      /* 톤스타드·복도 에케트는 덮임 음영 끔(큰 면에서 대각선 얼룩이 생김. 에케트 칸 안은 원래 구운 어두운 색이 남아 있음) */ catch (e) { console.warn('음영 넣기 실패', nm, e); } } } }
+    for (const nm of ['D148', 'D119', 'D120', 'D116', 'D158', 'D161', 'D162', 'D123', 'D124', 'D125', 'D054', 'D082', 'D097', 'D098']) { const o = scene.getObjectByName('방_IK_' + nm); if (o && o.geometry && o.material && (o.material.vertexColors || o.userData.shadeCol)) { try { SHADE(o, !/D12[345]|D054|D082|D09[78]/.test(nm), nm === 'D125' ? .07 : /D054|D082|D09[78]/.test(nm) ? .15 : .34); }      /* 톤스타드·복도 에케트는 덮임 음영 끔(큰 면에서 대각선 얼룩이 생김. 에케트 칸 안은 원래 구운 어두운 색이 남아 있음) */ catch (e) { console.warn('음영 넣기 실패', nm, e); } } } }
   { const a1 = scene.getObjectByName('방_IK_D119'), a2 = scene.getObjectByName('방_IK_D120'); if (a1 && a2 && a1.geometry.attributes.color && a2.geometry.attributes.color) {      /* 가르나네스 커피테이블 2개(거실): 혼자 회색빛이라 떠 보여서 ① 색을 소파·러그 크림 톤으로 ② 안쪽 칸·구석·안쪽 벽은 가려진 만큼 어둡게(광선으로 계산), 바닥 닿는 곳을 진하게, 윗모서리는 얇게 밝게 ③ 러그 위에 부드러운 접지 그림자 */
     const bb = new THREE.Box3().setFromObject(a1).union(new THREE.Box3().setFromObject(a2)), TINT = [.98, .955, .875];
     let base = bb.min.y; { const rc = new THREE.Raycaster(), cz = (bb.min.z + bb.max.z) / 2, cx = (bb.min.x + bb.max.x) / 2;      // 테이블이 러그에 묻혀 있어서, 테이블 바로 옆 러그 윗면 높이를 잼(그림자·바닥 진하게의 기준)
@@ -734,27 +747,7 @@ function setupExtras() { scene.updateMatrixWorld(true);
       fragmentShader: 'varying vec2 vP; void main(){ float d = length(vP); float a = .5 * (1.0 - smoothstep(.07, ' + R.toFixed(3) + ', d)); gl_FragColor = vec4(.22, .2, .17, a); }' });
     const bse = [...BX.values()].filter(b => b.max.y < y0 + .03).reduce((a, b) => a.union(b), new THREE.Box3()), sh = new THREE.Mesh(new THREE.PlaneGeometry(R * 2, R * 2), sm);
     sh.rotation.x = -Math.PI / 2; sh.position.set((bse.min.x + bse.max.x) / 2, y0 + .0008, (bse.min.z + bse.max.z) / 2); sh.raycast = () => {}; sh.renderOrder = 2; scene.add(sh); } catch (e) { console.warn('뢰드플리크 다시 칠하기 실패', e); } } }
-  { const o = scene.getObjectByName('방_IK_D092'); if (o && o.geometry.attributes.position) { try {      /* BESTÅ 베스토 프레임(서재 벽 선반, D092): 구운 그림에 검은 얼룩이 찍혀 칸 안이 지저분해서, 서재 책상과 같은 흰 톤으로 매끈하게 다시 칠하고
-       칸 안쪽은 깊이·구석·천장에 따라 어둡게, 선반 아래 벽에 옅은 그림자 */
-    const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(), P = g.attributes.position, col = new Float32Array(P.count * 3), a = new THREE.Vector3(), b = new THREE.Vector3(), d = new THREE.Vector3();
-    const SC = c => c.map(q => Math.pow(q / 255, 2.2)), TOP = SC([190, 181, 164]), SIDE = SC([177, 168, 152]);      // 화면에 보일 색: 같은 서재 조명 아래 흰 책상과 같은 밝기·톤
-    for (let k = 0; k < P.count; k += 3) { a.fromBufferAttribute(P, k).applyMatrix4(o.matrixWorld); b.fromBufferAttribute(P, k + 1).applyMatrix4(o.matrixWorld); d.fromBufferAttribute(P, k + 2).applyMatrix4(o.matrixWorld);
-      b.sub(a); d.sub(a); b.cross(d).normalize(); const t = Math.abs(b.y); for (let j = 0; j < 3; j++) for (let c = 0; c < 3; c++) col[(k + j) * 3 + c] = SIDE[c] + (TOP[c] - SIDE[c]) * t; }
-    g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.deleteAttribute('uv'); o.geometry = g; const m = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
-    m.onBeforeCompile = sh => {      // 칸 안(가로 56·세로 32·깊이 37.6cm 두 칸, 앞이 열림): 안으로 깊을수록·안쪽 구석일수록·칸 천장일수록 어둡게 (화면 점마다 계산해서 큰 삼각형 얼룩 없음)
-      sh.vertexShader = 'varying vec3 vBW;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vBW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-      sh.fragmentShader = 'varying vec3 vBW;\nfloat bAo(float d){ return d > .0015 ? 1.0 - .3 * exp(-d / .035) : 1.0; }\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-        { float y0 = 1.5239, y1 = 1.8464, zb = 8.2576, zf = 8.6337, x0 = vBW.x < 4.1976 ? 3.6165 : 4.2162, x1 = vBW.x < 4.1976 ? 4.1790 : 4.7789;
-          if (vBW.x > x0 - .001 && vBW.x < x1 + .001 && vBW.y > y0 - .001 && vBW.y < y1 + .001 && vBW.z > zb - .001 && vBW.z < zf - .002) {
-            float k = bAo(vBW.x - x0) * bAo(x1 - vBW.x) * bAo(vBW.y - y0) * bAo(y1 - vBW.y) * bAo(vBW.z - zb) * (1.0 - .3 * smoothstep(.0, .37, zf - vBW.z));
-            if (y1 - vBW.y < .0015) k *= .84;
-            diffuseColor.rgb *= k; }
-          vec3 gq = floor(vBW * 900.0); diffuseColor.rgb *= 1.0 + .05 * (fract(sin(dot(gq, vec3(12.9898, 78.233, 37.719))) * 43758.5453) - .5); }`); };      // 구운 면처럼 아주 옅은 잔결
-    m.customProgramCacheKey = () => 'besta-d092'; o.material = m;
-    const ws = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,      // 선반 바로 아래 벽에 옅은 그림자
-      vertexShader: 'varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: 'varying vec2 vP; void main(){ float a = .34 * (1.0 - smoothstep(-.12, .0, -vP.y)) * smoothstep(-.66, -.56, -abs(vP.x)); gl_FragColor = vec4(.24, .21, .17, a); }' });
-    const wp = new THREE.Mesh(new THREE.PlaneGeometry(1.32, .16), ws); wp.geometry.translate(0, -.08, 0); wp.position.set(4.198, 1.485, 8.2264 + .0015); wp.raycast = () => {}; wp.renderOrder = 2; scene.add(wp); } catch (e) { console.warn('베스토 다시 칠하기 실패', e); } } }
+  { const o = scene.getObjectByName('방_IK_D092'); if (o && o.geometry.attributes.position && o.material.map) { try { BAKEFIT(o); } catch (e) { console.warn('베스토 다시 칠하기 실패', e); } } }      /* BESTÅ 베스토 프레임(서재 벽 선반, D092): 칸 안 검은 얼룩을 없애고 구운 것처럼 다시 칠함(위 BAKEFIT) */
   { const o = scene.getObjectByName('방_IK_D188'); if (o && o.geometry.attributes.position) new THREE.TextureLoader().load(IMG46 + 'slattis_front.jpg', tx => { try {      /* SLÅTTIS 슬로티스 시계+습도/온도계(서재 책상, D188): 구운 그림이 시커먼 판처럼 나와서, 제품 사진 앞면을 정면으로 펴서(slattis_front.jpg) 기울어진 앞면에 그대로 비춰 입히고 옆·뒤는 본체 흰색 */
     tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = renderer.capabilities.getMaxAnisotropy();
     const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(), P = g.attributes.position, nT = P.count / 3, W = [], a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), N = [], n = new THREE.Vector3();
