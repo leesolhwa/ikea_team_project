@@ -303,6 +303,7 @@
   /* ================= 일꾼 방식: 그림판(canvas)을 일꾼에게 넘기고, 여기서는 진행 신호·커서만 전달 ================= */
   function tryWorker() {
     if (/[?&]loading=dom\b/.test(location.search)) return false;   // 확인용: ?loading=dom 이면 기존 방식
+    if (/Apple/.test(navigator.vendor || '')) return false;   // 아이폰·아이패드·맥 사파리(아이폰용 크롬 포함, 모두 WebKit): 일꾼 그리기가 방 모델 읽기를 계속 막아 로딩이 끝나지 않음 → 기존 방식으로 그림 (모양·움직임 같음)
     if (!window.Worker || !window.OffscreenCanvas || !window.createImageBitmap || !HTMLCanvasElement.prototype.transferControlToOffscreen) return false;
     var worker;
     try { worker = new Worker(new URL('room-loading-worker.js', SCRIPT_SRC || location.href).href); } catch (e) { return false; }
