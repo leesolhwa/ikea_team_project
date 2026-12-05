@@ -49,7 +49,9 @@
   function show() {
     var st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
     el = document.createElement('div'); el.className = 'rtut'; el.setAttribute('role', 'note'); el.setAttribute('aria-label', '조작 안내: 드래그해서 둘러보기, 바닥을 눌러 이동');
-    el.innerHTML = MARKUP; document.body.appendChild(el);
+    el.innerHTML = MARKUP;
+    el.style.setProperty('display', 'flex', 'important');   /* 16평은 구경 전용 화면에서 body 바로 아래 요소를 숨기는 규칙이 있어, 안내만 예외로 보이게 함 */
+    document.body.appendChild(el);
     requestAnimationFrame(function () { requestAnimationFrame(function () { el.classList.add('on'); }); });
     try { localStorage.setItem(KEY, '1'); } catch (e) {}
     addEventListener('pointerdown', hide, true); addEventListener('wheel', hide, { capture: true, passive: true }); addEventListener('keydown', onKey, true);
