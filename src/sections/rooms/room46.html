@@ -48,6 +48,16 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { SVGLoader } from 'three/addons/loaders/SVGLoader.js';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 const MODEL_DIR = '../../../assets/models/rooms/46/', SKY = '../../../assets/images/rooms/46/sky.jpg';
+/* 모델 파일은 페이지가 열리자마자 6개를 한꺼번에 받기 시작(예전엔 방 뼈대를 다 받고 나서야 가구 묶음을 받기 시작해 중간에 노는 시간이 있었음).
+   무손실 압축본(.glb.gz)이 있으면 그걸 받아 브라우저에서 풂 — 풀면 원본 .glb와 똑같음(그래픽 변화 없음). 압축본이 없거나 풀 수 없는 브라우저면 원본 .glb */
+const PRE = {}, PRE_PROG = {};
+function preGet(nm) { if (PRE[nm]) return PRE[nm];
+  const grab = async url => { const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status); const tot = +r.headers.get('content-length') || 0; if (!r.body || !tot) return new Uint8Array(await r.arrayBuffer());
+    const rd = r.body.getReader(), ch = []; let got = 0; for (;;) { const { done, value } = await rd.read(); if (done) break; ch.push(value); got += value.length; PRE_PROG[nm] = Math.min(.99, got / tot); if (PRE_PROG.cb) PRE_PROG.cb(nm); }
+    const u = new Uint8Array(got); let o = 0; for (const c of ch) { u.set(c, o); o += c.length; } return u; };
+  const unz = async u => { if (u[0] === 0x1f && u[1] === 0x8b) return new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()); return u; };      // 서버가 이미 풀어서 줬으면(glTF로 시작) 그대로
+  return PRE[nm] = (async () => { if (typeof DecompressionStream === 'function') { try { return (await unz(await grab(MODEL_DIR + nm + '.glb.gz'))).buffer; } catch (e) {} } return (await grab(MODEL_DIR + nm + '.glb')).buffer; })(); }
+{ const hq = new URLSearchParams(location.search).get('hq') === '1'; for (const nm of [hq ? 'shell_hq' : 'shell', 'props1', 'props2', 'props3', 'props4', 'props5']) preGet(nm); }
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75)); renderer.setSize(innerWidth, innerHeight); renderer.outputColorSpace = THREE.SRGBColorSpace;
 document.body.prepend(renderer.domElement); const cv = renderer.domElement; cv.tabIndex = 0;
@@ -102,8 +112,10 @@ function addPart(g) { LOADT = performance.now(); prep(g); g.scene.traverse(o => 
 // 로딩 화면(RoomLoader, room-loading.js) 진행률: 방 뼈대가 절반, 가구 묶음 5개가 나머지 절반 — 받은 양만큼. 모두 받으면 완성
 const LD_W = { shell: .5, shell_hq: .5 }, LD_GOT = {};
 function ldSet() { if (!window.RoomLoader) return; let s = 0, n = 0; for (const k in LD_GOT) { s += LD_GOT[k] * (LD_W[k] || .1); if (LD_GOT[k] >= 1) n++; } RoomLoader.set(Math.min(1, s)); if (n >= 6) RoomLoader.finish(); }
-const part = (nm, cb) => loader.load(MODEL_DIR + nm + '.glb', g => { LD_GOT[nm] = 1; ldSet(); cb(g); }, e => { if (e.total) { LD_GOT[nm] = Math.max(LD_GOT[nm] || 0, Math.min(.99, e.loaded / e.total)); ldSet(); } }, e => { console.error(nm, e);
-  if (/^shell/.test(nm)) { if (window.RoomLoader) RoomLoader.fail('방을 불러오지 못했어요. 새로고침해 주세요.'); } else { LD_GOT[nm] = 1; ldSet(); } });      // 가구 묶음 하나가 실패해도 로딩 화면은 끝냄
+PRE_PROG.cb = nm => { LD_GOT[nm] = Math.max(LD_GOT[nm] || 0, PRE_PROG[nm]); ldSet(); }; for (const k in PRE_PROG) if (k !== 'cb') PRE_PROG.cb(k);      /* 미리 받기 진행률을 로딩 막대에 */
+const part = (nm, cb) => { const fail = e => { console.error(nm, e);
+  if (/^shell/.test(nm)) { if (window.RoomLoader) RoomLoader.fail('방을 불러오지 못했어요. 새로고침해 주세요.'); } else { LD_GOT[nm] = 1; ldSet(); } };      // 가구 묶음 하나가 실패해도 로딩 화면은 끝냄
+  preGet(nm).then(buf => loader.parse(buf, MODEL_DIR, g => { LD_GOT[nm] = 1; ldSet(); cb(g); }, fail), fail); };
 const GOODGPU = (() => { const q = new URLSearchParams(location.search).get('hq');       // 최고화질(8192) 그림: 그래픽카드가 넉넉한 컴퓨터에서만 (휴대폰·내장그래픽은 4096)
   try { if (/Mobi|Android|iPhone|iPad/.test(navigator.userAgent) || renderer.capabilities.maxTextureSize < 8192) return false; const gl = renderer.getContext(), ex = gl.getExtension('WEBGL_debug_renderer_info'), r = ex ? gl.getParameter(ex.UNMASKED_RENDERER_WEBGL) : '';
     return !/Intel|UHD|Iris|Mali|Adreno|PowerVR|Apple GPU|SwiftShader|llvmpipe|Microsoft Basic/i.test(r); } catch (e) { return false; } })();
