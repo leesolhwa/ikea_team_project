@@ -35,7 +35,7 @@ canvas{display:block;outline:none;cursor:grab} canvas:active{cursor:grabbing}
 <div id="keys"><button id="rotL" type="button" aria-label="왼쪽으로 돌기"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><button id="rotR" type="button" aria-label="오른쪽으로 돌기"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button></div>
 <nav id="size" aria-label="평수 선택"><a href="./room15.html" onclick="event.preventDefault();location.replace(this.href)">16평</a><span class="on" aria-current="page">46평</span></nav>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script><script type="module" src="room-mobile-tex.js"></script><!-- 폰·태블릿: 그림 해상도 줄여 메모리 부족(로딩 무한 반복) 막기 -->
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js">
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js">
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/meshopt_decoder.module.js">
@@ -127,7 +127,7 @@ part(HQ ? 'shell_hq' : 'shell', g => { SHELL = g.scene; addPart(g); setTimeout(f
 });
 // ---- 안방 액자 그림: 선반 위 액자 2개는 그림 5장 중 들어올 때마다 무작위, 침대 옆 캔버스는 달 그림
 { const IMG = '../../../assets/images/rooms/46/', TL = new THREE.TextureLoader();
-  const hang = (file, x, nx, y0, y1, z0, z1, edge, mat, bg = '#f4f2ee', cw = 512) => TL.load(IMG + file, t => { const w = z1 - z0 - edge * 2, h = y1 - y0 - edge * 2, ch = Math.round(cw * h / w), c = document.createElement('canvas'); c.width = cw; c.height = ch;
+  const hang = (file, x, nx, y0, y1, z0, z1, edge, mat, bg = '#f4f2ee', cw = 512) => TL.load(IMG + file, t => { const w = z1 - z0 - edge * 2, h = y1 - y0 - edge * 2, ch = Math.round(cw * h / w), c = document.createElement('canvas'); c.width = cw; c.height = ch; c.dataset.keep = '1';      /* 액자 그림: 폰에서도 고화질 그대로(room-mobile-tex.js) */
     const g = c.getContext('2d'), im = t.image; g.fillStyle = bg; g.fillRect(0, 0, cw, ch);
     const k = mat ? Math.min(cw * (1 - mat) / im.width, ch * (1 - mat) / im.height) : Math.max(cw / im.width, ch / im.height);      // 액자: 종이 여백 두고 통째로 / 캔버스: 꽉 채움
     g.drawImage(im, (cw - im.width * k) / 2, (ch - im.height * k) / 2, im.width * k, im.height * k);
