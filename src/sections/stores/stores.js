@@ -211,6 +211,7 @@ export class StoresSection extends BaseSection {
 
       <article class="sf-card" aria-live="polite">
         <div><h3></h3><p></p></div>
+        <button type="button" class="sf-go">매장 주변 둘러보기 <i aria-hidden="true">→</i></button>
         <a class="sf-more" target="_blank" rel="noopener">View more <i aria-hidden="true">↗</i></a>
       </article>
     `;
@@ -223,7 +224,7 @@ export class StoresSection extends BaseSection {
       v1: this.$('.sf-vl.v1'), v2: this.$('.sf-vl.v2'), v3: this.$('.sf-vl.v3'), mid: this.$('.sf-h.mid'),
       bar: this.$('.sf-bar'), nav: this.$('.sf-nav'), grid: this.$('.sf-grid'), navBtns: this.$$('.sf-nav button'),
       reveal: this.$('.sf-reveal'), map: this.$('.sf-map'), krsvg: this.$('.sf-krsvg'), dots: this.$('.sf-dots'),  pins: this.$$('.sf-pin'),
-      card: this.$('.sf-card'), cardName: this.$('.sf-card h3'), cardAddr: this.$('.sf-card p'), more: this.$('.sf-more'),
+      card: this.$('.sf-card'), cardName: this.$('.sf-card h3'), cardAddr: this.$('.sf-card p'), more: this.$('.sf-more'), go: this.$('.sf-go'),
       city: this.$('.sf-city'), close: this.$('.sf-close'), osm: this.$('.sf-osm'),
       family: this.$('.sf-family'), photo: this.$('.sf-photo'), photos: this.$$('.sf-photo img'), special: this.$('.sf-special'), words: this.$$('.sf-list li'), list: this.$('.sf-list'),
     };
@@ -271,6 +272,8 @@ export class StoresSection extends BaseSection {
       this.mouse.y = (e.clientY / this.vh) * 2 - 1;
     });
     this.dom.close.addEventListener('click', (e) => { e.stopPropagation(); this.closeCity(); });
+    // 클릭 유도 버튼: 지금 카드에 보이는 매장(기본 광명점)의 동네 지도로. 휴대폰은 마우스를 올려 볼 수 없어서 점을 누를 수 있다는 걸 알려 주는 역할도 함
+    this.dom.go.addEventListener('click', (e) => { e.stopPropagation(); const st = this.selected || byId('gwangmyeong'); this.prepareCity(st).catch(() => {}); this.openCity(st); });
     this.onKey = (e) => { if (e.key === 'Escape' && this.cityOn) { e.preventDefault(); e.stopPropagation(); this.closeCity(); } }; // Esc: 창을 닫지 않고 지도로만 돌아감
     // 격자선은 항상 콘텐츠 뒤 배경: 3D 캔버스보다도 아래층으로 옮김 (같은 .sec-stores 변수·스타일을 쓰도록 감싸서)
     this.under = document.createElement('div');
@@ -645,14 +648,18 @@ export class StoresSection extends BaseSection {
   }
 
   resize(w, h) {
+    // 휴대폰(760px 이하): 지구본·지도·제목을 화면 정가운데에 세로로 쌓음 (PC 는 시안대로 가로 배치)
+    this.mob = w <= 760;
     // 지구본 = 시안 800px: 화면 높이의 74% 이면서 가로의 42% 를 넘지 않게 (정사각형 화면에서도 글자와 안 겹침)
+    // 휴대폰은 양옆에 STORE·WORLDWIDE 자리를 남기도록 가로의 52% 로
     const t = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
-    this.D0 = Math.max((2 * R) / (0.741 * 2 * t), (2 * R) / (0.417 * 2 * t * (w / h)));
+    this.D0 = Math.max((2 * R) / (0.741 * 2 * t), (2 * R) / ((this.mob ? 0.52 : 0.417) * 2 * t * (w / h)));
     this.vw = w; this.vh = h;
     const nav = (96 / 1080) * h;
     // 남한 본토(서울 위 ~ 부산·광주 아래, 위도 약 3.25도)가 메뉴 아래 높이를 채우게: 수도권 점 사이가 넉넉해 누르기 쉬움 (제주는 아래로 벗어남, 매장 없음)
     const k = Math.min((h - nav) / 640, w / 900);
-    const cx = (936 / 1920) * w, cy = nav + (h - nav) / 2;
+    // 휴대폰: 지도는 가로 가운데, 세로는 아래 매장 카드(약 190px)를 뺀 공간의 가운데 → 카드가 남쪽 매장 점을 가리지 않음
+    const cx = this.mob ? w / 2 : (936 / 1920) * w, cy = this.mob ? nav + (h - nav - 190) / 2 : nav + (h - nav) / 2;
     Object.assign(this.dom.map.style, {
       width: `${MAP.w * k}px`, left: `${cx - MAP.cx * k}px`, top: `${cy - MAP.cy * k}px`,
       transformOrigin: `${(MAP.cx / MAP.w) * 100}% ${(MAP.cy / MAP.h) * 100}%`,
@@ -802,6 +809,28 @@ export class StoresSection extends BaseSection {
     const half = (edgePx / (this.vw / 1920)) * ease.inOut(wire);             // 시안 px
     d.v1.style.transform = `translateX(${px(lerp(960 - half, 250, fam))})`;
     d.v3.style.transform = `translateX(${px(lerp(960 + half, 960, fam))})`;
+    // 휴대폰 제목: PC 처럼 STORE(왼쪽)·WORLDWIDE(오른쪽)가 가운데 선에서 문처럼 열림.
+    // 화면이 좁아서 두 단어가 한 줄에 들어가게 글자를 맞춰 줄이고, 지구본이 커지면 지구본 양옆 남은 폭에 맞춰 더 작아짐.
+    // 한반도로 확대되면 지도·매장 카드와 겹치지 않게 사라짐
+    if (this.mob) {
+      const c = this.vw / 2, open = edgePx * ease.inOut(wire);           // 가운데 선 ~ 지구본 가장자리(문이 열린 폭)
+      const g = Math.max(10, open + 8);                                   // 단어 안쪽 끝 ~ 가운데 선
+      // 오른쪽 단어는 처음부터 KOREA: STORE 와 글자 수가 같아 가운데 선 기준 좌우가 대칭 (WORLDWIDE 는 길어서 오른쪽으로 치우쳐 보였음)
+      d.cur.style.opacity = '0'; d.alt.style.opacity = '1';
+      const w1 = d.w1.offsetWidth, w2 = d.alt.offsetWidth || d.w2.offsetWidth;
+      const fit = Math.min(1, (c - 10 - 40) / Math.max(w1, w2));          // 첫 화면: 단어 끝이 화면 양쪽에서 40px 안쪽에 오게 (두 단어 같은 크기)
+      const side = c - g - 14;                                            // 단어가 쓸 수 있는 폭(화면 끝 여백 14px)
+      const s1 = Math.max(0.36, Math.min(fit * sz, side / w1)), s2 = Math.max(0.36, Math.min(fit * sz, side / w2));
+      d.w1.style.transformOrigin = '100% 50%'; d.w2.style.transformOrigin = '0 50%';   // 안쪽 끝을 기준으로 줄어듦
+      d.w1.style.transform = `translate(${(c - g - w1).toFixed(1)}px, -50%) scale(${s1.toFixed(3)})`;
+      d.w2.style.transform = `translate(${(c + g).toFixed(1)}px, -50%) scale(${s2.toFixed(3)})`;
+      d.w1.style.opacity = d.w2.style.opacity = ((1 - fam) * (1 - reveal)).toFixed(3);
+      const e = open * (1 - fam);
+      d.v2.style.transform = `translateX(${c.toFixed(1)}px)`;
+      d.v1.style.transform = `translateX(${(c - e).toFixed(1)}px)`;
+      this.el.style.setProperty('--sf-line', `${(c - e).toFixed(1)}px`);   // 왼쪽 세로선 자리: 상세 지도 카드·돌아가기가 이 선에 붙음 (PC 처럼)
+      d.v3.style.transform = `translateX(${(c + e).toFixed(1)}px)`;
+    }
 
     const globeFade = 1 - ease.inOut(seg(reveal, 0.55, 0.95)); // 확대 끝: 바다·대륙 면·경위선은 사라지고 한반도 선만
     this.oceanMat.opacity = this.landMat.opacity = this.krLandMat.opacity = grow * globeFade;
@@ -843,6 +872,7 @@ export class StoresSection extends BaseSection {
     if (mapLive && !this.auto && !this.cities?.size) this.prebuildCities(); // 지도에 도착하면 쉬는 틈에 동네 지도들을 미리 만들어 둠
     if (mapLive && !this.hovering && !this.cityOn && this.selected?.id !== 'gwangmyeong') this.pickStore(byId('gwangmyeong'));
     d.card.classList.toggle('is-on', mapLive);
+    d.card.classList.toggle('is-map', mapLive && !this.cityOn); // 지도에서만 '매장 주변 둘러보기' 버튼
     d.pins.forEach((b) => b.classList.toggle('is-sel', mapLive && b.dataset.id === this.selected?.id));
 
     // ---- IKEA FAMILY ----
@@ -917,7 +947,10 @@ export class StoresSection extends BaseSection {
     d.card.classList.toggle('is-on', this.cityOn || t > 0.5); // 매장 정보 카드는 계속 보임
     d.card.classList.toggle('is-city', this.cityOn && t > 0.5); // 동네 지도에서는 VIEW MORE 까지
     const { p0, map } = this.dive;
-    const p1 = [this.vw * (0.5 + CITY.shift), this.vh / 2];
+    // 매장 점 자리: PC 는 가운데에서 오른쪽으로(CITY.shift, 왼쪽은 카드 자리).
+    // 휴대폰은 매장 점이 화면 정가운데 (카드는 PC 처럼 왼쪽 세로선에 붙어 그 아래)
+    const shift = this.mob ? 0 : CITY.shift;
+    const p1 = this.mob ? [this.vw / 2, this.vh / 2] : [this.vw * (0.5 + shift), this.vh / 2];
     const mv = sm(0, 0.45);
     const P = [lerp(p0[0], p1[0], mv), lerp(p0[1], p1[1], mv)];
     const s = Math.pow(8, sm(0, 0.6));
@@ -953,7 +986,7 @@ export class StoresSection extends BaseSection {
       v.copy(mk).project(cam);
       const el = this.cityEls[i];
       const isPin = i === this.cityMarks.length - 1;
-      const cx = v.x - CITY.shift * 2;
+      const cx = v.x - shift * 2;
       const off = !isPin && (cx * cx + (v.y * 1.4) ** 2 > 0.55 || v.z > 1);
       el.style.visibility = off ? 'hidden' : '';
       el.style.opacity = isPin ? '1' : st;
