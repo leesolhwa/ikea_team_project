@@ -1,0 +1,18 @@
+/* 3D 룸(16평·46평) 모바일 세로·가로 화면 맞춤
+   - 노치·홈 막대(안전 영역)에 버튼이 가려지지 않게 띄움 (viewport-fit=cover 필요)
+   - 세로: 아래 좌우 돌리기 버튼을 왼쪽으로 옮겨 오른쪽 아래 미니맵과 안 겹치게
+   - 가로(화면 높이가 낮을 때): 미니맵을 작게 */
+html body .exit{left:max(14px,env(safe-area-inset-left))!important;top:max(14px,env(safe-area-inset-top))!important}
+html body #size{top:max(14px,env(safe-area-inset-top))!important}
+html body #keys{bottom:max(28px,calc(env(safe-area-inset-bottom) + 12px))!important}
+html body #mm, html body #map{right:max(14px,env(safe-area-inset-right))!important;bottom:max(14px,env(safe-area-inset-bottom))!important}
+@media (orientation:portrait) and (max-width:600px){
+  html body #keys{left:max(16px,env(safe-area-inset-left))!important;transform:none!important;gap:12px!important}
+  html body #map{width:min(150px,38vw)!important}
+}
+@media (orientation:landscape) and (max-height:500px){
+  html body #keys{bottom:max(14px,calc(env(safe-area-inset-bottom) + 8px))!important}
+  html body #map{width:min(160px,22vw)!important}
+  html body #size{height:38px!important;width:156px!important;font-size:15px!important}
+  html body .exit{width:38px!important;height:38px!important}
+}
