@@ -22,6 +22,7 @@
 
   gsap.registerPlugin(ScrollTrigger);
   const calm = root.classList.contains('calm');
+  const MOB = root.classList.contains('m');
   let lenis = null;
   if (window.Lenis && !calm) {
     lenis = new Lenis({ lerp: 0.1 });
@@ -30,10 +31,13 @@
     gsap.ticker.lagSmoothing(0);
   }
 
-  let s = 1, vw = 0, vh = 0, oy = 0;
+  let s = 1, ss = 1, vw = 0, vh = 0, oy = 0;
   function measure() {
     vw = root.clientWidth; vh = innerHeight;
-    s = Math.min(vw / 1920, vh / 1040);
+    s = root.classList.contains('m') ? Math.min(vw / 760, vh / 1040) : Math.min(vw / 1920, vh / 1040);   // 모바일: 시안 가운데 760px 폭만 화면에 꽉 차게(양옆은 잘림)
+    ss = s; // DEMOCRATIC DESIGN 구간 배율(지금은 위 화면과 같게 — 모바일은 그림을 CSS로 화면 안에 다시 배치)
+    root.style.setProperty('--sh', (vw - 40) / 1067); // 모바일 ABOUT / IKEA 두 줄: ABOUT(굵게 1067px)이 화면 폭 - 양옆 20px에 꽉 차게
+    root.style.setProperty('--ss', ss);
     oy = vh / 2 - 540 * s; // 고정 화면에서 시안 맨 위가 놓이는 위치
     root.style.setProperty('--s', s);
     const dpr = devicePixelRatio || 1;
@@ -48,8 +52,10 @@
     pinI.style.height = (LEN_I + 1) * vh + 'px';
     // 남색 첫 화면이 풀려 올라가는 순간, 그 아래로 시안 좌표가 그대로 이어지게 한다
     // TO CREATE 문장이 시안(469)보다 위(362)로 올라가서, 아래 곡선·그림도 같은 만큼 올린다
-    story.style.setProperty('--story-top', oy - vh + SHIFT * s + 'px');
-    story.style.height = Math.max(0, (D + 3021 + SHIFT) * s + oy - vh) + 'px';
+    // 모바일은 이 구간만 배율(ss)이 달라서, 곡선 시작점(664)이 위 화면과 같은 높이에서 이어지게 맞춘다(PC는 ss = s 라 원래 식과 같다)
+    const st = oy - vh + (664 + SHIFT) * s - 664 * ss;
+    story.style.setProperty('--story-top', st + 'px');
+    story.style.height = Math.max(0, st + (D + 3021) * ss) + 'px';
     layoutRoom();
   }
   let aTop = 0, aEnd = 0, gTop = 0, iTop = 0, max = 1;
@@ -78,16 +84,18 @@
     return `polygon(${p(-R, 0)},${p(R, 0)},${p(R, R)},${p(-R, R)})`;
   }
   const band = $('.band'), missionLines = $$('.mission .ml'), mission = $('.mission'), koMission = $('.ko-mission'), koLines = $$('.ko-mission .kl');
-  const STRIP = [751, 838];   // 반전 때 남는 크림색 띠(= AND MANY, MANY PEOPLE 줄, 시안 위치)
+  const BL = MOB ? 58 : 70.4; // 큰 영어 문장 줄 간격(모바일은 좁게 — CSS .m .brand 와 같은 값)
+  const STRIP = MOB ? [618 + 2 * BL - 8, 618 + 3 * BL + 8] : [751, 838];   // 반전 때 남는 크림색 띠(= AND MANY, MANY PEOPLE 줄, 시안 위치)
   const CEN = (STRIP[0] + STRIP[1]) / 2 - 540; // 그 줄을 화면 정가운데로 올리는 거리
-  const LIFT = 759 - CEN - 362; // 가운데 줄의 TO CREATE 첫 줄 → 최종 자리까지 올라가는 거리
+  const LIFT = (MOB ? 618 + 2 * BL : 759) - CEN - 362; // 가운데 줄의 TO CREATE 첫 줄 → 최종 자리까지 올라가는 거리
   let bandLight = false, lastA = null;
+  const HUP = MOB ? 900 : 420; // ABOUT IKEA가 위로 빠지는 거리(모바일은 글자가 작게 줄어 있어 더 멀리 보내야 화면 밖으로 나감)
   function renderA(q) {
     const k1 = inOut(seg(q, 0, .9));
     // 첫 등장: ABOUT·IKEA가 위에서 아래로 내려와 자리 잡는다(IKEA는 살짝 늦게). 착지한 뒤 Ingvar 네 줄이 이어서 나온다
     const dropA = out3(seg(introK, 0, .42)), dropI = out3(seg(introK, .08, .5)), DROP = 380;
-    heroAbout.style.transform = `translate3d(0, ${(-420 * k1 - DROP * (1 - dropA)).toFixed(1)}px, 0)`;
-    heroIkea.style.transform = `translate3d(0, ${(-420 * inOut(seg(q, .06, .96)) - DROP * (1 - dropI)).toFixed(1)}px, 0)`;
+    heroAbout.style.transform = `translate3d(0, ${(-HUP * k1 - DROP * (1 - dropA)).toFixed(1)}px, 0)`;
+    heroIkea.style.transform = `translate3d(0, ${(-HUP * inOut(seg(q, .06, .96)) - DROP * (1 - dropI)).toFixed(1)}px, 0)`;
     heroAbout.style.opacity = Math.min(1, dropA * 1.5).toFixed(3); heroIkea.style.opacity = Math.min(1, dropI * 1.5).toFixed(3);
     // ABOUT(두껍게·남색) ↔ IKEA(얇게·회색)가 스크롤하는 동안 서서히 맞바뀐다
     const sw = inOut(seg(q, .02, .55));
@@ -130,7 +138,11 @@
       lastA = key;
       // 시계 방향으로 돌 때 보이는 면(오른쪽 아래)이 앞쪽이 되도록 선 방향을 뒤집어 쓴다
       layerNew.style.clipPath = r >= 1 ? 'none' : side(ang + 180, oNew);
-      layerOld.style.clipPath = side(ang + 180, oOld);
+      if (MOB) {
+        // 모바일: Ingvar 네 줄을 크게 왼쪽에 두므로 사선 가림막 대신 서서히 사라지게
+        layerOld.style.clipPath = 'none';
+        layerOld.style.opacity = (1 - seg(r, .45, .7)).toFixed(3);
+      } else layerOld.style.clipPath = side(ang + 180, oOld);
       layerOld.style.visibility = r >= 1 ? 'hidden' : 'visible';
     }
     koBrand.style.opacity = inOut(seg(q, 2.05, 2.45)).toFixed(3); // 한글은 같은 자리의 Ingvar가 다 잘려 나간 뒤에
@@ -321,9 +333,10 @@
     const trolley = chain && chain[chain.length - 1];
     if (!trolley) return;
     const toX = X => vw / 2 + (X - 960) * s;
-    const storyY = Y => storyTop + oy - vh + (SHIFT + Y) * s - y;    // 위 구간(스크롤과 함께 움직임)
+    const storyY = Y => storyTop + oy - vh + (664 + SHIFT) * s + (Y - 664) * ss - y;    // 위 구간(스크롤과 함께 움직임, 이 구간 배율 ss)
     const stageTop = y < gTop ? gTop - y : 0;                        // 격자 화면(도착하면 고정)
-    const x0 = toX(RX), y0 = storyY(trolley.y1), y1 = stageTop + oy + GY * s, x2 = toX(CX);
+    // 모바일: 카트 아래에서 곧장 내려와 가운데 칸 오른쪽 위 모서리로 들어간다(카트를 오른쪽에 다시 놓아서, 그 모서리 x가 카트 밑을 지난다)
+    const x0 = MOB ? toX(CX) : vw / 2 + (RX - 960) * ss, y0 = storyY(trolley.y1), y1 = stageTop + oy + GY * s, x2 = toX(CX);
     // 빛 머리는 위 선이 그려지던 높이(=선 그리기 머리 위치)에 머문다 → 카트가 다 그려지는 순간 이어서 출발
     const len1 = Math.max(0, y1 - y0), len2 = Math.max(0, x0 - x2), T = 360 * s, at = (664 + SHIFT) * s + oy;
     // 세로 구간: 빛 머리는 그 높이에 머물고 그림이 지나간다 / 가로 구간: 격자 화면 안에서 스크롤로 나아간다
@@ -671,7 +684,7 @@
       const d = i - p, c = clamp(1 - Math.abs(d));
       el.style.transform = `translate3d(${670 + d * (d < 0 ? 695 : 754)}px, 0, 0)`;
       el.style.color = rgb(mixArr(I_G30, I_DIM, invI), mixArr(I_NAVY, I_PAPER, invI), c); // 양옆은 흐리게, 가운데는 진하게
-      const wt = Math.abs(d) < .5 ? '500' : '300'; // 가운데 온 제목만 미디움
+      const wt = Math.abs(d) < .5 ? (MOB ? '700' : '500') : (MOB ? '400' : '300'); // 가운데 온 제목만 굵게(모바일은 한 단계 더 굵게)
       if (el.style.fontWeight !== wt) el.style.fontWeight = wt;
     });
     descs.forEach((el, i) => {
@@ -703,7 +716,7 @@
     const q = clamp((y - aTop) / vh, 0, LEN_A);
     if (cue) cue.style.opacity = (Math.min(1, introK * 1.6) * (1 - clamp(q / .08, 0, 1))).toFixed(3); // 스크롤 안내: 등장 후 보이다가 내리기 시작하면 사라짐
     renderA(q);
-    renderChain((y - aEnd) / s + 664, force === true);
+    renderChain((y - aEnd) / ss + 664, force === true);
     renderRelay(y);
     // 격자 구간: 격자·빛줄기·칸으로 다가가기까지는 그대로, 상자(통로)를 지나는 뒷부분만 짧게 줄인다.
     // 아래 장면들은 원래 길이(G_REF) 기준의 진행도(u)로 짜여 있어서, 실제 스크롤을 그 진행도로 바꿔 준다

@@ -130,7 +130,52 @@ h1, h2, h3 { font-weight: inherit; }
 .relay { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 40; pointer-events: none; overflow: visible; }
 .relay path { fill: none; stroke-width: 1.4; visibility: hidden; }
 
-/* 모바일: 같은 장면을 화면 폭에 맞춰 줄여서 보여 준다 */
+/* 모바일(폭 760px 이하 기기 전부, 393px 기준으로 확인): 시안 가운데 760px 폭만 화면에 꽉 차게 보여 준다(양옆 장식 선은 잘림).
+   글은 화면 양옆 20px 안쪽(시안 좌표 619 ~ 1301)에 맞추고, 영어 옆 한글 설명은 영어 아래로 내린다.
+   글자 크기는 max(시안 값, 화면 기준 최소 크기 / 배율)로 잡아 작은 폰에서도 최소 크기 아래로 안 내려가게 한다 */
+/* ABOUT / IKEA: 모바일은 두 줄로 쌓아 화면 폭에 꽉 차게(양옆 20px) */
+.m .hero-top { top: calc(var(--fp-head-h, 56px) + 18px); left: 20px; margin-left: 0; width: 1100px; height: 600px; transform-origin: 0 0; transform: scale(var(--sh, var(--s))); }
+.m .hero .t-about { left: 0; right: auto; }
+.m .hero .t-ikea { left: 0; top: 222px; }
+.m .ko { font-size: max(34px, calc(15px / var(--s))); line-height: 1.35; }
+.m .ingvar { left: 619px; font-size: 60px; }   /* 첫 화면 이름 네 줄을 크게, 글 왼쪽 줄에 맞춰 */
+/* 큰 영어 문장: 줄 간격 58px (JS의 BL과 같은 값 — 띠 전환 위치를 이 값으로 계산) */
+.m .brand, .m .mission { font-size: 50px; line-height: 58px; }   /* 오른쪽 끝은 원래대로 세로선(1226)에 맞춤: 넘기면 사선 가림막 밖으로 글자가 삐져나온다 */
+.m .ko-brand { left: 0; width: 1226px; text-align: right; top: 806px; }
+.m .ko-mission { left: 0; width: 1226px; text-align: right; top: 552px; }
+.m .dd-body { display: none; }   /* 모바일: 긴 설명은 빼고 제목과 아래 네 가지 기준만 */
+.m .word { left: 616px; font-size: 112px; letter-spacing: -6.7px; }   /* Sustainability가 화면 폭 안에 들어오게 */
+.m .word .num { display: none; }   /* 눈금 숫자는 모바일에서 읽을 수 없는 크기라 숨김(눈금선은 그대로) */
+.m .ko-sus { left: 619px; top: 590px; width: 682px; white-space: normal; font-size: max(34px, calc(15px / var(--s))); line-height: 1.35; }
+.m .ko-sus br { display: none; }
+.m .hint { left: 621px; top: 770px; font-size: max(26px, calc(12px / var(--s))); }
+/* 마지막 세 항목: 사진은 화면 양끝까지 꽉 채우고, 제목·설명만 20px 안쪽 */
+.m .shots { left: 580px; width: 760px; height: 470px; }
+.m .titles h3 { left: -51px; font-size: calc(28px / var(--s)); line-height: 1.1; }   /* 제목 왼쪽 끝을 글 왼쪽 줄(619)에 맞춤, 모바일은 크게 */
+.m .descs p { left: 619px; top: 1068px; width: 682px; white-space: normal; font-size: max(32px, calc(14px / var(--s))); line-height: 1.35; }   /* 사진 아래로 */
+/* 크게 키운 시안이 화면 옆으로 넘쳐 페이지가 가로로 넓어지지 않게(넓어지면 폰이 화면을 축소해 버림) */
+.m main { overflow-x: clip; }
+/* DEMOCRATIC DESIGN 구간(모바일): 그림 네 개를 0.8배로 줄여 화면 안에 지그재그로 다시 놓고, 설명은 각 그림 옆 빈자리에.
+   그림을 옮겨서 그림 사이를 잇던 선·빛 번짐·짧은 지시선은 숨긴다(그림 자체는 스크롤 따라 그대로 그려짐) */
+.m .chain .seg:not(.illo), .m .chain .lights, .m .chain .beam { display: none; }
+.m .chain .seg.illo:nth-of-type(2) { transform: translate(619px, 1838.79px) scale(.8); }   /* 바구니: 왼쪽 */
+.m .chain .seg.illo:nth-of-type(4) { transform: translate(1042px, 2350.37px) scale(.8); }  /* 조명: 오른쪽 */
+.m .chain .seg.illo:nth-of-type(6) { transform: translate(619px, 2950.79px) scale(.8); }   /* 의자: 왼쪽 */
+.m .chain .seg.illo:nth-of-type(8) { transform: translate(1036px, 3648.79px) scale(.8); }  /* 카트: 오른쪽 */
+.m .dd-copy { left: 619px; }
+.m .dd-title { font-size: calc(32px / var(--s)); }
+.m .label h3 { font-size: calc(24px / var(--s)); }
+.m .label p { margin-top: calc(6px / var(--s)); font-size: calc(14px / var(--s)); line-height: 1.35; white-space: normal; }
+.m .story-art .label:nth-of-type(2) { left: 975px !important; }   /* Low price: 바구니 오른쪽 */
+.m .story-art .label:nth-of-type(2) p { width: 326px; }
+.m .story-art .label:nth-of-type(3) { left: 619px !important; }   /* Design: 조명 왼쪽 */
+.m .story-art .label:nth-of-type(3) p { width: 400px; }
+.m .story-art .label:nth-of-type(4) { left: 930px !important; }   /* Quality: 의자 오른쪽 */
+.m .story-art .label:nth-of-type(4) p { width: 300px; }
+.m .story-art .label:nth-of-type(5) { left: 619px !important; }   /* Function: 카트 왼쪽 */
+.m .story-art .label:nth-of-type(5) p { width: 330px; }
+/* 햄버거 메뉴: 상단바의 will-change:transform 때문에 메뉴 화면(position:fixed)이 상단바 높이(48px) 안에 갇혀 잘려 보였다 → 모바일은 끔 */
+.m .topbar { will-change: auto; }
 
 /* 첫 화면 스크롤 안내 (아래 가운데, 선이 위에서 아래로 흐름) */
 .scroll-cue { position: absolute; left: 50%; bottom: clamp(22px, 4vh, 44px); transform: translateX(-50%); z-index: 5; display: flex; flex-direction: column; align-items: center; gap: 10px; opacity: 0; pointer-events: none; color: #0a1a4a; }
